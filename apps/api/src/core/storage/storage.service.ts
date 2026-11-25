@@ -266,4 +266,25 @@ export class StorageService {
     const qs = new URLSearchParams({ key: objectKey, exp, sig });
     return `${this.apiPublicUrl}/api/v1/inbox/attachments/local-download?${qs.toString()}`;
   }
+
+  /**
+   * Persists a backend-generated tenant artifact (e.g. CSV error report) and returns
+   * its scoped objectKey and signed download URL cleanly across S3 and local simulated storage.
+   */
+  async storeGeneratedObject(input: {
+    tenantId: string;
+    folder: 'exports' | 'catalog';
+    fileName: string;
+    mimeType: string;
+    buffer: Buffer;
+  }): Promise<{ objectKey: string; downloadUrl: string }> {
+    const objectKey = `tenants/${input.tenantId}/${input.folder}/${randomUUID()}-${sanitizeFileName(input.fileName)}`;
+    await this.storeLocalObject({
+      objectKey,
+      mimeType: input.mimeType,
+      buffer: input.buffer,
+    });
+    const downloadUrl = await this.createSignedDownloadUrl(objectKey);
+    return { objectKey, downloadUrl };
+  }
 }

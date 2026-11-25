@@ -323,6 +323,8 @@ export function InboxShell({
               agents={agentsQuery.data?.data ?? []}
               canAssign={canAssign}
               canResolve={canResolve}
+              canCreateOrder={permSet.has('orders.create')}
+              tenantId={resolvedTenantId}
             />
           ) : (
             <div className="flex h-full items-center justify-center rounded-xl border border-border/60 bg-card p-4 text-center text-xs text-muted-foreground">

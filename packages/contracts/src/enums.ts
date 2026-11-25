@@ -151,6 +151,22 @@ export const OrderStatusSchema = z.enum([
   'CANCELLED',
   'ON_HOLD',
 ]);
+export type OrderStatus = z.infer<typeof OrderStatusSchema>;
+export const PaymentMethodSchema = z.enum([
+  'COD',
+  'PREPAID_MFS',
+  'PREPAID_BANK',
+  'PREPAID_CARD',
+]);
+export type PaymentMethod = z.infer<typeof PaymentMethodSchema>;
+export const InventoryMovementTypeSchema = z.enum([
+  'ORDER_RESERVE',
+  'ORDER_RELEASE',
+  'RETURN_RESTOCK',
+  'MANUAL_ADJUST',
+  'CSV_IMPORT',
+]);
+export type InventoryMovementType = z.infer<typeof InventoryMovementTypeSchema>;
 export const VerificationOutcomeSchema = z.enum([
   'CONFIRMED',
   'NO_ANSWER',
@@ -159,6 +175,7 @@ export const VerificationOutcomeSchema = z.enum([
   'CANCEL_REQUESTED',
   'CALLBACK_REQUESTED',
 ]);
+export type VerificationOutcome = z.infer<typeof VerificationOutcomeSchema>;
 export const ShipmentStatusSchema = z.enum([
   'PENDING_BOOKING',
   'BOOKED',
@@ -172,3 +189,4 @@ export const ShipmentStatusSchema = z.enum([
   'CANCELLED',
   'UNKNOWN',
 ]);
+export type ShipmentStatus = z.infer<typeof ShipmentStatusSchema>;

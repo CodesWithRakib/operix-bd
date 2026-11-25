@@ -46,6 +46,7 @@ import {
   conversationTags,
   customerIdentities,
   customers,
+  orders,
   roles,
   staffClientAssignments,
   tenantMembers,
@@ -431,10 +432,34 @@ export class ConversationsService {
         updatedAt: customerRow.updatedAt.toISOString(),
       };
 
+      const linkedOrderRows = await tx
+        .select({
+          id: orders.id,
+          orderNumber: orders.orderNumber,
+          status: orders.status,
+          totalMinor: orders.totalMinor,
+          createdAt: orders.createdAt,
+        })
+        .from(orders)
+        .where(
+          and(
+            eq(orders.tenantId, tenantId),
+            eq(orders.sourceConversationId, summary.id),
+          ),
+        )
+        .orderBy(desc(orders.createdAt))
+        .limit(20);
+
       return {
         ...summary,
         customer: customerSummary,
-        linkedOrders: [], // Populated in Phase 09 (Orders module)
+        linkedOrders: linkedOrderRows.map((o) => ({
+          id: o.id,
+          orderNumber: o.orderNumber,
+          status: o.status,
+          totalMinor: o.totalMinor,
+          createdAt: o.createdAt.toISOString(),
+        })),
       };
     });
   }

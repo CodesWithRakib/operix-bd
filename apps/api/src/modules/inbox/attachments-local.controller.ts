@@ -95,7 +95,8 @@ export class AttachmentsLocalController {
     }
 
     res.setHeader('Content-Type', obj.mimeType);
-    res.setHeader('Content-Disposition', 'inline');
+    const disposition = obj.mimeType.startsWith('text/csv') ? 'attachment' : 'inline';
+    res.setHeader('Content-Disposition', disposition);
     res.status(200).send(obj.buffer);
   }
 }

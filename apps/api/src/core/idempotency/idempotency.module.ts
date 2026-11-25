@@ -176,7 +176,14 @@ export class IdempotencyInterceptor implements NestInterceptor {
 
     const routeKey = `${req.method}:${req.baseUrl}${req.path}`;
     const tenantId = req.header('x-tenant-id')?.trim() || null;
-    const requestHash = hashRequestPayload(req.body);
+    const rawBody = (req as Request & { rawBody?: Buffer }).rawBody;
+    const payloadToHash =
+      req.body !== undefined
+        ? req.body
+        : Buffer.isBuffer(rawBody)
+          ? rawBody.toString('utf8')
+          : {};
+    const requestHash = hashRequestPayload(payloadToHash);
 
     const decision = await this.idempotencyService.begin({
       tenantId,

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import type { AssignableAgentDto, ConversationDetailDto } from '@operix/contracts';
+import { formatBdtMinor, type AssignableAgentDto, type ConversationDetailDto } from '@operix/contracts';
 import { CheckCircle2, Plus, RotateCcw, ShoppingBag, Tag, UserRound, X } from 'lucide-react';
 import {
   Badge,
@@ -16,6 +16,7 @@ import {
   SelectValue,
   StatusBadge,
 } from '@operix/ui';
+import { CreateOrderDrawer } from '../../orders/components/CreateOrderDrawer';
 import {
   useAssignConversationMutation,
   useReopenConversationMutation,
@@ -29,6 +30,8 @@ interface CustomerContextRailProps {
   agents: AssignableAgentDto[];
   canAssign: boolean;
   canResolve: boolean;
+  canCreateOrder?: boolean;
+  tenantId?: string;
 }
 
 export function CustomerContextRail({
@@ -36,8 +39,11 @@ export function CustomerContextRail({
   agents,
   canAssign,
   canResolve,
+  canCreateOrder = false,
+  tenantId,
 }: CustomerContextRailProps) {
   const [tagInput, setTagInput] = useState('');
+  const [createOrderOpen, setCreateOrderOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const [assignConversation, assignState] = useAssignConversationMutation();
@@ -248,28 +254,63 @@ export function CustomerContextRail({
       </div>
 
       <div className="space-y-1.5">
-        <div className="flex items-center gap-1.5 font-semibold text-foreground">
-          <ShoppingBag className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-          <span>Linked Orders</span>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 font-semibold text-foreground">
+            <ShoppingBag className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+            <span>Linked Orders</span>
+          </div>
+          {canCreateOrder ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-6 px-2 text-[11px]"
+              onClick={() => setCreateOrderOpen(true)}
+            >
+              <Plus className="h-3 w-3" aria-hidden="true" />
+              <span>Create Order</span>
+            </Button>
+          ) : null}
         </div>
         {conversation.linkedOrders.length === 0 ? (
           <p className="rounded-lg border border-dashed border-border/60 px-2.5 py-2 text-[11px] text-muted-foreground">
-            Create & link COD orders directly from this slot in Phase 09.
+            No linked orders yet.
           </p>
         ) : (
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             {conversation.linkedOrders.map((ord) => (
-              <div
+              <Link
                 key={ord.id}
-                className="flex items-center justify-between rounded-md border border-border/60 px-2 py-1"
+                href={`/app/operations/orders/${ord.id}`}
+                className="flex items-center justify-between gap-2 rounded-lg border border-border/60 px-2.5 py-1.5 transition-colors hover:bg-muted/40"
               >
-                <span className="font-mono font-medium">{ord.orderNumber}</span>
+                <div className="min-w-0">
+                  <p className="truncate font-mono text-[11px] font-medium text-foreground">
+                    {ord.orderNumber}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {formatBdtMinor(ord.totalMinor, 'en')}
+                  </p>
+                </div>
                 <StatusBadge status={ord.status} />
-              </div>
+              </Link>
             ))}
           </div>
         )}
       </div>
+
+      {canCreateOrder ? (
+        <CreateOrderDrawer
+          open={createOrderOpen}
+          onOpenChange={setCreateOrderOpen}
+          tenantId={tenantId ?? conversation.tenantId}
+          presetCustomer={{
+            id: customer.id,
+            displayName: customer.displayName,
+          }}
+          sourceConversationId={conversation.id}
+        />
+      ) : null}
     </div>
   );
 }

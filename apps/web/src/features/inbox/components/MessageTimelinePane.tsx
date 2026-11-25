@@ -1,7 +1,7 @@
 'use client';
 
 import type { InternalNoteDto, MessageDto } from '@operix/contracts';
-import { FileText, Lock, MessageSquare } from 'lucide-react';
+import { FileText, Lock, MessageSquare, ShoppingBag } from 'lucide-react';
 import { Badge, Button, Skeleton, cn } from '@operix/ui';
 import { DeliveryStatusIndicator } from './DeliveryStatusIndicator';
 
@@ -123,6 +123,24 @@ export function MessageTimelinePane({
 
         const msg = item.message;
         const isOutbound = msg.direction === 'OUTBOUND';
+
+        if (msg.messageType === 'ORDER_SUMMARY') {
+          return (
+            <div
+              key={`msg-${msg.id}`}
+              className="mx-auto max-w-md rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs text-emerald-950"
+            >
+              <div className="mb-1 flex items-center justify-between gap-2 text-[10px] text-emerald-800">
+                <span className="inline-flex items-center gap-1.5 font-semibold">
+                  <ShoppingBag className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                  <span>Order Summary Card</span>
+                </span>
+                <span>{formatTimestamp(msg.createdAt)}</span>
+              </div>
+              {msg.body ? <p className="font-medium leading-relaxed">{msg.body}</p> : null}
+            </div>
+          );
+        }
 
         return (
           <div

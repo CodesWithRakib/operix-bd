@@ -1,6 +1,6 @@
 'use client';
 
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { Check } from 'lucide-react';
 import { Checkbox as CheckboxPrimitive, Label as LabelPrimitive, Progress as ProgressPrimitive, Separator as SeparatorPrimitive, Switch as SwitchPrimitive } from 'radix-ui';
 import { cn } from '../lib/utils';
@@ -15,6 +15,36 @@ export function Label({ className, ...props }: ComponentProps<typeof LabelPrimit
       )}
       {...props}
     />
+  );
+}
+
+export interface FormFieldProps {
+  label?: string;
+  htmlFor?: string;
+  hint?: string;
+  error?: string | null;
+  className?: string;
+  children: ReactNode;
+}
+
+export function FormField({
+  label,
+  htmlFor,
+  hint,
+  error,
+  className,
+  children,
+}: FormFieldProps) {
+  return (
+    <div data-slot="form-field" className={cn('space-y-1.5', className)}>
+      {label ? <Label htmlFor={htmlFor}>{label}</Label> : null}
+      {children}
+      {error ? (
+        <p className="text-[11px] text-destructive">{error}</p>
+      ) : hint ? (
+        <p className="text-[11px] text-muted-foreground">{hint}</p>
+      ) : null}
+    </div>
   );
 }
 

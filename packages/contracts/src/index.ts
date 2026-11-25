@@ -1,4 +1,5 @@
 export * from './auth.js';
+export * from './catalog.js';
 export * from './channels.js';
 export * from './clients.js';
 export * from './crm.js';
@@ -11,6 +12,7 @@ export * from './inbox.js';
 export * from './marketing.js';
 export * from './meta-protocol.js';
 export * from './money.js';
+export * from './orders.js';
 export * from './phone.js';
 export * from './subscriptions.js';
 export * from './widget.js';

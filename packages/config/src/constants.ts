@@ -51,3 +51,5 @@ export const WIDGET_RATE_LIMIT_WINDOW_SECONDS = 60 as const;
 export const WIDGET_SESSION_RATE_LIMIT_MAX = 30 as const;
 export const WIDGET_MESSAGE_RATE_LIMIT_MAX = 20 as const;
 export const WIDGET_VISITOR_JWT_TTL_SECONDS = 86400 as const;
+export const MAX_CSV_IMPORT_BYTES = 5 * 1024 * 1024; // 5 MiB
+export const ORDER_DUPLICATE_WINDOW_HOURS = 24 as const;

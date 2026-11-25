@@ -1,6 +1,7 @@
 import type { PermissionKey } from '@operix/contracts';
 import {
   Activity,
+  Boxes,
   Briefcase,
   Building2,
   CreditCard,
@@ -18,6 +19,8 @@ import {
   Plug,
   Share2,
   Shield,
+  ShoppingBag,
+  ShoppingCart,
   UserCheck,
   UserRound,
   Users,
@@ -33,6 +36,9 @@ export interface WorkspaceNavItem {
     | 'navInboxAssigned'
     | 'navInboxUnassigned'
     | 'navCustomers'
+    | 'navOrders'
+    | 'navProducts'
+    | 'navInventory'
     | 'navLeads'
     | 'navPipeline'
     | 'navProposals'
@@ -43,6 +49,8 @@ export interface WorkspaceNavItem {
     | 'navCampaigns'
     | 'navReferrals'
     | 'navPortal'
+    | 'navPortalOrders'
+    | 'navPortalProducts'
     | 'navPortalCustomers'
     | 'navPortalChannels'
     | 'navPortalTeam'
@@ -91,6 +99,27 @@ export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroup[] = [
         labelKey: 'navCustomers',
         icon: UserRound,
         requiredPerm: 'customers.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/operations/orders',
+        labelKey: 'navOrders',
+        icon: ShoppingCart,
+        requiredPerm: 'orders.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/operations/products',
+        labelKey: 'navProducts',
+        icon: ShoppingBag,
+        requiredPerm: 'catalog.products.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/operations/inventory',
+        labelKey: 'navInventory',
+        icon: Boxes,
+        requiredPerm: 'catalog.products.read',
         staffOnly: true,
       },
     ],
@@ -218,6 +247,20 @@ export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroup[] = [
         labelKey: 'navPortalCustomers',
         icon: UserRound,
         requiredPerm: 'customers.read',
+        clientAllowed: true,
+      },
+      {
+        href: '/portal/orders',
+        labelKey: 'navPortalOrders',
+        icon: ShoppingCart,
+        requiredPerm: 'orders.read',
+        clientAllowed: true,
+      },
+      {
+        href: '/portal/products',
+        labelKey: 'navPortalProducts',
+        icon: ShoppingBag,
+        requiredPerm: 'catalog.products.read',
         clientAllowed: true,
       },
       {
