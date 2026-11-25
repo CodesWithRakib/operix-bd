@@ -32,10 +32,10 @@ export function SheetOverlay({ className, ...props }: ComponentProps<typeof Shee
 }
 
 const SIDE_CLASSES = {
-  top: 'inset-x-0 top-0 border-b',
-  bottom: 'inset-x-0 bottom-0 border-t',
-  left: 'inset-y-0 left-0 h-full w-3/4 max-w-sm border-r',
-  right: 'inset-y-0 right-0 h-full w-full max-w-md border-l',
+  top: 'inset-x-0 top-0 rounded-b-xl border-b',
+  bottom: 'inset-x-0 bottom-0 rounded-t-xl border-t',
+  left: 'inset-y-0 left-0 h-full w-3/4 max-w-sm rounded-r-xl border-r',
+  right: 'inset-y-0 right-0 h-full w-full max-w-md rounded-l-xl border-l',
 } as const;
 
 export function SheetContent({
@@ -52,7 +52,7 @@ export function SheetContent({
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          'fixed z-50 flex flex-col gap-4 border-border/70 bg-card text-card-foreground shadow-sm outline-none',
+          'fixed z-50 flex flex-col gap-4 border-border/60 bg-card text-card-foreground shadow-none outline-none',
           SIDE_CLASSES[side],
           className,
         )}
@@ -61,7 +61,7 @@ export function SheetContent({
         {children}
         <SheetPrimitive.Close
           aria-label="Close"
-          className="absolute top-3.5 right-3.5 rounded-sm p-1 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 cursor-pointer"
+          className="absolute top-3.5 right-3.5 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 cursor-pointer"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </SheetPrimitive.Close>

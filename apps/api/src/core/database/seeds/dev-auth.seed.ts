@@ -130,6 +130,14 @@ export async function seedDevAuthUsers(connectionString: string): Promise<Seeded
         tenantId: tenantAId,
       });
 
+      const clientManagerUserId = await ensureUserWithRole({
+        email: 'client.mgr@local.operixbd.com',
+        fullName: 'Farhana Kabir (Client Manager)',
+        isPlatformStaff: false,
+        roleCode: 'CLIENT_MANAGER',
+        tenantId: tenantAId,
+      });
+
       const salesUserId = await ensureUserWithRole({
         email: 'sales@local.operixbd.com',
         fullName: 'Rafiqul Islam (Sales Agent)',
@@ -146,15 +154,23 @@ export async function seedDevAuthUsers(connectionString: string): Promise<Seeded
         tenantId: null,
       });
 
-      // Ensure explicit Phase 04 Tenant Membership for Client Owner (`tenantAId`)
+      // Ensure explicit Phase 04 Tenant Membership for Client Owner & Client Manager (`tenantAId`)
       await tx
         .insert(schema.tenantMembers)
-        .values({
-          tenantId: tenantAId,
-          userId: clientOwnerUserId,
-          status: 'ACTIVE',
-          isPrimaryOwner: true,
-        })
+        .values([
+          {
+            tenantId: tenantAId,
+            userId: clientOwnerUserId,
+            status: 'ACTIVE',
+            isPrimaryOwner: true,
+          },
+          {
+            tenantId: tenantAId,
+            userId: clientManagerUserId,
+            status: 'ACTIVE',
+            isPrimaryOwner: false,
+          },
+        ])
         .onConflictDoNothing({
           target: [schema.tenantMembers.tenantId, schema.tenantMembers.userId],
         });

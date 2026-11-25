@@ -112,6 +112,7 @@ export const ApprovalStatusSchema = z.enum([
 export type ApprovalStatus = z.infer<typeof ApprovalStatusSchema>;
 
 export const ChannelTypeSchema = z.enum(['MESSENGER', 'INSTAGRAM', 'WEBSITE_CHAT', 'WHATSAPP']);
+export type ChannelType = z.infer<typeof ChannelTypeSchema>;
 export const ConnectionStatusSchema = z.enum([
   'NOT_CONFIGURED',
   'PENDING',

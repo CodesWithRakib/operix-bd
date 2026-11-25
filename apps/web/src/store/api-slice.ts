@@ -131,6 +131,7 @@ export const apiSlice = createApi({
     'Plans',
     'Subscriptions',
     'PortalMembers',
+    'Customers',
     'Campaigns',
     'Referrals',
   ],

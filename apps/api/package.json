@@ -14,7 +14,8 @@
     "db:migrate": "tsx src/core/database/migrate.ts",
     "db:seed:rbac": "tsx src/core/database/seeds/rbac.seed.ts",
     "db:seed:phase04": "tsx src/core/database/seeds/phase04-reference.seed.ts",
-    "db:seed:dev": "tsx src/core/database/seeds/rbac.seed.ts && tsx src/core/database/seeds/phase04-reference.seed.ts && tsx src/core/database/seeds/dev-tenants.seed.ts && tsx src/core/database/seeds/dev-auth.seed.ts"
+    "db:seed:phase05": "tsx src/core/database/seeds/phase05-customers.seed.ts",
+    "db:seed:dev": "tsx src/core/database/seeds/rbac.seed.ts && tsx src/core/database/seeds/phase04-reference.seed.ts && tsx src/core/database/seeds/dev-tenants.seed.ts && tsx src/core/database/seeds/dev-auth.seed.ts && tsx src/core/database/seeds/phase05-customers.seed.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.1",

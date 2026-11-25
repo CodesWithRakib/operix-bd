@@ -1,6 +1,7 @@
 export * from './auth.js';
 export * from './clients.js';
 export * from './crm.js';
+export * from './customers.js';
 export * from './envelopes.js';
 export * from './enums.js';
 export * from './errors.js';

@@ -16,6 +16,7 @@ import {
   Share2,
   Shield,
   UserCheck,
+  UserRound,
   Users,
   type LucideIcon,
 } from 'lucide-react';
@@ -24,6 +25,7 @@ export interface WorkspaceNavItem {
   href: string;
   labelKey:
     | 'navDashboard'
+    | 'navCustomers'
     | 'navLeads'
     | 'navPipeline'
     | 'navProposals'
@@ -34,6 +36,7 @@ export interface WorkspaceNavItem {
     | 'navCampaigns'
     | 'navReferrals'
     | 'navPortal'
+    | 'navPortalCustomers'
     | 'navPortalTeam'
     | 'navPortalAgreement'
     | 'navProfile'
@@ -71,6 +74,13 @@ export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroup[] = [
         href: '/app/dashboard',
         labelKey: 'navDashboard',
         icon: LayoutDashboard,
+        staffOnly: true,
+      },
+      {
+        href: '/app/operations/customers',
+        labelKey: 'navCustomers',
+        icon: UserRound,
+        requiredPerm: 'customers.read',
         staffOnly: true,
       },
     ],
@@ -164,6 +174,13 @@ export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroup[] = [
         href: '/portal/dashboard',
         labelKey: 'navPortal',
         icon: Building2,
+        clientAllowed: true,
+      },
+      {
+        href: '/portal/customers',
+        labelKey: 'navPortalCustomers',
+        icon: UserRound,
+        requiredPerm: 'customers.read',
         clientAllowed: true,
       },
       {

@@ -10,6 +10,7 @@ import {
   KeyRound,
   Megaphone,
   Shield,
+  UserRound,
   Users,
 } from 'lucide-react';
 import type { PermissionKey } from '@operix/contracts';
@@ -29,6 +30,31 @@ export default function StaffDashboardPage() {
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <PermissionGate allowed={permissions.has('customers.read')}>
+          <Card className="border-border/60">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-sm">
+                <UserRound className="h-4 w-4 text-primary" aria-hidden="true" />
+                Customer CRM & Profiles
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-1.5 text-xs">
+              <p className="text-muted-foreground">
+                Look up encrypted buyer profiles via BD mobile blind-index, review linked channels,
+                or merge duplicate contacts.
+              </p>
+              <div className="flex flex-col gap-1 pt-1">
+                <Link
+                  href="/app/operations/customers"
+                  className="font-medium text-primary hover:underline"
+                >
+                  Open Customer Directory →
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+        </PermissionGate>
+
         <PermissionGate allowed={permissions.has('crm.leads.read')}>
           <Card className="border-border/70">
             <CardHeader>
