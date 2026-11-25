@@ -39,6 +39,7 @@ jobs:
     env:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/operix_bd_test
+      DATABASE_MIGRATOR_URL: postgresql://postgres:postgres@localhost:5432/operix_bd_test
       REDIS_URL: redis://localhost:6379
 
     steps:

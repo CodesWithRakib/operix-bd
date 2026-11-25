@@ -5,11 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/main.ts",
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx src/core/database/migrate.ts",
+    "db:seed:dev": "tsx src/core/database/seeds/dev-tenants.seed.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.1",
@@ -18,7 +21,9 @@
     "@nestjs/swagger": "^12.1.2",
     "@operix/config": "workspace:*",
     "@operix/contracts": "workspace:*",
+    "bullmq": "^6.7.10",
     "cookie-parser": "^1.4.7",
+    "drizzle-orm": "^0.45.4",
     "helmet": "^8.3.0",
     "ioredis": "^6.1.0",
     "nestjs-pino": "^5.3.2",
@@ -37,6 +42,7 @@
     "@types/express": "^5.0.0",
     "@types/node": "^22.15.0",
     "@types/pg": "^8.15.0",
+    "drizzle-kit": "^0.31.11",
     "eslint": "^9.39.5",
     "pino-pretty": "^13.2.0",
     "tsx": "^4.23.15",

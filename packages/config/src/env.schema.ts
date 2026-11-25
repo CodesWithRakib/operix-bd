@@ -2,6 +2,10 @@ import { z } from 'zod';
 
 const NonEmptySecret = z.string().min(16, 'Secret must be at least 16 characters');
 
+const DEV_DEFAULT_PII_KEY = 'MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=';
+const DEV_DEFAULT_PEPPER = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+const DEV_DEFAULT_CREDS_KEY = 'ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=';
+
 export const ApiEnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
@@ -18,9 +22,13 @@ export const ApiEnvSchema = z.object({
         .filter(Boolean),
     ),
   DATABASE_URL: z.string().min(1).optional(),
+  DATABASE_MIGRATOR_URL: z.string().min(1).optional(),
   REDIS_URL: z.string().default('redis://localhost:6379'),
   JWT_ACCESS_SECRET: NonEmptySecret.default('dev-only-jwt-access-secret-replace-me-01'),
   JWT_REFRESH_SECRET: NonEmptySecret.default('dev-only-jwt-refresh-secret-replace-me-02'),
+  PII_ENCRYPTION_KEY_V1: z.string().min(32).optional(),
+  BLIND_INDEX_PEPPER: z.string().min(32).optional(),
+  CREDENTIALS_MASTER_KEY_V1: z.string().min(32).optional(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   SENTRY_DSN: z.string().optional(),
   S3_ENDPOINT: z.string().optional(),
@@ -34,12 +42,22 @@ export const ApiEnvSchema = z.object({
     .transform((v) => v === 'true'),
 });
 
-export type ApiEnv = z.infer<typeof ApiEnvSchema>;
+export type ApiEnv = Omit<
+  z.infer<typeof ApiEnvSchema>,
+  'PII_ENCRYPTION_KEY_V1' | 'BLIND_INDEX_PEPPER' | 'CREDENTIALS_MASTER_KEY_V1'
+> & {
+  PII_ENCRYPTION_KEY_V1: string;
+  BLIND_INDEX_PEPPER: string;
+  CREDENTIALS_MASTER_KEY_V1: string;
+};
 
 export const WorkerEnvSchema = ApiEnvSchema.pick({
   NODE_ENV: true,
   DATABASE_URL: true,
   REDIS_URL: true,
+  PII_ENCRYPTION_KEY_V1: true,
+  BLIND_INDEX_PEPPER: true,
+  CREDENTIALS_MASTER_KEY_V1: true,
   LOG_LEVEL: true,
   SENTRY_DSN: true,
   S3_ENDPOINT: true,
@@ -50,7 +68,14 @@ export const WorkerEnvSchema = ApiEnvSchema.pick({
   S3_FORCE_PATH_STYLE: true,
 });
 
-export type WorkerEnv = z.infer<typeof WorkerEnvSchema>;
+export type WorkerEnv = Omit<
+  z.infer<typeof WorkerEnvSchema>,
+  'PII_ENCRYPTION_KEY_V1' | 'BLIND_INDEX_PEPPER' | 'CREDENTIALS_MASTER_KEY_V1'
+> & {
+  PII_ENCRYPTION_KEY_V1: string;
+  BLIND_INDEX_PEPPER: string;
+  CREDENTIALS_MASTER_KEY_V1: string;
+};
 
 export const WebEnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
@@ -65,6 +90,30 @@ function formatEnvIssues(issues: z.ZodIssue[]): string {
   return issues.map((issue) => `${issue.path.join('.') || 'ENV'}: ${issue.message}`).join('; ');
 }
 
+function resolveCryptoSecrets<
+  T extends {
+    NODE_ENV: string;
+    PII_ENCRYPTION_KEY_V1?: string;
+    BLIND_INDEX_PEPPER?: string;
+    CREDENTIALS_MASTER_KEY_V1?: string;
+  },
+>(data: T) {
+  const isProd = data.NODE_ENV === 'production' || data.NODE_ENV === 'staging';
+  if (isProd) {
+    if (!data.PII_ENCRYPTION_KEY_V1 || !data.BLIND_INDEX_PEPPER || !data.CREDENTIALS_MASTER_KEY_V1) {
+      throw new Error(
+        'Invalid environment configuration: PII_ENCRYPTION_KEY_V1, BLIND_INDEX_PEPPER, and CREDENTIALS_MASTER_KEY_V1 are required in staging/production',
+      );
+    }
+  }
+  return {
+    ...data,
+    PII_ENCRYPTION_KEY_V1: data.PII_ENCRYPTION_KEY_V1 ?? DEV_DEFAULT_PII_KEY,
+    BLIND_INDEX_PEPPER: data.BLIND_INDEX_PEPPER ?? DEV_DEFAULT_PEPPER,
+    CREDENTIALS_MASTER_KEY_V1: data.CREDENTIALS_MASTER_KEY_V1 ?? DEV_DEFAULT_CREDS_KEY,
+  };
+}
+
 export function parseApiEnv(raw: Record<string, string | undefined>): ApiEnv {
   const parsed = ApiEnvSchema.safeParse(raw);
   if (!parsed.success) {
@@ -73,7 +122,7 @@ export function parseApiEnv(raw: Record<string, string | undefined>): ApiEnv {
   if (parsed.data.NODE_ENV === 'production' && !parsed.data.DATABASE_URL) {
     throw new Error('Invalid API environment configuration: DATABASE_URL is required in production');
   }
-  return parsed.data;
+  return resolveCryptoSecrets(parsed.data);
 }
 
 export function parseWorkerEnv(raw: Record<string, string | undefined>): WorkerEnv {
@@ -81,7 +130,7 @@ export function parseWorkerEnv(raw: Record<string, string | undefined>): WorkerE
   if (!parsed.success) {
     throw new Error(`Invalid Worker environment configuration: ${formatEnvIssues(parsed.error.issues)}`);
   }
-  return parsed.data;
+  return resolveCryptoSecrets(parsed.data);
 }
 
 export function parseWebEnv(raw: Record<string, string | undefined>): WebEnv {

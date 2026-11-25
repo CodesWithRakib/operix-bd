@@ -1,24 +1,18 @@
-import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { ComponentHealthStatus, HealthLiveResponse, HealthReadyResponse } from '@operix/contracts';
-import { Redis } from 'ioredis';
-import { Pool } from 'pg';
 import { ApiEnvService } from '../../core/config/core-config.module.js';
+import { TenantDbService } from '../../core/database/tenant-db.service.js';
+import { RedisService } from '../../core/redis/redis.module.js';
 
 type CheckStatus = ComponentHealthStatus;
 
 @Injectable()
-export class HealthService implements OnModuleDestroy {
-  private pgPool: Pool | null = null;
-
-  constructor(@Inject(ApiEnvService) private readonly envService: ApiEnvService) {
-    if (this.envService.env.DATABASE_URL) {
-      this.pgPool = new Pool({
-        connectionString: this.envService.env.DATABASE_URL,
-        connectionTimeoutMillis: 1500,
-        max: 2,
-      });
-    }
-  }
+export class HealthService {
+  constructor(
+    @Inject(ApiEnvService) private readonly envService: ApiEnvService,
+    @Inject(TenantDbService) private readonly tenantDb: TenantDbService,
+    @Inject(RedisService) private readonly redisService: RedisService,
+  ) {}
 
   getLive(): HealthLiveResponse {
     return {
@@ -44,43 +38,21 @@ export class HealthService implements OnModuleDestroy {
   }
 
   private async checkPostgres(): Promise<CheckStatus> {
-    if (!this.pgPool) {
+    if (!this.envService.env.DATABASE_URL) {
       return 'NOT_CONFIGURED';
     }
     try {
-      await this.pgPool.query('SELECT 1');
-      return 'UP';
+      return (await this.tenantDb.ping()) ? 'UP' : 'DOWN';
     } catch {
       return 'DOWN';
     }
   }
 
   private async checkRedis(): Promise<CheckStatus> {
-    const client = new Redis(this.envService.env.REDIS_URL, {
-      lazyConnect: true,
-      connectTimeout: 1200,
-      maxRetriesPerRequest: 1,
-      enableOfflineQueue: false,
-      retryStrategy: () => null,
-    });
-    client.on('error', () => {
-      // Handled explicitly via ping try/catch below
-    });
-
     try {
-      await client.connect();
-      const pong = await client.ping();
-      return pong === 'PONG' ? 'UP' : 'DOWN';
+      return (await this.redisService.ensureConnected()) ? 'UP' : 'DOWN';
     } catch {
       return 'DOWN';
-    } finally {
-      client.disconnect();
-    }
-  }
-
-  async onModuleDestroy(): Promise<void> {
-    if (this.pgPool) {
-      await this.pgPool.end();
     }
   }
 }
