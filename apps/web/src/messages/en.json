@@ -2,14 +2,15 @@
   "common": {
     "brandName": "Operix BD",
     "tagline": "Managed e-commerce operations platform for Bangladeshi online sellers",
-    "phaseBadge": "Phase 03 Auth & RBAC",
+    "phaseBadge": "Phase 04 CRM, Onboarding & Subscriptions",
     "localeLabel": "Language",
     "switchLocale": "বাংলা",
     "loading": "Loading...",
     "retry": "Retry",
     "signIn": "Sign in",
     "signOut": "Sign out",
-    "backToLogin": "Back to sign in"
+    "backToLogin": "Back to sign in",
+    "platformScopeAll": "Platform Scope (All)"
   },
   "foundation": {
     "title": "Platform Foundation & System Status",
@@ -21,7 +22,7 @@
     "sampleMoneyLabel": "Standard Dhaka Delivery Fee (7000 minor units)",
     "sampleTimeLabel": "Bangladesh Standard Time (Asia/Dhaka)",
     "statusPreviewTitle": "Canonical Operational Badges",
-    "nextPhaseNote": "Sign in to access Operix Operations, Client Portal, or Platform Admin."
+    "nextPhaseNote": "Sign in to access Operix CRM, Onboarding, Client Portal, or Platform Admin."
   },
   "auth": {
     "loginTitle": "Sign in to Operix BD",
@@ -50,14 +51,33 @@
     "inviteSubmit": "Activate account"
   },
   "workspace": {
+    "groupOperations": "Overview",
+    "groupCrm": "Sales & CRM",
+    "groupClients": "Clients & Billing",
+    "groupMarketing": "Marketing Ops",
+    "groupPortal": "Seller Portal",
+    "groupGovernance": "Settings & RBAC",
+    "groupPlatform": "Platform Control",
     "navDashboard": "Dashboard",
+    "navLeads": "Prospect Leads",
+    "navPipeline": "Sales Pipeline",
+    "navProposals": "Proposals",
+    "navContracts": "Contracts",
+    "navClients": "Client Orgs",
+    "navSubscriptions": "Subscriptions",
+    "navPlans": "Plans & Quotas",
+    "navCampaigns": "Campaigns",
+    "navReferrals": "Referrals",
+    "navPortal": "Portal Overview",
+    "navPortalTeam": "Team & Invites",
+    "navPortalAgreement": "Agreement & Hours",
     "navProfile": "Profile",
     "navSecurity": "Security & MFA",
     "navRoles": "Roles & Matrix",
     "navPermissions": "Permissions",
     "navAuditLogs": "Audit Logs",
+    "navPlatformOverview": "Platform Console",
     "navPlatformUsers": "Platform Users",
-    "navPortal": "Client Portal",
     "mfaBannerTitle": "Two-factor authentication enrollment required",
     "mfaBannerDesc": "Your role requires TOTP two-factor authentication before accessing protected workspace operations.",
     "mfaBannerAction": "Set up TOTP now",

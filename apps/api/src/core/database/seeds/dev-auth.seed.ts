@@ -1,19 +1,24 @@
+import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseApiEnv } from '@operix/config';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { PasswordService } from '../../../modules/auth/password.service.js';
 import * as schema from '../schema/index.js';
 import { seedRbacCatalog } from './rbac.seed.js';
 import { seedDevTenants } from './dev-tenants.seed.js';
+import { seedPhase04Reference } from './phase04-reference.seed.js';
 
 export interface SeededDevAuthResult {
   ownerUserId: string;
   execUserId: string;
   clientOwnerUserId: string;
+  salesUserId: string;
+  opsManagerUserId: string;
   tenantAId: string;
+  tenantBId: string;
 }
 
 export async function seedDevAuthUsers(connectionString: string): Promise<SeededDevAuthResult> {
@@ -21,8 +26,9 @@ export async function seedDevAuthUsers(connectionString: string): Promise<Seeded
     throw new Error('Development auth user seeds must never run in production');
   }
 
-  const { tenantAId } = await seedDevTenants(connectionString);
+  const { tenantAId, tenantBId } = await seedDevTenants(connectionString);
   const { rolesByCode } = await seedRbacCatalog(connectionString);
+  const { leadSourcesByCode } = await seedPhase04Reference(connectionString);
 
   const passwordService = new PasswordService();
   const passwordHash = await passwordService.hash('OperixDev#2026');
@@ -124,17 +130,121 @@ export async function seedDevAuthUsers(connectionString: string): Promise<Seeded
         tenantId: tenantAId,
       });
 
+      const salesUserId = await ensureUserWithRole({
+        email: 'sales@local.operixbd.com',
+        fullName: 'Rafiqul Islam (Sales Agent)',
+        isPlatformStaff: true,
+        roleCode: 'SALES_AGENT',
+        tenantId: null,
+      });
+
+      const opsManagerUserId = await ensureUserWithRole({
+        email: 'ops@local.operixbd.com',
+        fullName: 'Sadia Chowdhury (Operations Manager)',
+        isPlatformStaff: true,
+        roleCode: 'OPERATIONS_MANAGER',
+        tenantId: null,
+      });
+
+      // Ensure explicit Phase 04 Tenant Membership for Client Owner (`tenantAId`)
       await tx
-        .select({ id: schema.users.id })
-        .from(schema.users)
-        .where(eq(schema.users.id, ownerUserId))
-        .limit(1);
+        .insert(schema.tenantMembers)
+        .values({
+          tenantId: tenantAId,
+          userId: clientOwnerUserId,
+          status: 'ACTIVE',
+          isPrimaryOwner: true,
+        })
+        .onConflictDoNothing({
+          target: [schema.tenantMembers.tenantId, schema.tenantMembers.userId],
+        });
+
+      // Ensure explicit Phase 04 Staff-to-Client assignments:
+      // `exec` assigned ONLY to `tenantAId` (never `tenantBId` -> cross-tenant isolation enforced)
+      const ensureStaffAssignment = async (userId: string, tenantId: string, role: string) => {
+        const [existing] = await tx
+          .select({ id: schema.staffClientAssignments.id })
+          .from(schema.staffClientAssignments)
+          .where(
+            and(
+              eq(schema.staffClientAssignments.userId, userId),
+              eq(schema.staffClientAssignments.tenantId, tenantId),
+            ),
+          )
+          .limit(1);
+        if (!existing) {
+          await tx.insert(schema.staffClientAssignments).values({
+            userId,
+            tenantId,
+            assignmentRole: role,
+            isActive: true,
+            assignedBy: ownerUserId,
+          });
+        }
+      };
+
+      await ensureStaffAssignment(execUserId, tenantAId, 'OPERATIONS_EXECUTIVE');
+      await ensureStaffAssignment(opsManagerUserId, tenantAId, 'OPERATIONS_MANAGER');
+      await ensureStaffAssignment(opsManagerUserId, tenantBId, 'OPERATIONS_MANAGER');
+
+      // Ensure baseline v1.0 service agreement on both seeded ACTIVE tenants
+      const termsHash = createHash('sha256').update('OPERIX-BD-SLA-AGREEMENT-V1.0').digest('hex');
+      for (const tid of [tenantAId, tenantBId]) {
+        await tx
+          .insert(schema.serviceAgreements)
+          .values({
+            tenantId: tid,
+            version: '1.0',
+            termsHash,
+            acceptedByUserId: clientOwnerUserId,
+            acceptedAt: new Date(),
+          })
+          .onConflictDoNothing({
+            target: [schema.serviceAgreements.tenantId, schema.serviceAgreements.version],
+          });
+      }
+
+      // Seed synthetic sample CRM lead if empty for local exploration
+      const existingLeads = await tx.select({ id: schema.leads.id }).from(schema.leads).limit(1);
+      if (existingLeads.length === 0) {
+        await tx.insert(schema.leads).values([
+          {
+            businessName: 'Padma Organic Mart',
+            ownerName: 'Mahmudul Hasan',
+            phoneNormalized: '+8801715001122',
+            email: 'founder@padmaorganic.example.com',
+            niche: 'Organic Foods',
+            socialHandle: '@padmaorganicbd',
+            leadSourceId: leadSourcesByCode['FACEBOOK_AD'] ?? null,
+            stage: 'DEMO',
+            assignedSalesUserId: salesUserId,
+            estimatedMonthlyOrders: 320,
+            notes: 'High COD volume outside Dhaka; requested verification workflow walkthrough.',
+          },
+          {
+            businessName: 'Rajshahi Silk Loom',
+            ownerName: 'Tasnim Akter',
+            phoneNormalized: '+8801915003344',
+            email: 'ops@rajshahisilk.example.com',
+            niche: 'Fashion & Apparel',
+            socialHandle: '@rajshahisilklm',
+            leadSourceId: leadSourcesByCode['REFERRAL'] ?? null,
+            stage: 'WON',
+            assignedSalesUserId: salesUserId,
+            estimatedMonthlyOrders: 450,
+            notes: 'Ready to convert to tenant on Growth Operations plan.',
+          },
+        ]);
+      }
 
       return {
         ownerUserId,
         execUserId,
         clientOwnerUserId,
+        salesUserId,
+        opsManagerUserId,
         tenantAId,
+        tenantBId,
       };
     });
   } finally {

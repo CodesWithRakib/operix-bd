@@ -22,6 +22,20 @@
       "when": 1795599073864,
       "tag": "0002_elite_dragon_man",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795601790014,
+      "tag": "0003_phase04_crm_onboarding_subscriptions",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795601806829,
+      "tag": "0004_phase04_force_rls_and_grants",
+      "breakpoints": true
     }
   ]
 }

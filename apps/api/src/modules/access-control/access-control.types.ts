@@ -1,4 +1,4 @@
-import type { PermissionKey, RoleCategory, RoleCode, ScopeType } from '@operix/contracts';
+import type { PermissionKey, RoleCategory, RoleCode, ScopeType, TenantStatus } from '@operix/contracts';
 
 export interface ResolvedRoleBinding {
   roleId: string;
@@ -6,6 +6,14 @@ export interface ResolvedRoleBinding {
   roleName: string;
   roleCategory: RoleCategory;
   tenantId: string | null;
+}
+
+export interface TenantContextData {
+  tenantId: string;
+  tenantSlug: string;
+  tenantName: string;
+  tenantStatus: TenantStatus;
+  accessSource: 'CLIENT_MEMBER' | 'STAFF_ASSIGNMENT' | 'PLATFORM_GLOBAL_ADMIN';
 }
 
 export interface AuthenticatedPrincipal {
@@ -33,7 +41,9 @@ export interface AuthenticatedPrincipal {
 
 export interface AuthenticatedRequest {
   user?: AuthenticatedPrincipal;
+  tenantContext?: TenantContextData;
   cookies?: Record<string, string | undefined>;
+  params?: Record<string, string | undefined>;
   headers: Record<string, string | string[] | undefined>;
   method: string;
   ip?: string;

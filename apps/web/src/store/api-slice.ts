@@ -60,7 +60,7 @@ const rawBaseQuery = fetchBaseQuery({
       headers.set(HEADER_CSRF_TOKEN, csrf);
     }
     const state = getState() as RootState;
-    if (state.ui?.activeTenantId) {
+    if (state.ui?.activeTenantId && !headers.has(HEADER_TENANT_ID)) {
       headers.set(HEADER_TENANT_ID, state.ui.activeTenantId);
     }
     return headers;
@@ -115,7 +115,25 @@ const baseQueryWithReauth: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQue
 export const apiSlice = createApi({
   reducerPath: 'api',
   baseQuery: baseQueryWithReauth,
-  tagTypes: ['Health', 'Me', 'Sessions', 'AdminUsers', 'AuditLogs', 'Rbac'],
+  tagTypes: [
+    'Health',
+    'Me',
+    'Sessions',
+    'AdminUsers',
+    'AuditLogs',
+    'Rbac',
+    'LeadSources',
+    'Leads',
+    'Proposals',
+    'Contracts',
+    'Clients',
+    'StaffOptions',
+    'Plans',
+    'Subscriptions',
+    'PortalMembers',
+    'Campaigns',
+    'Referrals',
+  ],
   endpoints: (builder) => ({
     getApiLive: builder.query<SuccessEnvelope<HealthLiveResponse>, void>({
       query: () => '/health/live',

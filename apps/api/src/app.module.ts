@@ -2,6 +2,8 @@ import { type MiddlewareConsumer, Module, type NestModule } from '@nestjs/common
 import { APP_GUARD } from '@nestjs/core';
 import { randomUUID } from 'node:crypto';
 import { LoggerModule } from 'nestjs-pino';
+import { EntitlementGuard } from './common/guards/entitlement.guard.js';
+import { TenantMembershipGuard } from './common/guards/tenant-membership.guard.js';
 import { AuditModule } from './core/audit/audit.module.js';
 import { CoreConfigModule, ApiEnvService } from './core/config/core-config.module.js';
 import { CryptoModule } from './core/crypto/crypto.module.js';
@@ -18,7 +20,11 @@ import { PermissionGuard } from './modules/access-control/guards/permission.guar
 import { AdminUsersModule } from './modules/admin-users/admin-users.module.js';
 import { AuditLogsModule } from './modules/audit-logs/audit-logs.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { ClientsModule } from './modules/clients/clients.module.js';
+import { CrmModule } from './modules/crm/crm.module.js';
 import { HealthModule } from './modules/health/health.module.js';
+import { MarketingModule } from './modules/marketing/marketing.module.js';
+import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module.js';
 
 @Module({
   imports: [
@@ -31,7 +37,9 @@ import { HealthModule } from './modules/health/health.module.js';
           redact: PINO_REDACT_PATHS,
           genReqId: (req) => {
             const incoming = req.headers['x-request-id'];
-            return typeof incoming === 'string' && incoming.trim().length > 0 ? incoming.trim() : randomUUID();
+            return typeof incoming === 'string' && incoming.trim().length > 0
+              ? incoming.trim()
+              : randomUUID();
           },
           transport:
             envService.env.NODE_ENV === 'development'
@@ -51,12 +59,18 @@ import { HealthModule } from './modules/health/health.module.js';
     AuthModule,
     AdminUsersModule,
     AuditLogsModule,
+    SubscriptionsModule,
+    ClientsModule,
+    CrmModule,
+    MarketingModule,
     HealthModule,
   ],
   providers: [
     { provide: APP_GUARD, useExisting: JwtAuthGuard },
     { provide: APP_GUARD, useExisting: CsrfGuard },
+    { provide: APP_GUARD, useExisting: TenantMembershipGuard },
     { provide: APP_GUARD, useExisting: PermissionGuard },
+    { provide: APP_GUARD, useExisting: EntitlementGuard },
   ],
 })
 export class AppModule implements NestModule {

@@ -28,6 +28,7 @@ import {
   refreshTokens,
   roles,
   securityEvents,
+  tenantMembers,
   tenants,
   tenantSettings,
   userInvitations,
@@ -1099,6 +1100,31 @@ export class AuthService {
           tenantId: invite.tenantId,
           assignedBy: invite.invitedBy,
         });
+      }
+
+      if (invite.invitationType === 'CLIENT_MEMBER' && invite.tenantId) {
+        const existingPrimary = await tx
+          .select({ id: tenantMembers.id })
+          .from(tenantMembers)
+          .where(and(eq(tenantMembers.tenantId, invite.tenantId), eq(tenantMembers.isPrimaryOwner, true)))
+          .limit(1);
+
+        await tx
+          .insert(tenantMembers)
+          .values({
+            tenantId: invite.tenantId,
+            userId: userRow.id,
+            status: 'ACTIVE',
+            isPrimaryOwner: existingPrimary.length === 0,
+            joinedAt: now,
+          })
+          .onConflictDoUpdate({
+            target: [tenantMembers.tenantId, tenantMembers.userId],
+            set: {
+              status: 'ACTIVE',
+              updatedAt: now,
+            },
+          });
       }
 
       await tx

@@ -9,13 +9,15 @@ import type {
   RoleMatrixDto,
   ScopeType,
 } from '@operix/contracts';
-import { asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, lte, or, gt, sql } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
 import {
   mfaMethods,
   permissions,
   rolePermissions,
   roles,
+  staffClientAssignments,
+  tenantMembers,
   tenants,
   tenantSettings,
   userRoles,
@@ -61,6 +63,8 @@ export class AccessControlService {
       throw new DomainException('TENANT_SCOPE_VIOLATION', 'Invalid X-Tenant-Id header format.');
     }
 
+    const now = new Date();
+
     return this.tenantDb.withSystemBypass(async (tx) => {
       const [sessionRow] = await tx
         .select({
@@ -85,7 +89,7 @@ export class AccessControlService {
         !sessionRow ||
         sessionRow.userId !== params.userId ||
         sessionRow.revokedAt !== null ||
-        sessionRow.expiresAt <= new Date() ||
+        sessionRow.expiresAt <= now ||
         sessionRow.status !== 'ACTIVE' ||
         sessionRow.tokenVersion !== params.tokenVersion
       ) {
@@ -170,7 +174,9 @@ export class AccessControlService {
         (r) => r.tenantId === null && (r.roleCode === 'PLATFORM_OWNER' || r.roleCode === 'PLATFORM_ADMIN'),
       );
 
+      let authorizedTenantIds = new Set<string>();
       let accessibleTenants: AuthTenantAccessDto[] = [];
+
       if (isGlobalPlatformAdmin) {
         const allTenants = await tx
           .select({
@@ -183,9 +189,23 @@ export class AccessControlService {
           .orderBy(asc(tenants.name))
           .limit(100);
         accessibleTenants = allTenants;
-      } else {
-        const boundTenantIds = Array.from(tenantPermissions.keys());
-        if (boundTenantIds.length > 0) {
+        authorizedTenantIds = new Set(allTenants.map((t) => t.id));
+      } else if (sessionRow.isPlatformStaff) {
+        const activeAssignments = await tx
+          .select({ tenantId: staffClientAssignments.tenantId })
+          .from(staffClientAssignments)
+          .where(
+            and(
+              eq(staffClientAssignments.userId, sessionRow.userId),
+              eq(staffClientAssignments.isActive, true),
+              lte(staffClientAssignments.startsAt, now),
+              or(isNull(staffClientAssignments.endsAt), gt(staffClientAssignments.endsAt, now)),
+            ),
+          );
+        const assignedIds = Array.from(new Set(activeAssignments.map((a) => a.tenantId)));
+        authorizedTenantIds = new Set(assignedIds);
+
+        if (assignedIds.length > 0) {
           accessibleTenants = await tx
             .select({
               id: tenants.id,
@@ -194,7 +214,32 @@ export class AccessControlService {
               status: tenants.status,
             })
             .from(tenants)
-            .where(inArray(tenants.id, boundTenantIds))
+            .where(inArray(tenants.id, assignedIds))
+            .orderBy(asc(tenants.name));
+        }
+      } else {
+        const activeMemberships = await tx
+          .select({ tenantId: tenantMembers.tenantId })
+          .from(tenantMembers)
+          .where(
+            and(
+              eq(tenantMembers.userId, sessionRow.userId),
+              eq(tenantMembers.status, 'ACTIVE'),
+            ),
+          );
+        const memberTenantIds = Array.from(new Set(activeMemberships.map((m) => m.tenantId)));
+        authorizedTenantIds = new Set(memberTenantIds);
+
+        if (memberTenantIds.length > 0) {
+          accessibleTenants = await tx
+            .select({
+              id: tenants.id,
+              name: tenants.name,
+              slug: tenants.slug,
+              status: tenants.status,
+            })
+            .from(tenants)
+            .where(inArray(tenants.id, memberTenantIds))
             .orderBy(asc(tenants.name));
         }
       }
@@ -214,18 +259,17 @@ export class AccessControlService {
           throw new DomainException('TENANT_SCOPE_VIOLATION', 'Target tenant does not exist.');
         }
 
-        const hasTenantAccess = isGlobalPlatformAdmin || tenantPermissions.has(params.requestedTenantId);
+        const hasTenantAccess = isGlobalPlatformAdmin || authorizedTenantIds.has(params.requestedTenantId);
         if (!hasTenantAccess) {
           throw new DomainException(
             'TENANT_SCOPE_VIOLATION',
-            'User does not have authorized access to the requested tenant.',
+            'User does not have active tenant membership or staff assignment for this tenant.',
           );
         }
 
         activeTenantId = params.requestedTenantId;
         tenantRequiresMfa = Boolean(targetTenant.requireMfa);
       } else if (accessibleTenants.length === 1 && !isGlobalPlatformAdmin) {
-        // Default single-tenant clients/execs to check require_mfa_for_members consistently
         const singleTenantId = accessibleTenants[0]?.id;
         if (singleTenantId) {
           const [settingsRow] = await tx
@@ -238,7 +282,7 @@ export class AccessControlService {
       }
 
       const effectivePermissions = new Map<PermissionKey, ScopeType>(globalPermissions);
-      if (activeTenantId) {
+      if (activeTenantId && authorizedTenantIds.has(activeTenantId)) {
         const scopedMap = tenantPermissions.get(activeTenantId);
         if (scopedMap) {
           for (const [k, s] of scopedMap.entries()) {
@@ -280,10 +324,7 @@ export class AccessControlService {
 
   async listPermissionsCatalog(): Promise<PermissionCatalogDto[]> {
     return this.tenantDb.withSystemBypass(async (tx) => {
-      const rows = await tx
-        .select()
-        .from(permissions)
-        .orderBy(asc(permissions.permId));
+      const rows = await tx.select().from(permissions).orderBy(asc(permissions.permId));
       return rows.map((r) => ({
         id: r.id,
         permId: r.permId,
@@ -313,10 +354,7 @@ export class AccessControlService {
         .innerJoin(permissions, eq(permissions.id, rolePermissions.permissionId))
         .orderBy(asc(permissions.permId));
 
-      const byRole = new Map<
-        string,
-        Array<{ permId: string; key: PermissionKey; scope: ScopeType }>
-      >();
+      const byRole = new Map<string, Array<{ permId: string; key: PermissionKey; scope: ScopeType }>>();
       for (const g of grants) {
         const list = byRole.get(g.roleId) ?? [];
         list.push({

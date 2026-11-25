@@ -64,7 +64,15 @@ export class JwtAuthGuard implements CanActivate {
       }
     }
 
-    const requestedTenantId = req.header(HEADER_TENANT_ID)?.trim() || null;
+    const paramTenantId = req.params?.tenantId?.trim() || null;
+    const headerTenantId = req.header(HEADER_TENANT_ID)?.trim() || null;
+    if (paramTenantId && headerTenantId && paramTenantId !== headerTenantId) {
+      throw new DomainException(
+        'TENANT_SCOPE_VIOLATION',
+        'Route tenantId and X-Tenant-Id header must match.',
+      );
+    }
+    const requestedTenantId = paramTenantId ?? headerTenantId;
 
     const { principal, mfaRequiredByPolicy } = await this.accessControl.resolveSessionPrincipal({
       userId: claims.sub,

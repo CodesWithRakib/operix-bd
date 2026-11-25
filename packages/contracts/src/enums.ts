@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const RoleCodeSchema = z.enum([
+export const PLATFORM_ROLE_CODES = [
   'PLATFORM_OWNER',
   'PLATFORM_ADMIN',
   'OPERATIONS_MANAGER',
@@ -10,12 +10,23 @@ export const RoleCodeSchema = z.enum([
   'FINANCE_MANAGER',
   'SALES_AGENT',
   'SUPPORT_AGENT',
+] as const;
+
+export const CLIENT_ROLE_CODES = [
   'CLIENT_OWNER',
   'CLIENT_MANAGER',
   'CLIENT_STAFF',
   'CLIENT_FINANCE_VIEWER',
-]);
+] as const;
+
+export const RoleCodeSchema = z.enum([...PLATFORM_ROLE_CODES, ...CLIENT_ROLE_CODES]);
 export type RoleCode = z.infer<typeof RoleCodeSchema>;
+
+export const ClientRoleCodeSchema = z.enum(CLIENT_ROLE_CODES);
+export type ClientRoleCode = z.infer<typeof ClientRoleCodeSchema>;
+
+export const PlatformRoleCodeSchema = z.enum(PLATFORM_ROLE_CODES);
+export type PlatformRoleCode = z.infer<typeof PlatformRoleCodeSchema>;
 
 export const SystemIdentitySchema = z.enum(['SYSTEM_WORKER', 'INTEGRATION_SERVICE']);
 export type SystemIdentity = z.infer<typeof SystemIdentitySchema>;
@@ -33,6 +44,73 @@ export const InvitationTypeSchema = z.enum(['STAFF', 'CLIENT_MEMBER']);
 export type InvitationType = z.infer<typeof InvitationTypeSchema>;
 
 export const TenantStatusSchema = z.enum(['PENDING_SETUP', 'ACTIVE', 'GRACE', 'SUSPENDED', 'OFFBOARDED']);
+export type TenantStatus = z.infer<typeof TenantStatusSchema>;
+
+export const MembershipStatusSchema = z.enum(['INVITED', 'ACTIVE', 'SUSPENDED', 'REMOVED']);
+export type MembershipStatus = z.infer<typeof MembershipStatusSchema>;
+
+export const LeadStageSchema = z.enum([
+  'NEW',
+  'CONTACTED',
+  'QUALIFIED',
+  'DEMO',
+  'PROPOSAL',
+  'NEGOTIATION',
+  'WON',
+  'LOST',
+]);
+export type LeadStage = z.infer<typeof LeadStageSchema>;
+
+export const LeadActivityTypeSchema = z.enum(['CALL', 'MEETING', 'DEMO', 'NOTE', 'FOLLOW_UP']);
+export type LeadActivityType = z.infer<typeof LeadActivityTypeSchema>;
+
+export const ProposalStatusSchema = z.enum(['DRAFT', 'SENT', 'ACCEPTED', 'REJECTED', 'EXPIRED']);
+export type ProposalStatus = z.infer<typeof ProposalStatusSchema>;
+
+export const ContractStatusSchema = z.enum(['DRAFT', 'SIGNED', 'SUPERSEDED', 'TERMINATED']);
+export type ContractStatus = z.infer<typeof ContractStatusSchema>;
+
+export const OnboardingChecklistStatusSchema = z.enum([
+  'IN_PROGRESS',
+  'READY_FOR_GO_LIVE',
+  'COMPLETED',
+]);
+export type OnboardingChecklistStatus = z.infer<typeof OnboardingChecklistStatusSchema>;
+
+export const SubscriptionStatusSchema = z.enum([
+  'DRAFT',
+  'PENDING_PAYMENT',
+  'TRIAL',
+  'ACTIVE',
+  'PAST_DUE',
+  'GRACE',
+  'SUSPENDED',
+  'CANCELLED',
+  'EXPIRED',
+]);
+export type SubscriptionStatus = z.infer<typeof SubscriptionStatusSchema>;
+
+export const BillingCycleSchema = z.enum(['MONTHLY', 'QUARTERLY', 'YEARLY']);
+export type BillingCycle = z.infer<typeof BillingCycleSchema>;
+
+export const UsageMetricKeySchema = z.enum(['ORDERS', 'CONVERSATIONS', 'COD_CALLS']);
+export type UsageMetricKey = z.infer<typeof UsageMetricKeySchema>;
+
+export const CampaignStatusSchema = z.enum(['PLANNED', 'ACTIVE', 'PAUSED', 'COMPLETED']);
+export type CampaignStatus = z.infer<typeof CampaignStatusSchema>;
+
+export const ReferralRewardStatusSchema = z.enum(['PENDING', 'ELIGIBLE', 'PAID', 'VOID']);
+export type ReferralRewardStatus = z.infer<typeof ReferralRewardStatusSchema>;
+
+export const ApprovalStatusSchema = z.enum([
+  'PENDING',
+  'APPROVED',
+  'REJECTED',
+  'EXPIRED',
+  'CANCELLED',
+]);
+export type ApprovalStatus = z.infer<typeof ApprovalStatusSchema>;
+
 export const ChannelTypeSchema = z.enum(['MESSENGER', 'INSTAGRAM', 'WEBSITE_CHAT', 'WHATSAPP']);
 export const ConnectionStatusSchema = z.enum([
   'NOT_CONFIGURED',

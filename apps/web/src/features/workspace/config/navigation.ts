@@ -1,0 +1,243 @@
+import type { PermissionKey } from '@operix/contracts';
+import {
+  Activity,
+  Briefcase,
+  Building2,
+  CreditCard,
+  FileCheck2,
+  FileSearch,
+  FileSignature,
+  FileText,
+  Kanban,
+  KeyRound,
+  LayoutDashboard,
+  Megaphone,
+  Package,
+  Share2,
+  Shield,
+  UserCheck,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
+
+export interface WorkspaceNavItem {
+  href: string;
+  labelKey:
+    | 'navDashboard'
+    | 'navLeads'
+    | 'navPipeline'
+    | 'navProposals'
+    | 'navContracts'
+    | 'navClients'
+    | 'navSubscriptions'
+    | 'navPlans'
+    | 'navCampaigns'
+    | 'navReferrals'
+    | 'navPortal'
+    | 'navPortalTeam'
+    | 'navPortalAgreement'
+    | 'navProfile'
+    | 'navSecurity'
+    | 'navRoles'
+    | 'navPermissions'
+    | 'navAuditLogs'
+    | 'navPlatformOverview'
+    | 'navPlatformUsers';
+  icon: LucideIcon;
+  requiredPerm?: PermissionKey;
+  staffOnly?: boolean;
+  clientAllowed?: boolean;
+}
+
+export interface WorkspaceNavGroup {
+  id: string;
+  labelKey:
+    | 'groupOperations'
+    | 'groupCrm'
+    | 'groupClients'
+    | 'groupMarketing'
+    | 'groupPortal'
+    | 'groupGovernance'
+    | 'groupPlatform';
+  items: readonly WorkspaceNavItem[];
+}
+
+export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroup[] = [
+  {
+    id: 'overview',
+    labelKey: 'groupOperations',
+    items: [
+      {
+        href: '/app/dashboard',
+        labelKey: 'navDashboard',
+        icon: LayoutDashboard,
+        staffOnly: true,
+      },
+    ],
+  },
+  {
+    id: 'crm',
+    labelKey: 'groupCrm',
+    items: [
+      {
+        href: '/app/crm/leads',
+        labelKey: 'navLeads',
+        icon: Briefcase,
+        requiredPerm: 'crm.leads.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/crm/pipeline',
+        labelKey: 'navPipeline',
+        icon: Kanban,
+        requiredPerm: 'crm.leads.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/crm/proposals',
+        labelKey: 'navProposals',
+        icon: FileText,
+        requiredPerm: 'crm.leads.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/crm/contracts',
+        labelKey: 'navContracts',
+        icon: FileSignature,
+        requiredPerm: 'crm.leads.read',
+        staffOnly: true,
+      },
+    ],
+  },
+  {
+    id: 'clients',
+    labelKey: 'groupClients',
+    items: [
+      {
+        href: '/app/clients',
+        labelKey: 'navClients',
+        icon: Building2,
+        requiredPerm: 'clients.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/subscriptions',
+        labelKey: 'navSubscriptions',
+        icon: CreditCard,
+        requiredPerm: 'subscriptions.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/subscriptions/plans',
+        labelKey: 'navPlans',
+        icon: Package,
+        requiredPerm: 'subscriptions.read',
+        staffOnly: true,
+      },
+    ],
+  },
+  {
+    id: 'marketing',
+    labelKey: 'groupMarketing',
+    items: [
+      {
+        href: '/app/marketing/campaigns',
+        labelKey: 'navCampaigns',
+        icon: Megaphone,
+        requiredPerm: 'marketing.campaigns.manage',
+        staffOnly: true,
+      },
+      {
+        href: '/app/marketing/referrals',
+        labelKey: 'navReferrals',
+        icon: Share2,
+        requiredPerm: 'marketing.campaigns.manage',
+        staffOnly: true,
+      },
+    ],
+  },
+  {
+    id: 'portal',
+    labelKey: 'groupPortal',
+    items: [
+      {
+        href: '/portal/dashboard',
+        labelKey: 'navPortal',
+        icon: Building2,
+        clientAllowed: true,
+      },
+      {
+        href: '/portal/team',
+        labelKey: 'navPortalTeam',
+        icon: Users,
+        requiredPerm: 'portal.members.manage',
+        clientAllowed: true,
+      },
+      {
+        href: '/portal/agreement',
+        labelKey: 'navPortalAgreement',
+        icon: FileCheck2,
+        clientAllowed: true,
+      },
+    ],
+  },
+  {
+    id: 'governance',
+    labelKey: 'groupGovernance',
+    items: [
+      {
+        href: '/app/settings/profile',
+        labelKey: 'navProfile',
+        icon: UserCheck,
+        clientAllowed: true,
+      },
+      {
+        href: '/app/settings/security',
+        labelKey: 'navSecurity',
+        icon: Shield,
+        clientAllowed: true,
+      },
+      {
+        href: '/app/settings/roles',
+        labelKey: 'navRoles',
+        icon: KeyRound,
+        requiredPerm: 'security.audit.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/settings/permissions',
+        labelKey: 'navPermissions',
+        icon: Activity,
+        requiredPerm: 'security.audit.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/settings/audit-logs',
+        labelKey: 'navAuditLogs',
+        icon: FileSearch,
+        requiredPerm: 'security.audit.read',
+        clientAllowed: true,
+      },
+    ],
+  },
+  {
+    id: 'platform',
+    labelKey: 'groupPlatform',
+    items: [
+      {
+        href: '/platform/overview',
+        labelKey: 'navPlatformOverview',
+        icon: LayoutDashboard,
+        requiredPerm: 'platform.dashboard.read',
+        staffOnly: true,
+      },
+      {
+        href: '/platform/users',
+        labelKey: 'navPlatformUsers',
+        icon: Users,
+        requiredPerm: 'platform.users.read',
+        staffOnly: true,
+      },
+    ],
+  },
+];

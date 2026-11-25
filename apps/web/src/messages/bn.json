@@ -2,14 +2,15 @@
   "common": {
     "brandName": "অপেরিক্স বিডি",
     "tagline": "বাংলাদেশি অনলাইন বিক্রেতাদের জন্য ম্যানেজড ই-কমার্স অপারেশন প্ল্যাটফর্ম",
-    "phaseBadge": "ফেজ ০৩ অথ ও RBAC",
+    "phaseBadge": "ফেজ ০৪ CRM, অনবোর্ডিং ও সাবস্ক্রিপশন",
     "localeLabel": "ভাষা",
     "switchLocale": "English",
     "loading": "লোড হচ্ছে...",
     "retry": "আবার চেষ্টা করুন",
     "signIn": "সাইন ইন",
     "signOut": "সাইন আউট",
-    "backToLogin": "লগইন পেজে ফিরুন"
+    "backToLogin": "লগইন পেজে ফিরুন",
+    "platformScopeAll": "প্ল্যাটফর্ম স্কোপ (সকল)"
   },
   "foundation": {
     "title": "প্ল্যাটফর্ম ফাউন্ডেশন ও সিস্টেম স্ট্যাটাস",
@@ -21,7 +22,7 @@
     "sampleMoneyLabel": "ঢাকা স্ট্যান্ডার্ড ডেলিভারি চার্জ (৭০০০ মাইনর ইউনিট)",
     "sampleTimeLabel": "বাংলাদেশ সময় (Asia/Dhaka)",
     "statusPreviewTitle": "স্ট্যান্ডার্ড স্ট্যাটাস ব্যাজ",
-    "nextPhaseNote": "অপেরিক্স অপারেশনস, ক্লায়েন্ট পোর্টাল বা প্ল্যাটফর্ম কনসোলে প্রবেশ করতে সাইন ইন করুন।"
+    "nextPhaseNote": "অপেরিক্স CRM, অনবোর্ডিং, ক্লায়েন্ট পোর্টাল বা প্ল্যাটফর্ম কনসোলে প্রবেশ করতে সাইন ইন করুন।"
   },
   "auth": {
     "loginTitle": "অপেরিক্স বিডিতে সাইন ইন করুন",
@@ -50,14 +51,33 @@
     "inviteSubmit": "অ্যাকাউন্ট সক্রিয় করুন"
   },
   "workspace": {
+    "groupOperations": "সারাংশ",
+    "groupCrm": "সেলস ও CRM",
+    "groupClients": "ক্লায়েন্ট ও প্ল্যান",
+    "groupMarketing": "মার্কেটিং অপারেশনস",
+    "groupPortal": "সেলার পোর্টাল",
+    "groupGovernance": "সেটিংস ও RBAC",
+    "groupPlatform": "প্ল্যাটফর্ম কন্ট্রোল",
     "navDashboard": "ড্যাশবোর্ড",
+    "navLeads": "লিডসমূহ",
+    "navPipeline": "সেলস পাইপলাইন",
+    "navProposals": "প্রস্তাবনা (Proposals)",
+    "navContracts": "চুক্তিসমূহ",
+    "navClients": "ক্লায়েন্ট প্রতিষ্ঠান",
+    "navSubscriptions": "সাবস্ক্রিপশন",
+    "navPlans": "প্ল্যান ও কোটা",
+    "navCampaigns": "ক্যাম্পেইন ও CAC",
+    "navReferrals": "রেফারেলসমূহ",
+    "navPortal": "পোর্টাল ওভারভিউ",
+    "navPortalTeam": "টিম ও আমন্ত্রণ",
+    "navPortalAgreement": "চুক্তি ও সময়সূচি",
     "navProfile": "প্রোফাইল",
     "navSecurity": "সিকিউরিটি ও MFA",
     "navRoles": "রোল ও ম্যাট্রিক্স",
     "navPermissions": "পারমিশনসমূহ",
     "navAuditLogs": "অডিট লগ",
+    "navPlatformOverview": "প্ল্যাটফর্ম কনসোল",
     "navPlatformUsers": "প্ল্যাটফর্ম ইউজার",
-    "navPortal": "ক্লায়েন্ট পোর্টাল",
     "mfaBannerTitle": "টু-ফ্যাক্টর অথেনটিকেশন (MFA) সক্রিয় করা আবশ্যক",
     "mfaBannerDesc": "আপনার রোলের জন্য সুরক্ষিত অপারেশন ব্যবহারের আগে TOTP MFA সেটআপ বাধ্যতামূলক।",
     "mfaBannerAction": "এখনই TOTP সেটআপ করুন",

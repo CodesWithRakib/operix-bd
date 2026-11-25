@@ -1,0 +1,464 @@
+'use client';
+
+import { useState } from 'react';
+import { useLocale } from 'next-intl';
+import { AlertTriangle, Link2, Megaphone, Plus } from 'lucide-react';
+import type { SupportedLocale } from '@operix/config';
+import {
+  CreateCampaignSchema,
+  type CampaignMetricsDto,
+  type CampaignStatus,
+  type PermissionKey,
+} from '@operix/contracts';
+import {
+  Badge,
+  Button,
+  DataTable,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Label,
+  NativeSelect,
+  PageHeader,
+  PermissionGate,
+  StatCard,
+  StatusBadge,
+  type DataTableColumn,
+} from '@operix/ui';
+import { parseRtkError } from '../../../lib/auth-routing';
+import { formatMoney, tryParseBdtToMinor } from '../../../lib/money';
+import { useGetMeQuery } from '../../../store/api-slice';
+import { useGetLeadsQuery } from '../../crm/api/crm.api';
+import {
+  useCreateCampaignMutation,
+  useGetCampaignsQuery,
+  useLinkLeadToCampaignMutation,
+} from '../api/marketing.api';
+
+export function CampaignsView() {
+  const locale = useLocale() as SupportedLocale;
+  const meQuery = useGetMeQuery();
+  const permissions = new Set<PermissionKey>(
+    (meQuery.data?.data.permissions ?? []).map((p) => p.key),
+  );
+  const canManage = permissions.has('marketing.campaigns.manage');
+
+  const [statusFilter, setStatusFilter] = useState<string>('');
+  const [createOpen, setCreateOpen] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [linkError, setLinkError] = useState<string | null>(null);
+
+  const [name, setName] = useState('');
+  const [channel, setChannel] = useState('Facebook Ads');
+  const [utmCampaign, setUtmCampaign] = useState('');
+  const [budgetBdt, setBudgetBdt] = useState('25000');
+  const [spendBdt, setSpendBdt] = useState('0');
+  const [startsAt, setStartsAt] = useState(() => new Date().toISOString().slice(0, 10));
+  const [endsAt, setEndsAt] = useState('');
+  const [status, setStatus] = useState<CampaignStatus>('ACTIVE');
+
+  const [selectedCampaignId, setSelectedCampaignId] = useState('');
+  const [selectedLeadId, setSelectedLeadId] = useState('');
+
+  const campaignsQuery = useGetCampaignsQuery({
+    status: (statusFilter || undefined) as CampaignStatus | undefined,
+    limit: 50,
+  });
+  const leadsQuery = useGetLeadsQuery({ limit: 100 });
+  const [createCampaign, { isLoading: isCreating }] = useCreateCampaignMutation();
+  const [linkLead, { isLoading: isLinking }] = useLinkLeadToCampaignMutation();
+
+  const report = campaignsQuery.data?.data;
+  const campaigns = report?.campaigns ?? [];
+  const leads = leadsQuery.data?.data ?? [];
+  const parsedErr = parseRtkError(campaignsQuery.error);
+
+  const totalLeads = campaigns.reduce((sum, c) => sum + c.leadsCount, 0);
+  const totalConverted = campaigns.reduce((sum, c) => sum + c.convertedCount, 0);
+  const activeCount = campaigns.filter((c) => c.status === 'ACTIVE').length;
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+    const budgetMinor = tryParseBdtToMinor(budgetBdt);
+    const spendMinor = tryParseBdtToMinor(spendBdt);
+    if (budgetMinor === null || spendMinor === null) {
+      setFormError('Budget and spend must be valid BDT numbers.');
+      return;
+    }
+
+    const parsed = CreateCampaignSchema.safeParse({
+      name,
+      channel,
+      utmCampaign: utmCampaign.trim() || undefined,
+      budgetMinor,
+      spendMinor,
+      startsAt,
+      endsAt: endsAt.trim() || undefined,
+      status,
+    });
+    if (!parsed.success) {
+      setFormError(parsed.error.issues[0]?.message ?? 'Invalid campaign input.');
+      return;
+    }
+
+    try {
+      await createCampaign({ body: parsed.data }).unwrap();
+      setCreateOpen(false);
+      setName('');
+      setUtmCampaign('');
+      setSpendBdt('0');
+      setEndsAt('');
+    } catch (err) {
+      setFormError(parseRtkError(err)?.message ?? 'Failed to create campaign.');
+    }
+  };
+
+  const handleLinkLead = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLinkError(null);
+    if (!selectedCampaignId || !selectedLeadId) {
+      setLinkError('Select both a campaign and a prospect lead.');
+      return;
+    }
+    try {
+      await linkLead({ campaignId: selectedCampaignId, leadId: selectedLeadId }).unwrap();
+      setLinkOpen(false);
+    } catch (err) {
+      setLinkError(parseRtkError(err)?.message ?? 'Failed to attribute lead to campaign.');
+    }
+  };
+
+  const columns: DataTableColumn<CampaignMetricsDto>[] = [
+    {
+      key: 'name',
+      header: 'Campaign',
+      render: (row) => (
+        <div className="space-y-0.5">
+          <p className="font-medium text-foreground">{row.name}</p>
+          <p className="text-[11px] text-muted-foreground">
+            {row.channel}
+            {row.utmCampaign ? ` • utm: ${row.utmCampaign}` : ''}
+          </p>
+        </div>
+      ),
+    },
+    {
+      key: 'window',
+      header: 'Schedule',
+      render: (row) => (
+        <span className="font-mono text-[11px] text-muted-foreground">
+          {row.startsAt} → {row.endsAt ?? 'Ongoing'}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (row) => <StatusBadge status={row.status} />,
+    },
+    {
+      key: 'spend',
+      header: 'Spend / Budget',
+      render: (row) => (
+        <div className="space-y-0.5 text-xs tabular-nums">
+          <p className="font-medium text-foreground">{formatMoney(row.spendMinor, locale)}</p>
+          <p className="text-[11px] text-muted-foreground">
+            Budget {formatMoney(row.budgetMinor, locale)}
+          </p>
+        </div>
+      ),
+    },
+    {
+      key: 'funnel',
+      header: 'Leads / Won',
+      render: (row) => (
+        <div className="flex items-center gap-1.5 text-xs tabular-nums">
+          <Badge tone="neutral">{row.leadsCount} leads</Badge>
+          <Badge tone="success">{row.convertedCount} won</Badge>
+        </div>
+      ),
+    },
+    {
+      key: 'cac',
+      header: 'CAC',
+      render: (row) =>
+        row.cacMinor === null ? (
+          <span className="text-xs text-muted-foreground">— (0 conversions)</span>
+        ) : (
+          <span className="text-xs font-medium tabular-nums text-foreground">
+            {formatMoney(row.cacMinor, locale)}
+          </span>
+        ),
+    },
+  ];
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title="Acquisition Campaigns"
+        description="Track seller acquisition spend, UTM lead attribution, conversions, and BDT CAC."
+        actions={
+          <PermissionGate allowed={canManage}>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setSelectedCampaignId(campaigns[0]?.id ?? '');
+                  setSelectedLeadId(leads[0]?.id ?? '');
+                  setLinkError(null);
+                  setLinkOpen(true);
+                }}
+                disabled={campaigns.length === 0 || leads.length === 0}
+              >
+                <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Attribute Lead</span>
+              </Button>
+              <Button size="sm" onClick={() => setCreateOpen(true)}>
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>New Campaign</span>
+              </Button>
+            </div>
+          </PermissionGate>
+        }
+      />
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          label="Total Campaigns"
+          value={campaigns.length}
+          icon={<Megaphone className="h-4 w-4" aria-hidden="true" />}
+        />
+        <StatCard label="Active Now" value={activeCount} />
+        <StatCard label="Attributed Leads" value={totalLeads} />
+        <StatCard label="Converted Won" value={totalConverted} />
+      </div>
+
+      {report && report.unattributedLeadsCount > 0 ? (
+        <div className="flex items-center justify-between gap-3 rounded-md border border-amber-500/35 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+            <span>
+              <strong>{report.unattributedLeadsCount}</strong> prospect lead
+              {report.unattributedLeadsCount === 1 ? ' has' : 's have'} no campaign attribution
+              yet — attribution reports may undercount blended CAC.
+            </span>
+          </div>
+          {canManage && campaigns.length > 0 && leads.length > 0 ? (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setSelectedCampaignId(campaigns[0]?.id ?? '');
+                setSelectedLeadId(leads[0]?.id ?? '');
+                setLinkOpen(true);
+              }}
+            >
+              Link Lead
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Label htmlFor="campaign-status-filter" className="text-xs text-muted-foreground">
+          Status:
+        </Label>
+        <NativeSelect
+          id="campaign-status-filter"
+          className="h-8 w-44 text-xs"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+        >
+          <option value="">All Statuses</option>
+          <option value="DRAFT">Draft</option>
+          <option value="ACTIVE">Active</option>
+          <option value="PAUSED">Paused</option>
+          <option value="ENDED">Ended</option>
+        </NativeSelect>
+      </div>
+
+      <DataTable
+        data={campaigns}
+        columns={columns}
+        getRowKey={(row) => row.id}
+        isLoading={campaignsQuery.isLoading}
+        isForbidden={parsedErr?.status === 403}
+        errorMessage={parsedErr?.message ?? null}
+        requestId={parsedErr?.requestId ?? null}
+        onRetry={() => void campaignsQuery.refetch()}
+        emptyTitle="No acquisition campaigns yet"
+        emptyDescription="Create a campaign to start tracking Facebook/Instagram ad spend and CAC."
+      />
+
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>New Acquisition Campaign</DialogTitle>
+            <DialogDescription>
+              Budget and spend values are entered in BDT and stored in minor paisa units.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={(e) => void handleCreate(e)} className="space-y-3">
+            <div className="space-y-1">
+              <Label htmlFor="camp-name">Campaign Name</Label>
+              <Input
+                id="camp-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Dhaka F-Commerce Q4 Push"
+                required
+              />
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label htmlFor="camp-channel">Channel</Label>
+                <Input
+                  id="camp-channel"
+                  value={channel}
+                  onChange={(e) => setChannel(e.target.value)}
+                  placeholder="Facebook Ads"
+                  required
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="camp-utm">UTM Campaign (Optional)</Label>
+                <Input
+                  id="camp-utm"
+                  value={utmCampaign}
+                  onChange={(e) => setUtmCampaign(e.target.value)}
+                  placeholder="dhaka_fcommerce_q4"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label htmlFor="camp-budget">Budget (BDT)</Label>
+                <Input
+                  id="camp-budget"
+                  value={budgetBdt}
+                  onChange={(e) => setBudgetBdt(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="camp-spend">Current Spend (BDT)</Label>
+                <Input
+                  id="camp-spend"
+                  value={spendBdt}
+                  onChange={(e) => setSpendBdt(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="space-y-1">
+                <Label htmlFor="camp-start">Starts At</Label>
+                <Input
+                  id="camp-start"
+                  type="date"
+                  value={startsAt}
+                  onChange={(e) => setStartsAt(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="camp-end">Ends At</Label>
+                <Input
+                  id="camp-end"
+                  type="date"
+                  value={endsAt}
+                  onChange={(e) => setEndsAt(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="camp-status">Status</Label>
+                <NativeSelect
+                  id="camp-status"
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value as CampaignStatus)}
+                >
+                  <option value="DRAFT">Draft</option>
+                  <option value="ACTIVE">Active</option>
+                  <option value="PAUSED">Paused</option>
+                  <option value="ENDED">Ended</option>
+                </NativeSelect>
+              </div>
+            </div>
+
+            {formError ? <p className="text-xs text-rose-700">{formError}</p> : null}
+
+            <DialogFooter>
+              <Button type="button" variant="outline" size="sm" onClick={() => setCreateOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" size="sm" disabled={isCreating}>
+                {isCreating ? 'Creating...' : 'Create Campaign'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={linkOpen} onOpenChange={setLinkOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Attribute Prospect Lead</DialogTitle>
+            <DialogDescription>
+              Link a prospect lead to an acquisition campaign for CAC tracking.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={(e) => void handleLinkLead(e)} className="space-y-3">
+            <div className="space-y-1">
+              <Label htmlFor="link-campaign-id">Campaign</Label>
+              <NativeSelect
+                id="link-campaign-id"
+                value={selectedCampaignId}
+                onChange={(e) => setSelectedCampaignId(e.target.value)}
+              >
+                {campaigns.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.channel})
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="link-lead-id">Prospect Lead</Label>
+              <NativeSelect
+                id="link-lead-id"
+                value={selectedLeadId}
+                onChange={(e) => setSelectedLeadId(e.target.value)}
+              >
+                {leads.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.businessName} ({l.stage})
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+
+            {linkError ? <p className="text-xs text-rose-700">{linkError}</p> : null}
+
+            <DialogFooter>
+              <Button type="button" variant="outline" size="sm" onClick={() => setLinkOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" size="sm" disabled={isLinking}>
+                {isLinking ? 'Linking...' : 'Link Lead'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
