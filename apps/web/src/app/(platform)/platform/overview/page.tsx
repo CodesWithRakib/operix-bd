@@ -13,9 +13,6 @@ export default function PlatformOverviewPage() {
     <div className="space-y-4">
       <div>
         <h1 className="text-lg font-semibold tracking-tight">Platform Admin Console</h1>
-        <p className="text-xs text-muted-foreground">
-          Global multi-tenant governance, RBAC administration, and security telemetry.
-        </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

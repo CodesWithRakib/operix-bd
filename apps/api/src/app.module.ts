@@ -13,6 +13,7 @@ import { MailerModule } from './core/mailer/mailer.module.js';
 import { correlationMiddleware, PINO_REDACT_PATHS } from './core/observability/correlation.js';
 import { OutboxModule } from './core/outbox/outbox.module.js';
 import { RedisModule } from './core/redis/redis.module.js';
+import { StorageModule } from './core/storage/storage.module.js';
 import { AccessControlModule } from './modules/access-control/access-control.module.js';
 import { CsrfGuard } from './modules/access-control/guards/csrf.guard.js';
 import { JwtAuthGuard } from './modules/access-control/guards/jwt-auth.guard.js';
@@ -24,8 +25,10 @@ import { ClientsModule } from './modules/clients/clients.module.js';
 import { CrmModule } from './modules/crm/crm.module.js';
 import { CustomersModule } from './modules/customers/customers.module.js';
 import { HealthModule } from './modules/health/health.module.js';
+import { InboxModule } from './modules/inbox/inbox.module.js';
 import { MarketingModule } from './modules/marketing/marketing.module.js';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module.js';
+import { RealtimeModule } from './realtime/realtime.module.js';
 
 @Module({
   imports: [
@@ -51,12 +54,14 @@ import { SubscriptionsModule } from './modules/subscriptions/subscriptions.modul
     }),
     DatabaseModule,
     RedisModule,
+    StorageModule,
     CryptoModule,
     AuditModule,
     OutboxModule,
     IdempotencyModule,
     MailerModule,
     AccessControlModule,
+    RealtimeModule,
     AuthModule,
     AdminUsersModule,
     AuditLogsModule,
@@ -64,6 +69,7 @@ import { SubscriptionsModule } from './modules/subscriptions/subscriptions.modul
     ClientsModule,
     CrmModule,
     CustomersModule,
+    InboxModule,
     MarketingModule,
     HealthModule,
   ],

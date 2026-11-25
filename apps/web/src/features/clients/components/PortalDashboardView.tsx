@@ -61,10 +61,7 @@ export function PortalDashboardView() {
 
   return (
     <div className="space-y-4">
-      <PageHeader
-        title="Seller Portal"
-        description="Strictly scoped to your authorized seller organization and live plan entitlements."
-      />
+      <PageHeader title="Seller Portal" />
 
       <div className="grid gap-4 md:grid-cols-2">
         <Card>

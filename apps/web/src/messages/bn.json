@@ -52,6 +52,7 @@
   },
   "workspace": {
     "groupOperations": "সারাংশ",
+    "groupInbox": "ইউনিফাইড ইনবক্স",
     "groupCrm": "সেলস ও CRM",
     "groupClients": "ক্লায়েন্ট ও প্ল্যান",
     "groupMarketing": "মার্কেটিং অপারেশনস",
@@ -59,6 +60,9 @@
     "groupGovernance": "সেটিংস ও RBAC",
     "groupPlatform": "প্ল্যাটফর্ম কন্ট্রোল",
     "navDashboard": "ড্যাশবোর্ড",
+    "navInboxAll": "সকল কথোপকথন",
+    "navInboxAssigned": "আমার দায়িত্বপ্রাপ্ত",
+    "navInboxUnassigned": "অনির্ধারিত কিউ",
     "navCustomers": "গ্রাহক প্রোফাইল",
     "navLeads": "লিডসমূহ",
     "navPipeline": "সেলস পাইপলাইন",

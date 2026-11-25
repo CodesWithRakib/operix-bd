@@ -124,8 +124,19 @@ export const ConnectionStatusSchema = z.enum([
   'ERROR',
   'DISCONNECTED',
 ]);
+export type ConnectionStatus = z.infer<typeof ConnectionStatusSchema>;
 export const ConversationStatusSchema = z.enum(['OPEN', 'PENDING', 'RESOLVED', 'ARCHIVED', 'SPAM']);
+export type ConversationStatus = z.infer<typeof ConversationStatusSchema>;
 export const DeliveryStatusSchema = z.enum(['QUEUED', 'SENDING', 'SENT', 'DELIVERED', 'READ', 'FAILED', 'UNKNOWN']);
+export type DeliveryStatus = z.infer<typeof DeliveryStatusSchema>;
+export const MessageDirectionSchema = z.enum(['INBOUND', 'OUTBOUND']);
+export type MessageDirection = z.infer<typeof MessageDirectionSchema>;
+export const MessageSenderTypeSchema = z.enum(['CUSTOMER', 'AGENT', 'SYSTEM', 'AI_DRAFT']);
+export type MessageSenderType = z.infer<typeof MessageSenderTypeSchema>;
+export const MessageTypeSchema = z.enum(['TEXT', 'IMAGE', 'VIDEO', 'AUDIO', 'FILE', 'TEMPLATE', 'ORDER_SUMMARY']);
+export type MessageType = z.infer<typeof MessageTypeSchema>;
+export const PriorityLevelSchema = z.enum(['LOW', 'NORMAL', 'HIGH', 'URGENT']);
+export type PriorityLevel = z.infer<typeof PriorityLevelSchema>;
 export const OrderStatusSchema = z.enum([
   'DRAFT',
   'PENDING_VERIFICATION',
@@ -161,4 +172,3 @@ export const ShipmentStatusSchema = z.enum([
   'CANCELLED',
   'UNKNOWN',
 ]);
-export const PriorityLevelSchema = z.enum(['LOW', 'NORMAL', 'HIGH', 'URGENT']);

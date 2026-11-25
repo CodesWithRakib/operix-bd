@@ -6,6 +6,7 @@ export * from './envelopes.js';
 export * from './enums.js';
 export * from './errors.js';
 export * from './health.js';
+export * from './inbox.js';
 export * from './marketing.js';
 export * from './money.js';
 export * from './phone.js';

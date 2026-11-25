@@ -15,19 +15,27 @@
     "db:seed:rbac": "tsx src/core/database/seeds/rbac.seed.ts",
     "db:seed:phase04": "tsx src/core/database/seeds/phase04-reference.seed.ts",
     "db:seed:phase05": "tsx src/core/database/seeds/phase05-customers.seed.ts",
-    "db:seed:dev": "tsx src/core/database/seeds/rbac.seed.ts && tsx src/core/database/seeds/phase04-reference.seed.ts && tsx src/core/database/seeds/dev-tenants.seed.ts && tsx src/core/database/seeds/dev-auth.seed.ts && tsx src/core/database/seeds/phase05-customers.seed.ts"
+    "db:seed:phase06": "tsx src/core/database/seeds/phase06-inbox.seed.ts",
+    "db:seed:dev": "tsx src/core/database/seeds/rbac.seed.ts && tsx src/core/database/seeds/phase04-reference.seed.ts && tsx src/core/database/seeds/dev-tenants.seed.ts && tsx src/core/database/seeds/dev-auth.seed.ts && tsx src/core/database/seeds/phase05-customers.seed.ts && tsx src/core/database/seeds/phase06-inbox.seed.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1176.0",
+    "@aws-sdk/s3-request-presigner": "^3.1176.0",
     "@nestjs/common": "^12.6.1",
     "@nestjs/core": "^12.6.1",
     "@nestjs/platform-express": "^12.6.1",
+    "@nestjs/platform-socket.io": "^12.6.1",
     "@nestjs/swagger": "^12.1.2",
+    "@nestjs/websockets": "^12.6.1",
+    "@node-rs/argon2": "^2.2.2",
     "@operix/config": "workspace:*",
     "@operix/contracts": "workspace:*",
-    "@node-rs/argon2": "^2.2.2",
+    "@socket.io/redis-adapter": "^8.3.0",
+    "@socket.io/redis-emitter": "^5.1.0",
     "bullmq": "^6.7.10",
     "cookie-parser": "^1.4.7",
     "drizzle-orm": "^0.45.4",
+    "file-type": "^22.3.0",
     "helmet": "^8.3.0",
     "ioredis": "^6.1.0",
     "jose": "^6.2.18",
@@ -40,6 +48,7 @@
     "qrcode": "^1.5.4",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
+    "socket.io": "^4.8.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -55,6 +64,7 @@
     "drizzle-kit": "^0.31.11",
     "eslint": "^9.39.5",
     "pino-pretty": "^13.2.0",
+    "socket.io-client": "^4.8.4",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vitest": "^5.1.1"

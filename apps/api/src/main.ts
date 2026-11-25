@@ -4,6 +4,7 @@ import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module.js';
 import { configureApiApp } from './bootstrap.js';
 import { ApiEnvService } from './core/config/core-config.module.js';
+import { attachRealtimeAdapter } from './realtime/redis-io.adapter.js';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, {
@@ -12,6 +13,7 @@ async function bootstrap(): Promise<void> {
   });
   app.useLogger(app.get(Logger));
   configureApiApp(app);
+  await attachRealtimeAdapter(app);
 
   const envService = app.get(ApiEnvService);
   await app.listen(envService.env.PORT);

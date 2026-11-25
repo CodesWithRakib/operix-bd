@@ -50,6 +50,20 @@
       "when": 1795605393198,
       "tag": "0006_phase05_force_rls_and_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795606810586,
+      "tag": "0007_phase06_inbox_core",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795606852675,
+      "tag": "0008_phase06_force_rls_and_grants",
+      "breakpoints": true
     }
   ]
 }

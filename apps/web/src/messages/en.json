@@ -52,6 +52,7 @@
   },
   "workspace": {
     "groupOperations": "Overview",
+    "groupInbox": "Unified Inbox",
     "groupCrm": "Sales & CRM",
     "groupClients": "Clients & Billing",
     "groupMarketing": "Marketing Ops",
@@ -59,6 +60,9 @@
     "groupGovernance": "Settings & RBAC",
     "groupPlatform": "Platform Control",
     "navDashboard": "Dashboard",
+    "navInboxAll": "All Conversations",
+    "navInboxAssigned": "Assigned to Me",
+    "navInboxUnassigned": "Unassigned Queue",
     "navCustomers": "Customers",
     "navLeads": "Prospect Leads",
     "navPipeline": "Sales Pipeline",

@@ -8,10 +8,12 @@ import {
   FileSearch,
   FileSignature,
   FileText,
+  Inbox,
   Kanban,
   KeyRound,
   LayoutDashboard,
   Megaphone,
+  MessageSquareDot,
   Package,
   Share2,
   Shield,
@@ -25,6 +27,9 @@ export interface WorkspaceNavItem {
   href: string;
   labelKey:
     | 'navDashboard'
+    | 'navInboxAll'
+    | 'navInboxAssigned'
+    | 'navInboxUnassigned'
     | 'navCustomers'
     | 'navLeads'
     | 'navPipeline'
@@ -56,6 +61,7 @@ export interface WorkspaceNavGroup {
   id: string;
   labelKey:
     | 'groupOperations'
+    | 'groupInbox'
     | 'groupCrm'
     | 'groupClients'
     | 'groupMarketing'
@@ -81,6 +87,33 @@ export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroup[] = [
         labelKey: 'navCustomers',
         icon: UserRound,
         requiredPerm: 'customers.read',
+        staffOnly: true,
+      },
+    ],
+  },
+  {
+    id: 'inbox',
+    labelKey: 'groupInbox',
+    items: [
+      {
+        href: '/app/inbox/all',
+        labelKey: 'navInboxAll',
+        icon: Inbox,
+        requiredPerm: 'inbox.conversations.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/inbox/assigned',
+        labelKey: 'navInboxAssigned',
+        icon: UserCheck,
+        requiredPerm: 'inbox.conversations.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/inbox/unassigned',
+        labelKey: 'navInboxUnassigned',
+        icon: MessageSquareDot,
+        requiredPerm: 'inbox.conversations.assign',
         staffOnly: true,
       },
     ],

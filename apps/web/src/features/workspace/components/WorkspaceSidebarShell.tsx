@@ -46,7 +46,15 @@ export function WorkspaceSidebarShell({ children }: { children: ReactNode }) {
   }, [meQuery.isError, meQuery.error, pathname, router]);
 
   useEffect(() => {
-    if (me && me.tenants.length === 1 && !activeTenantId && !me.user.isPlatformStaff) {
+    if (!me || activeTenantId || me.tenants.length === 0) {
+      return;
+    }
+    const isGlobalPlatformAdmin = me.roles.some(
+      (r) =>
+        r.tenantId === null &&
+        (r.roleCode === 'PLATFORM_OWNER' || r.roleCode === 'PLATFORM_ADMIN'),
+    );
+    if (!isGlobalPlatformAdmin || me.tenants.length === 1) {
       dispatch(setActiveTenantId(me.tenants[0]?.id ?? null));
     }
   }, [me, activeTenantId, dispatch]);
@@ -72,7 +80,7 @@ export function WorkspaceSidebarShell({ children }: { children: ReactNode }) {
   if (meQuery.isLoading || (!me && !meQuery.isError)) {
     return (
       <div className="min-h-screen bg-background p-6">
-        <div className="mx-auto max-w-6xl space-y-4">
+        <div className="w-full space-y-4">
           <Skeleton className="h-12 w-full" />
           <div className="grid gap-4 md:grid-cols-[220px_1fr]">
             <Skeleton className="h-64 w-full" />
@@ -137,7 +145,7 @@ export function WorkspaceSidebarShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <div className="mx-auto w-full max-w-7xl flex-1 space-y-4 p-4 sm:p-6">
+        <div className="w-full flex-1 space-y-4 p-4 sm:p-5">
           {me.mfaEnrollmentRequired ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-300/80 bg-amber-50/70 px-4 py-3">
               <div className="flex items-start gap-2.5">

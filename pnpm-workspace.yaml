@@ -15,3 +15,5 @@ minimumReleaseAgeExclude:
   - bullmq@6.7.10
   - lucide-react@1.80.0
   - next-intl@4.16.2
+  - '@nestjs/platform-socket.io@12.6.1'
+  - '@nestjs/websockets@12.6.1'

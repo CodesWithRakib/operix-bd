@@ -25,9 +25,13 @@ export class ResponseEnvelopeInterceptor<T>
   implements NestInterceptor<T | PaginatedResult<T>, SuccessEnvelope<T> | PaginatedEnvelope<T>>
 {
   intercept(
-    _context: ExecutionContext,
+    context: ExecutionContext,
     next: CallHandler<T | PaginatedResult<T>>,
   ): Observable<SuccessEnvelope<T> | PaginatedEnvelope<T>> {
+    if (context.getType() !== 'http') {
+      return next.handle() as Observable<SuccessEnvelope<T> | PaginatedEnvelope<T>>;
+    }
+
     return next.handle().pipe(
       map((payload) => {
         const metaBase = {

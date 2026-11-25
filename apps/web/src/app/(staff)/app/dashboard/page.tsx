@@ -6,6 +6,7 @@ import {
   Building2,
   CreditCard,
   FileSearch,
+  Inbox,
   Kanban,
   KeyRound,
   Megaphone,
@@ -24,109 +25,104 @@ export default function StaffDashboardPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader
-        title="Operations Workspace"
-        description="Authenticated session context, client onboarding & CRM operations, and security posture."
-      />
+      <PageHeader title="Operations Workspace" />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <PermissionGate allowed={permissions.has('inbox.conversations.read')}>
+          <Card className="border-border/60">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-sm">
+                <Inbox className="h-4 w-4 text-primary" aria-hidden="true" />
+                Unified Inbox
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-1 text-xs">
+              <Link href="/app/inbox/all" className="font-medium text-primary hover:underline">
+                All Conversations →
+              </Link>
+              <Link href="/app/inbox/assigned" className="font-medium text-primary hover:underline">
+                Assigned to Me →
+              </Link>
+            </CardContent>
+          </Card>
+        </PermissionGate>
+
         <PermissionGate allowed={permissions.has('customers.read')}>
           <Card className="border-border/60">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm">
                 <UserRound className="h-4 w-4 text-primary" aria-hidden="true" />
-                Customer CRM & Profiles
+                Customer CRM
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-1.5 text-xs">
-              <p className="text-muted-foreground">
-                Look up encrypted buyer profiles via BD mobile blind-index, review linked channels,
-                or merge duplicate contacts.
-              </p>
-              <div className="flex flex-col gap-1 pt-1">
-                <Link
-                  href="/app/operations/customers"
-                  className="font-medium text-primary hover:underline"
-                >
-                  Open Customer Directory →
-                </Link>
-              </div>
+            <CardContent className="flex flex-col gap-1 text-xs">
+              <Link
+                href="/app/operations/customers"
+                className="font-medium text-primary hover:underline"
+              >
+                Customer Directory →
+              </Link>
             </CardContent>
           </Card>
         </PermissionGate>
 
         <PermissionGate allowed={permissions.has('crm.leads.read')}>
-          <Card className="border-border/70">
+          <Card className="border-border/60">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm">
                 <Briefcase className="h-4 w-4 text-primary" aria-hidden="true" />
-                Sales CRM & Pipeline
+                Sales CRM
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-1.5 text-xs">
-              <p className="text-muted-foreground">
-                Qualify seller leads, track proposals, and convert WON deals to live tenants.
-              </p>
-              <div className="flex flex-col gap-1 pt-1">
-                <Link href="/app/crm/leads" className="font-medium text-primary hover:underline">
-                  Prospect Leads Directory →
-                </Link>
-                <Link href="/app/crm/pipeline" className="flex items-center gap-1 font-medium text-primary hover:underline">
-                  <Kanban className="h-3 w-3" aria-hidden="true" />
-                  <span>Kanban Pipeline Board →</span>
-                </Link>
-              </div>
+            <CardContent className="flex flex-col gap-1 text-xs">
+              <Link href="/app/crm/leads" className="font-medium text-primary hover:underline">
+                Prospect Leads →
+              </Link>
+              <Link href="/app/crm/pipeline" className="flex items-center gap-1 font-medium text-primary hover:underline">
+                <Kanban className="h-3 w-3" aria-hidden="true" />
+                <span>Pipeline Board →</span>
+              </Link>
             </CardContent>
           </Card>
         </PermissionGate>
 
         <PermissionGate allowed={permissions.has('clients.read')}>
-          <Card className="border-border/70">
+          <Card className="border-border/60">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm">
                 <Building2 className="h-4 w-4 text-primary" aria-hidden="true" />
                 Client Organizations
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-1.5 text-xs">
-              <p className="text-muted-foreground">
-                Manage seller onboarding checklists, BDT SLAs, Dhaka operating hours, and staff assignments.
-              </p>
-              <div className="flex flex-col gap-1 pt-1">
-                <Link href="/app/clients" className="font-medium text-primary hover:underline">
-                  Open Client Directory →
+            <CardContent className="flex flex-col gap-1 text-xs">
+              <Link href="/app/clients" className="font-medium text-primary hover:underline">
+                Client Directory →
+              </Link>
+              {permissions.has('subscriptions.read') ? (
+                <Link href="/app/subscriptions" className="flex items-center gap-1 font-medium text-primary hover:underline">
+                  <CreditCard className="h-3 w-3" aria-hidden="true" />
+                  <span>Subscriptions & Quotas →</span>
                 </Link>
-                {permissions.has('subscriptions.read') ? (
-                  <Link href="/app/subscriptions" className="flex items-center gap-1 font-medium text-primary hover:underline">
-                    <CreditCard className="h-3 w-3" aria-hidden="true" />
-                    <span>Subscriptions & Plan Quotas →</span>
-                  </Link>
-                ) : null}
-              </div>
+              ) : null}
             </CardContent>
           </Card>
         </PermissionGate>
 
         <PermissionGate allowed={permissions.has('marketing.campaigns.manage')}>
-          <Card className="border-border/70">
+          <Card className="border-border/60">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm">
                 <Megaphone className="h-4 w-4 text-primary" aria-hidden="true" />
                 Acquisition & Referrals
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-1.5 text-xs">
-              <p className="text-muted-foreground">
-                Track campaign spend, UTM lead attribution, CAC in BDT, and partner referrals.
-              </p>
-              <div className="flex flex-col gap-1 pt-1">
-                <Link href="/app/marketing/campaigns" className="font-medium text-primary hover:underline">
-                  Acquisition Campaigns →
-                </Link>
-                <Link href="/app/marketing/referrals" className="font-medium text-primary hover:underline">
-                  Referral Rewards →
-                </Link>
-              </div>
+            <CardContent className="flex flex-col gap-1 text-xs">
+              <Link href="/app/marketing/campaigns" className="font-medium text-primary hover:underline">
+                Campaigns →
+              </Link>
+              <Link href="/app/marketing/referrals" className="font-medium text-primary hover:underline">
+                Referrals →
+              </Link>
             </CardContent>
           </Card>
         </PermissionGate>
