@@ -1,0 +1,87 @@
+import { HEADER_IDEMPOTENCY_KEY, HEADER_TENANT_ID } from '@operix/config';
+import type {
+  ChannelProvider,
+  ChannelsOverviewDto,
+  ConnectChannelDto,
+  ConnectChannelResponseDto,
+  DisconnectChannelDto,
+  PaginatedEnvelope,
+  SuccessEnvelope,
+  WebhookEventDto,
+  WebhookEventsQueryDto,
+} from '@operix/contracts';
+import { apiSlice } from '../../../store/api-slice';
+
+export const channelsApi = apiSlice.injectEndpoints({
+  endpoints: (builder) => ({
+    getChannels: builder.query<SuccessEnvelope<ChannelsOverviewDto>, { tenantId?: string } | void>({
+      query: (arg) => ({
+        url: '/channels',
+        ...(arg && arg.tenantId ? { headers: { [HEADER_TENANT_ID]: arg.tenantId } } : {}),
+      }),
+      providesTags: ['Channels'],
+    }),
+
+    connectChannel: builder.mutation<
+      SuccessEnvelope<ConnectChannelResponseDto>,
+      {
+        provider: ChannelProvider;
+        body: ConnectChannelDto;
+        idempotencyKey: string;
+        tenantId?: string;
+      }
+    >({
+      query: ({ provider, body, idempotencyKey, tenantId }) => ({
+        url: `/channels/${encodeURIComponent(provider)}/connect`,
+        method: 'POST',
+        body,
+        headers: {
+          [HEADER_IDEMPOTENCY_KEY]: idempotencyKey,
+          ...(tenantId ? { [HEADER_TENANT_ID]: tenantId } : {}),
+        },
+      }),
+      invalidatesTags: ['Channels', 'Inbox'],
+    }),
+
+    disconnectChannel: builder.mutation<
+      SuccessEnvelope<{ disconnected: boolean }>,
+      {
+        connectionId: string;
+        body: DisconnectChannelDto;
+        tenantId?: string;
+      }
+    >({
+      query: ({ connectionId, body, tenantId }) => ({
+        url: `/channels/${encodeURIComponent(connectionId)}/disconnect`,
+        method: 'POST',
+        body,
+        ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
+      }),
+      invalidatesTags: ['Channels', 'Inbox'],
+    }),
+
+    getPlatformWebhooks: builder.query<
+      PaginatedEnvelope<WebhookEventDto>,
+      Partial<WebhookEventsQueryDto>
+    >({
+      query: (params) => {
+        const qs = new URLSearchParams();
+        if (params.page) qs.set('page', String(params.page));
+        if (params.limit) qs.set('limit', String(params.limit));
+        if (params.provider) qs.set('provider', params.provider);
+        if (params.status) qs.set('status', params.status);
+        if (params.tenantId) qs.set('tenantId', params.tenantId);
+        const queryStr = qs.toString();
+        return `/platform/webhooks${queryStr ? `?${queryStr}` : ''}`;
+      },
+      providesTags: ['Webhooks'],
+    }),
+  }),
+});
+
+export const {
+  useGetChannelsQuery,
+  useConnectChannelMutation,
+  useDisconnectChannelMutation,
+  useGetPlatformWebhooksQuery,
+} = channelsApi;

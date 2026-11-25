@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, CheckCircle2, ClipboardList, Focus, ShieldOff, UserPlus } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, ClipboardList, Focus, Plug, ShieldOff, UserPlus } from 'lucide-react';
 import {
   Button,
   Card,
@@ -174,6 +174,14 @@ export function ClientDetailView({ tenantId }: { tenantId: string }) {
                     <span>Onboarding Checklist</span>
                   </Link>
                 </Button>
+                {permSet.has('channels.read') ? (
+                  <Button variant="outline" size="sm" asChild>
+                    <Link href={`/app/clients/${detail.tenant.id}/channels`}>
+                      <Plug className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Channels &amp; Social</span>
+                    </Link>
+                  </Button>
+                ) : null}
                 {permSet.has('clients.suspend') && detail.tenant.status !== 'SUSPENDED' ? (
                   <Button variant="destructive" size="sm" onClick={() => setSuspendOpen(true)}>
                     <ShieldOff className="h-3.5 w-3.5" aria-hidden="true" />

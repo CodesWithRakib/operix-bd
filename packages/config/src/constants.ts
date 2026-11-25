@@ -43,3 +43,6 @@ export const PRIVILEGED_MFA_ROLES = [
 
 export const REDIS_REVOKED_SESSION_PREFIX = 'operix:auth:revoked_sid:' as const;
 export const REDIS_WS_TICKET_PREFIX = 'operix:auth:ws_ticket:' as const;
+export const REDIS_CHANNEL_OAUTH_STATE_PREFIX = 'operix:channels:oauth_state:' as const;
+export const CHANNEL_OAUTH_STATE_TTL_SECONDS = 600 as const;
+export const META_GRAPH_API_DEFAULT_VERSION = 'v26.0' as const;

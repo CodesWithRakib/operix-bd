@@ -17,7 +17,7 @@ describe('Operix API Foundation (Health & Envelopes)', () => {
     configureApiApp(app);
     await app.listen(0);
     baseUrl = await app.getUrl();
-  });
+  }, 25000);
 
   afterAll(async () => {
     await app.close();

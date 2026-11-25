@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import Link from 'next/link';
 import {
   ALLOWED_UPLOAD_MIME_TYPES,
   MAX_UPLOAD_BYTES,
@@ -15,6 +16,7 @@ import {
 } from '@operix/contracts';
 import { Lock, Paperclip, Send, Sparkles, X } from 'lucide-react';
 import { Badge, Button, Checkbox, Input, Label, Textarea, cn } from '@operix/ui';
+import { useAppSelector } from '../../../store/hooks';
 import {
   useCreateInternalNoteMutation,
   useGetSavedRepliesQuery,
@@ -48,6 +50,11 @@ export function ComposerPane({
   const [savedRepliesOpen, setSavedRepliesOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const activeTenantId = useAppSelector((s) => s.ui.activeTenantId);
+  const channelsReconnectHref =
+    isPlatformStaff && activeTenantId
+      ? `/app/clients/${activeTenantId}/channels`
+      : '/portal/settings/channels';
 
   const [sendMessage, sendState] = useSendMessageMutation();
   const [createNote, noteState] = useCreateInternalNoteMutation();
@@ -257,7 +264,17 @@ export function ComposerPane({
         </div>
       ) : !policyCheck.allowed ? (
         <div className="mb-2 space-y-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-          <p>{policyCheck.messageEn}</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p>{policyCheck.messageEn}</p>
+            {policyCheck.reasonCode === 'CHANNEL_INACTIVE' ? (
+              <Link
+                href={channelsReconnectHref}
+                className="font-semibold text-amber-950 underline underline-offset-2 hover:text-primary"
+              >
+                Reconnect channel
+              </Link>
+            ) : null}
+          </div>
           {(conversation.channel === 'MESSENGER' || conversation.channel === 'INSTAGRAM') &&
           conversation.humanAgentEligibleUntil ? (
             <label className="flex items-center gap-2 text-[11px] font-medium cursor-pointer">

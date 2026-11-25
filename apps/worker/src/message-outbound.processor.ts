@@ -2,17 +2,21 @@ import { randomUUID } from 'node:crypto';
 import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { parseWorkerEnv, type WorkerEnv } from '@operix/config';
 import {
+  buildMetaGraphOutboundRequest,
+  classifyMetaGraphResponse,
   REALTIME_EVENTS,
   REALTIME_NAMESPACE,
   type ChannelType,
   type DeliveryStatus,
   type InboxMessageStatusRealtimePayload,
+  type MessageType,
 } from '@operix/contracts';
 import { Emitter } from '@socket.io/redis-emitter';
 import { Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import { Pool } from 'pg';
 import { pino } from 'pino';
+import { decryptAesGcmEnvelope } from './worker-crypto.util.js';
 
 export const MESSAGE_OUTBOUND_QUEUE = 'message-outbound' as const;
 
@@ -31,7 +35,16 @@ export interface OutboundRelayJobData {
     externalThreadId: string;
     messageType: string;
     body: string | null;
-    attachments?: Array<{ objectKey: string; fileName: string; mimeType: string; sizeBytes: number }>;
+    templateName?: string | null;
+    templateVars?: Record<string, string> | null;
+    useHumanAgentTag?: boolean;
+    attachments?: Array<{
+      objectKey: string;
+      fileName: string;
+      mimeType: string;
+      sizeBytes: number;
+      signedUrl?: string;
+    }>;
   };
 }
 
@@ -142,6 +155,7 @@ export class MessageOutboundProcessor implements OnModuleInit, OnModuleDestroy {
     providerErrorCode: string | null;
     providerErrorMessage: string | null;
     providerPayload: Record<string, unknown>;
+    tokenExpired: boolean;
   } {
     const isNonProd = this.env.NODE_ENV !== 'production';
     const text = data.body ?? '';
@@ -153,6 +167,7 @@ export class MessageOutboundProcessor implements OnModuleInit, OnModuleDestroy {
         providerErrorCode: 'PROVIDER_TIMEOUT',
         providerErrorMessage: 'Loopback simulated provider timeout; reconcile or retry safely.',
         providerPayload: { adapter: 'LOOPBACK', simulated: 'TIMEOUT' },
+        tokenExpired: false,
       };
     }
 
@@ -163,6 +178,7 @@ export class MessageOutboundProcessor implements OnModuleInit, OnModuleDestroy {
         providerErrorCode: 'LOOPBACK_SIMULATED_ERROR',
         providerErrorMessage: 'Loopback simulated delivery rejection for testing retry flow.',
         providerPayload: { adapter: 'LOOPBACK', simulated: 'FAIL' },
+        tokenExpired: false,
       };
     }
 
@@ -184,10 +200,150 @@ export class MessageOutboundProcessor implements OnModuleInit, OnModuleDestroy {
         attachmentCount: data.attachments?.length ?? 0,
         dispatchedAt: new Date().toISOString(),
       },
+      tokenExpired: false,
     };
   }
 
-  async processOutboundJob(data: OutboundRelayJobData): Promise<boolean> {
+  private async loadChannelDispatchContext(
+    channelConnectionId: string,
+    tenantId: string,
+  ): Promise<{ status: string; encryptedTokenPayload: string | null } | null> {
+    if (!this.pool) {
+      return null;
+    }
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(`SELECT set_config('app.bypass_rls', 'true', true)`);
+      const res = await client.query<{ status: string; encrypted_token_payload: string | null }>(
+        `SELECT cc.status, cr.encrypted_token_payload
+         FROM channel_connections cc
+         LEFT JOIN channel_credentials cr ON cr.id = cc.credential_id
+         WHERE cc.id = $1 AND cc.tenant_id = $2
+         LIMIT 1`,
+        [channelConnectionId, tenantId],
+      );
+      await client.query('COMMIT');
+      const row = res.rows[0];
+      return row
+        ? { status: row.status, encryptedTokenPayload: row.encrypted_token_payload }
+        : null;
+    } catch (err: unknown) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      const pgCode = (err as { code?: string } | null)?.code;
+      if (pgCode === '42P01') {
+        return null;
+      }
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  private async dispatchMessage(
+    data: OutboundRelayJobData['payload'],
+    fetchImpl: typeof fetch,
+  ): Promise<{
+    deliveryStatus: Extract<DeliveryStatus, 'SENT' | 'FAILED' | 'UNKNOWN'>;
+    externalMessageId: string | null;
+    providerErrorCode: string | null;
+    providerErrorMessage: string | null;
+    providerPayload: Record<string, unknown>;
+    tokenExpired: boolean;
+  }> {
+    const connCtx = await this.loadChannelDispatchContext(data.channelConnectionId, data.tenantId);
+    if (connCtx && (connCtx.status === 'DISCONNECTED' || connCtx.status === 'EXPIRED')) {
+      return {
+        deliveryStatus: 'FAILED',
+        externalMessageId: null,
+        providerErrorCode:
+          connCtx.status === 'EXPIRED' ? 'CHANNEL_TOKEN_EXPIRED' : 'CHANNEL_DISCONNECTED',
+        providerErrorMessage:
+          'Channel connection is not active. Please reconnect the channel before retrying.',
+        providerPayload: { adapter: 'META_GRAPH_API', channelStatus: connCtx.status },
+        tokenExpired: false,
+      };
+    }
+
+    if (
+      connCtx?.encryptedTokenPayload &&
+      (data.channel === 'MESSENGER' || data.channel === 'INSTAGRAM' || data.channel === 'WHATSAPP')
+    ) {
+      const decrypted = JSON.parse(
+        decryptAesGcmEnvelope(connCtx.encryptedTokenPayload, this.env.CREDENTIALS_MASTER_KEY_V1),
+      ) as { accessToken?: string };
+      const accessToken = decrypted.accessToken ?? '';
+
+      if (accessToken && !accessToken.startsWith('sandbox_')) {
+        const spec = buildMetaGraphOutboundRequest({
+          channel: data.channel,
+          graphVersion: this.env.META_GRAPH_API_VERSION || 'v26.0',
+          externalAccountId: data.externalAccountId,
+          externalThreadId: data.externalThreadId,
+          messageType: data.messageType as MessageType,
+          body: data.body,
+          attachmentUrl: data.attachments?.[0]?.signedUrl ?? null,
+          templateName: data.templateName ?? null,
+          templateVars: data.templateVars ?? null,
+          useHumanAgentTag: Boolean(data.useHumanAgentTag),
+        });
+
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 12000);
+        try {
+          const response = await fetchImpl(spec.url, {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              authorization: `Bearer ${accessToken}`,
+            },
+            body: JSON.stringify(spec.body),
+            signal: controller.signal,
+          });
+
+          const rawText = await response.text();
+          let parsed: unknown = null;
+          try {
+            parsed = rawText ? (JSON.parse(rawText) as unknown) : null;
+          } catch {
+            parsed = { rawText };
+          }
+
+          const classified = classifyMetaGraphResponse(response.status, parsed);
+          return {
+            deliveryStatus: classified.deliveryStatus,
+            externalMessageId: classified.externalMessageId,
+            providerErrorCode: classified.errorCode,
+            providerErrorMessage: classified.errorMessage,
+            providerPayload:
+              typeof parsed === 'object' && parsed !== null
+                ? (parsed as Record<string, unknown>)
+                : { status: response.status },
+            tokenExpired: classified.tokenExpired,
+          };
+        } catch (err) {
+          return {
+            deliveryStatus: 'UNKNOWN',
+            externalMessageId: null,
+            providerErrorCode: 'PROVIDER_TIMEOUT',
+            providerErrorMessage:
+              err instanceof Error ? err.message : 'Meta Graph API request timed out.',
+            providerPayload: { adapter: 'META_GRAPH_API' },
+            tokenExpired: false,
+          };
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+    }
+
+    return this.runLoopbackDispatch(data);
+  }
+
+  async processOutboundJob(
+    data: OutboundRelayJobData,
+    opts?: { fetchImpl?: typeof fetch },
+  ): Promise<boolean> {
     if (!this.pool) {
       return false;
     }
@@ -239,7 +395,7 @@ export class MessageOutboundProcessor implements OnModuleInit, OnModuleDestroy {
       sentAt: null,
     });
 
-    const outcome = this.runLoopbackDispatch(jobPayload);
+    const outcome = await this.dispatchMessage(jobPayload, opts?.fetchImpl ?? fetch);
     const sentAtIso = outcome.deliveryStatus === 'SENT' ? new Date().toISOString() : null;
 
     const client2 = await this.pool.connect();
@@ -265,6 +421,46 @@ export class MessageOutboundProcessor implements OnModuleInit, OnModuleDestroy {
           sentAtIso,
         ],
       );
+
+      if (outcome.tokenExpired) {
+        await client2.query(
+          `UPDATE channel_connections
+           SET status = 'EXPIRED',
+               last_error = $3,
+               updated_at = NOW()
+           WHERE id = $1 AND tenant_id = $2`,
+          [
+            jobPayload.channelConnectionId,
+            jobPayload.tenantId,
+            outcome.providerErrorMessage ?? 'Meta OAuth Error 190: access token expired or revoked.',
+          ],
+        );
+
+        await client2.query(`SAVEPOINT sp_outbox_token_expired`);
+        try {
+          await client2.query(
+            `INSERT INTO outbox_events (tenant_id, aggregate_type, aggregate_id, event_name, queue_name, payload, status, published_at)
+             VALUES ($1, 'channel_connection', $2, 'channel.token_expired', NULL, $3::jsonb, 'PUBLISHED', NOW())`,
+            [
+              jobPayload.tenantId,
+              jobPayload.channelConnectionId,
+              JSON.stringify({
+                channelConnectionId: jobPayload.channelConnectionId,
+                channel: jobPayload.channel,
+                errorCode: outcome.providerErrorCode,
+                errorMessage: outcome.providerErrorMessage,
+              }),
+            ],
+          );
+        } catch (outboxErr: unknown) {
+          await client2.query(`ROLLBACK TO SAVEPOINT sp_outbox_token_expired`);
+          const pgCode = (outboxErr as { code?: string } | null)?.code;
+          if (pgCode !== '42P01') {
+            throw outboxErr;
+          }
+        }
+      }
+
       await client2.query('COMMIT');
     } catch (err) {
       await client2.query('ROLLBACK');

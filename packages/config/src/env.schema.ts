@@ -45,6 +45,11 @@ export const ApiEnvSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   EMAIL_FROM: z.string().default('noreply@local.operixbd.com'),
+  META_APP_ID: z.string().optional(),
+  META_APP_SECRET: z.string().optional(),
+  META_WEBHOOK_VERIFY_TOKEN: z.string().optional(),
+  META_GRAPH_API_VERSION: z.string().default('v26.0'),
+  WHATSAPP_EMBEDDED_CONFIG_ID: z.string().optional(),
 });
 
 export type ApiEnv = Omit<
@@ -71,6 +76,11 @@ export const WorkerEnvSchema = ApiEnvSchema.pick({
   S3_ACCESS_KEY_ID: true,
   S3_SECRET_ACCESS_KEY: true,
   S3_FORCE_PATH_STYLE: true,
+  META_APP_ID: true,
+  META_APP_SECRET: true,
+  META_WEBHOOK_VERIFY_TOKEN: true,
+  META_GRAPH_API_VERSION: true,
+  WHATSAPP_EMBEDDED_CONFIG_ID: true,
 });
 
 export type WorkerEnv = Omit<

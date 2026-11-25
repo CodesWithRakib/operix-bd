@@ -21,6 +21,7 @@ import { PermissionGuard } from './modules/access-control/guards/permission.guar
 import { AdminUsersModule } from './modules/admin-users/admin-users.module.js';
 import { AuditLogsModule } from './modules/audit-logs/audit-logs.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { ChannelsModule } from './modules/channels/channels.module.js';
 import { ClientsModule } from './modules/clients/clients.module.js';
 import { CrmModule } from './modules/crm/crm.module.js';
 import { CustomersModule } from './modules/customers/customers.module.js';
@@ -28,6 +29,7 @@ import { HealthModule } from './modules/health/health.module.js';
 import { InboxModule } from './modules/inbox/inbox.module.js';
 import { MarketingModule } from './modules/marketing/marketing.module.js';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module.js';
+import { WebhooksModule } from './modules/webhooks/webhooks.module.js';
 import { RealtimeModule } from './realtime/realtime.module.js';
 
 @Module({
@@ -70,6 +72,8 @@ import { RealtimeModule } from './realtime/realtime.module.js';
     CrmModule,
     CustomersModule,
     InboxModule,
+    ChannelsModule,
+    WebhooksModule,
     MarketingModule,
     HealthModule,
   ],

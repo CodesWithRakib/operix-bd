@@ -3,6 +3,7 @@ import { parseWorkerEnv, type WorkerEnv } from '@operix/config';
 import { pino } from 'pino';
 import { MessageOutboundProcessor } from './message-outbound.processor.js';
 import { OutboxRelayProcessor } from './outbox-relay.processor.js';
+import { WebhookIngestionProcessor } from './webhook-ingestion.processor.js';
 
 @Injectable()
 export class WorkerHeartbeatService implements OnModuleInit, OnModuleDestroy {
@@ -25,7 +26,17 @@ export class WorkerHeartbeatService implements OnModuleInit, OnModuleDestroy {
 }
 
 @Module({
-  providers: [WorkerHeartbeatService, OutboxRelayProcessor, MessageOutboundProcessor],
-  exports: [WorkerHeartbeatService, OutboxRelayProcessor, MessageOutboundProcessor],
+  providers: [
+    WorkerHeartbeatService,
+    OutboxRelayProcessor,
+    MessageOutboundProcessor,
+    WebhookIngestionProcessor,
+  ],
+  exports: [
+    WorkerHeartbeatService,
+    OutboxRelayProcessor,
+    MessageOutboundProcessor,
+    WebhookIngestionProcessor,
+  ],
 })
 export class WorkerModule {}

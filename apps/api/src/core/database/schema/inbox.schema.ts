@@ -14,6 +14,7 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 import { users } from './auth-rbac.schema.js';
+import { channelCredentials } from './channels.schema.js';
 import { customers } from './customers.schema.js';
 import {
   channelTypeEnum,
@@ -44,7 +45,9 @@ export const channelConnections = pgTable(
     externalAccountId: varchar('external_account_id', { length: 255 }).notNull(),
     displayName: varchar('display_name', { length: 255 }).notNull(),
     status: connectionStatusEnum('status').notNull().default('ACTIVE'),
-    credentialId: uuid('credential_id'),
+    credentialId: uuid('credential_id').references(() => channelCredentials.id, {
+      onDelete: 'set null',
+    }),
     metadata: jsonb('metadata').notNull().default(sql`'{}'::jsonb`),
     lastSyncedAt: timestamp('last_synced_at', { withTimezone: true }),
     tokenExpiresAt: timestamp('token_expires_at', { withTimezone: true }),

@@ -15,11 +15,13 @@ import {
   Megaphone,
   MessageSquareDot,
   Package,
+  Plug,
   Share2,
   Shield,
   UserCheck,
   UserRound,
   Users,
+  Webhook,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -42,6 +44,7 @@ export interface WorkspaceNavItem {
     | 'navReferrals'
     | 'navPortal'
     | 'navPortalCustomers'
+    | 'navPortalChannels'
     | 'navPortalTeam'
     | 'navPortalAgreement'
     | 'navProfile'
@@ -50,7 +53,8 @@ export interface WorkspaceNavItem {
     | 'navPermissions'
     | 'navAuditLogs'
     | 'navPlatformOverview'
-    | 'navPlatformUsers';
+    | 'navPlatformUsers'
+    | 'navPlatformWebhooks';
   icon: LucideIcon;
   requiredPerm?: PermissionKey;
   staffOnly?: boolean;
@@ -217,6 +221,13 @@ export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroup[] = [
         clientAllowed: true,
       },
       {
+        href: '/portal/settings/channels',
+        labelKey: 'navPortalChannels',
+        icon: Plug,
+        requiredPerm: 'channels.read',
+        clientAllowed: true,
+      },
+      {
         href: '/portal/team',
         labelKey: 'navPortalTeam',
         icon: Users,
@@ -286,6 +297,13 @@ export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroup[] = [
         labelKey: 'navPlatformUsers',
         icon: Users,
         requiredPerm: 'platform.users.read',
+        staffOnly: true,
+      },
+      {
+        href: '/platform/webhooks',
+        labelKey: 'navPlatformWebhooks',
+        icon: Webhook,
+        requiredPerm: 'security.audit.read',
         staffOnly: true,
       },
     ],
