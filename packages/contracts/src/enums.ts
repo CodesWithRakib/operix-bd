@@ -20,6 +20,18 @@ export type RoleCode = z.infer<typeof RoleCodeSchema>;
 export const SystemIdentitySchema = z.enum(['SYSTEM_WORKER', 'INTEGRATION_SERVICE']);
 export type SystemIdentity = z.infer<typeof SystemIdentitySchema>;
 
+export const UserStatusSchema = z.enum(['INVITED', 'ACTIVE', 'SUSPENDED', 'TERMINATED']);
+export type UserStatus = z.infer<typeof UserStatusSchema>;
+
+export const RoleCategorySchema = z.enum(['PLATFORM', 'CLIENT']);
+export type RoleCategory = z.infer<typeof RoleCategorySchema>;
+
+export const ScopeTypeSchema = z.enum(['GLOBAL', 'TENANT', 'TEAM', 'ASSIGNED', 'OWN']);
+export type ScopeType = z.infer<typeof ScopeTypeSchema>;
+
+export const InvitationTypeSchema = z.enum(['STAFF', 'CLIENT_MEMBER']);
+export type InvitationType = z.infer<typeof InvitationTypeSchema>;
+
 export const TenantStatusSchema = z.enum(['PENDING_SETUP', 'ACTIVE', 'GRACE', 'SUSPENDED', 'OFFBOARDED']);
 export const ChannelTypeSchema = z.enum(['MESSENGER', 'INSTAGRAM', 'WEBSITE_CHAT', 'WHATSAPP']);
 export const ConnectionStatusSchema = z.enum([

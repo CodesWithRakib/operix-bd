@@ -8,6 +8,7 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../../app.module.js';
 import { configureApiApp } from '../../bootstrap.js';
+import { Public } from '../../modules/access-control/auth.decorators.js';
 import { AuditService } from '../audit/audit.module.js';
 import { Idempotent } from '../idempotency/idempotency.module.js';
 import { OutboxService } from '../outbox/outbox.module.js';
@@ -30,6 +31,7 @@ function buildOperixAppUrl(migratorUrl: string): string {
   return parsed.toString();
 }
 
+@Public()
 @Controller('test-phase02')
 class Phase02IdempotentTestController {
   executions = 0;
@@ -52,7 +54,7 @@ describe('Phase 02 PostgreSQL RLS, Audit Immutability, Idempotency & Outbox Inte
     process.env.TEST_PG_MIGRATOR_URL ??
     process.env.DATABASE_MIGRATOR_URL ??
     process.env.DATABASE_URL ??
-    'postgresql://postgres:postgres@localhost:5433/operix_bd_test';
+    'postgresql://postgres:postgres@127.0.0.1:5433/operix_bd_test';
   const appUrl = process.env.TEST_PG_APP_URL ?? buildOperixAppUrl(migratorUrl);
 
   let prevDbUrl: string | undefined;
@@ -74,7 +76,9 @@ describe('Phase 02 PostgreSQL RLS, Audit Immutability, Idempotency & Outbox Inte
 
   beforeAll(async () => {
     migratorPool = new Pool({ connectionString: migratorUrl, max: 4 });
-    await migratorPool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
+    await migratorPool.query(
+      'DROP SCHEMA IF EXISTS drizzle CASCADE; DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;',
+    );
 
     await runMigrations(migratorUrl);
     const seeded = await seedDevTenants(migratorUrl);

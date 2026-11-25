@@ -3,6 +3,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js';
+import { Public } from '../access-control/auth.decorators.js';
 import { HealthService } from './health.service.js';
 
 const EchoCheckSchema = z.object({
@@ -10,6 +11,7 @@ const EchoCheckSchema = z.object({
 });
 
 @ApiTags('Health')
+@Public()
 @Controller('health')
 export class HealthController {
   constructor(@Inject(HealthService) private readonly healthService: HealthService) {}

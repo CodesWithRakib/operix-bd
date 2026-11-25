@@ -13,7 +13,15 @@
       "dependsOn": ["^build"]
     },
     "test": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["^build"],
+      "env": [
+        "TEST_PG_MIGRATOR_URL",
+        "TEST_PG_APP_URL",
+        "DATABASE_URL",
+        "DATABASE_MIGRATOR_URL",
+        "REDIS_URL",
+        "ENABLE_AUTH_RATE_LIMIT_IN_TEST"
+      ]
     },
     "dev": {
       "cache": false,

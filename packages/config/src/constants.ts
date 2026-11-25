@@ -21,3 +21,25 @@ export const HEADER_REQUEST_ID = 'x-request-id' as const;
 export const HEADER_TENANT_ID = 'x-tenant-id' as const;
 export const HEADER_IDEMPOTENCY_KEY = 'idempotency-key' as const;
 export const HEADER_CSRF_TOKEN = 'x-csrf-token' as const;
+
+export const COOKIE_ACCESS_TOKEN = 'operix_access' as const;
+export const COOKIE_REFRESH_TOKEN = 'operix_refresh' as const;
+export const COOKIE_CSRF_TOKEN = 'operix_csrf' as const;
+
+export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60; // 15 minutes
+export const REFRESH_TOKEN_TTL_DAYS = 14;
+export const MFA_CHALLENGE_TTL_SECONDS = 5 * 60; // 5 minutes
+export const PASSWORD_RESET_TTL_MINUTES = 15;
+export const INVITATION_TTL_HOURS = 72;
+export const WS_TICKET_TTL_SECONDS = 30;
+export const MIN_PASSWORD_LENGTH = 12;
+
+export const PRIVILEGED_MFA_ROLES = [
+  'PLATFORM_OWNER',
+  'PLATFORM_ADMIN',
+  'FINANCE_MANAGER',
+  'OPERATIONS_MANAGER',
+] as const;
+
+export const REDIS_REVOKED_SESSION_PREFIX = 'operix:auth:revoked_sid:' as const;
+export const REDIS_WS_TICKET_PREFIX = 'operix:auth:ws_ticket:' as const;

@@ -7,7 +7,7 @@ function resolveWorkerBaseUrl(): string {
     process.env.TEST_PG_MIGRATOR_URL ??
     process.env.DATABASE_MIGRATOR_URL ??
     process.env.DATABASE_URL ??
-    'postgresql://postgres:postgres@localhost:5433/operix_bd_test';
+    'postgresql://postgres:postgres@127.0.0.1:5433/operix_bd_test';
   const url = new URL(base);
   url.pathname = '/operix_bd_worker_test';
   return url.toString();

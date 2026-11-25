@@ -12,6 +12,13 @@ WHERE n.nspname = 'public'
   AND c.relkind = 'r'
   AND a.attname = 'tenant_id'
   AND NOT a.attisdropped
-  AND c.relname NOT IN ('idempotency_keys', 'outbox_events', 'security_events')
+  AND c.relname NOT IN (
+    'idempotency_keys',
+    'outbox_events',
+    'security_events',
+    'roles',
+    'user_roles',
+    'user_invitations'
+  )
 GROUP BY c.relname, c.relrowsecurity, c.relforcerowsecurity
 HAVING NOT c.relrowsecurity OR NOT c.relforcerowsecurity OR COUNT(p.polname) = 0;

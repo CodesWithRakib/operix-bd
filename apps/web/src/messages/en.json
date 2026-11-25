@@ -2,11 +2,14 @@
   "common": {
     "brandName": "Operix BD",
     "tagline": "Managed e-commerce operations platform for Bangladeshi online sellers",
-    "phaseBadge": "Phase 01 Foundation",
+    "phaseBadge": "Phase 03 Auth & RBAC",
     "localeLabel": "Language",
     "switchLocale": "বাংলা",
     "loading": "Loading...",
-    "retry": "Retry"
+    "retry": "Retry",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "backToLogin": "Back to sign in"
   },
   "foundation": {
     "title": "Platform Foundation & System Status",
@@ -18,6 +21,55 @@
     "sampleMoneyLabel": "Standard Dhaka Delivery Fee (7000 minor units)",
     "sampleTimeLabel": "Bangladesh Standard Time (Asia/Dhaka)",
     "statusPreviewTitle": "Canonical Operational Badges",
-    "nextPhaseNote": "Next: Phase 02 Database Foundation & Multi-Tenant RLS"
+    "nextPhaseNote": "Sign in to access Operix Operations, Client Portal, or Platform Admin."
+  },
+  "auth": {
+    "loginTitle": "Sign in to Operix BD",
+    "loginSubtitle": "Access your staff workspace, client portal, or platform console.",
+    "emailLabel": "Work or seller email",
+    "passwordLabel": "Password",
+    "forgotLink": "Forgot password?",
+    "submitting": "Signing in...",
+    "rateLimited": "Too many login attempts. Please wait {seconds}s before retrying.",
+    "forgotTitle": "Reset your password",
+    "forgotSubtitle": "Enter your registered email address and we will send a single-use reset link if your account exists.",
+    "forgotSubmitted": "If an active account matches that email, password reset instructions have been sent (valid for 15 minutes).",
+    "sendResetLink": "Send reset link",
+    "resetTitle": "Choose a new password",
+    "resetSubtitle": "Passwords must be at least 12 characters. Completing reset revokes all active sessions.",
+    "newPasswordLabel": "New password",
+    "confirmPasswordLabel": "Confirm new password",
+    "resetSubmit": "Update password",
+    "mfaTitle": "Two-factor verification",
+    "mfaSubtitle": "Enter the 6-digit code from your authenticator app or a recovery backup code.",
+    "mfaCodeLabel": "Verification code",
+    "mfaSubmit": "Verify and continue",
+    "inviteTitle": "Accept Operix BD invitation",
+    "inviteSubtitle": "Confirm your full name and set a secure 12+ character password to activate your account.",
+    "fullNameLabel": "Full name",
+    "inviteSubmit": "Activate account"
+  },
+  "workspace": {
+    "navDashboard": "Dashboard",
+    "navProfile": "Profile",
+    "navSecurity": "Security & MFA",
+    "navRoles": "Roles & Matrix",
+    "navPermissions": "Permissions",
+    "navAuditLogs": "Audit Logs",
+    "navPlatformUsers": "Platform Users",
+    "navPortal": "Client Portal",
+    "mfaBannerTitle": "Two-factor authentication enrollment required",
+    "mfaBannerDesc": "Your role requires TOTP two-factor authentication before accessing protected workspace operations.",
+    "mfaBannerAction": "Set up TOTP now",
+    "activeSessionsTitle": "Active Sessions",
+    "revokeSession": "Revoke",
+    "currentSession": "Current",
+    "setupMfaButton": "Enable Two-Factor Authentication",
+    "verifyEnableMfa": "Verify & Activate MFA",
+    "backupCodesTitle": "Recovery Backup Codes (Shown Once)",
+    "auditTitle": "Immutable Audit Log Explorer",
+    "rolesTitle": "System Roles & Scope Matrix",
+    "permissionsTitle": "Canonical Permission Keys (PERM-001 to PERM-105)",
+    "usersTitle": "Global User Directory"
   }
 }

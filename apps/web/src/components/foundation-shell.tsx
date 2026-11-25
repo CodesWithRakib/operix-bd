@@ -1,9 +1,10 @@
 'use client';
 
 import { useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Activity, ExternalLink, Globe } from 'lucide-react';
+import { Activity, ExternalLink, Globe, LogIn } from 'lucide-react';
 import { DEFAULT_TIMEZONE, type SupportedLocale } from '@operix/config';
 import { formatBdtMinor, type HealthReadyResponse, type SuccessEnvelope } from '@operix/contracts';
 import { Button, Card, CardContent, CardHeader, CardTitle, StateBoundary, StatusBadge } from '@operix/ui';
@@ -58,16 +59,25 @@ export function FoundationShell({ locale, renderedAtIso }: FoundationShellProps)
             </div>
           </div>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleToggleLocale}
-            disabled={isPending}
-            aria-label={tCommon('localeLabel')}
-          >
-            <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{tCommon('switchLocale')}</span>
-          </Button>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/login"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+            >
+              <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{tCommon('signIn')}</span>
+            </Link>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleToggleLocale}
+              disabled={isPending}
+              aria-label={tCommon('localeLabel')}
+            >
+              <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{tCommon('switchLocale')}</span>
+            </Button>
+          </div>
         </div>
       </header>
 

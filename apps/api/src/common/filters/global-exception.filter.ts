@@ -30,6 +30,9 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       code = exception.code;
       message = exception.message;
       details = exception.details;
+      if (code === 'RATE_LIMITED' && typeof details?.retryAfterSeconds === 'number') {
+        res.setHeader('Retry-After', String(details.retryAfterSeconds));
+      }
     } else if (exception instanceof HttpException) {
       status = exception.getStatus();
       message = exception.message;
