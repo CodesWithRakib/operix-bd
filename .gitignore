@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build & Cache
+dist/
+build/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+
+# Environment & Secrets (never commit real secrets)
+.env
+.env.*
+!.env.example
+
+# Testing & Coverage
+coverage/
+playwright-report/
+test-results/
+.vitest/
+
+# Logs & OS
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+*.pid
+*.seed
