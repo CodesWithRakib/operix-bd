@@ -1,0 +1,54 @@
+import {
+  type ArgumentsHost,
+  Catch,
+  type ExceptionFilter,
+  HttpException,
+  HttpStatus,
+  Logger,
+} from '@nestjs/common';
+import type { Response } from 'express';
+import type { ErrorCode, ErrorEnvelope } from '@operix/contracts';
+import { getCorrelationId } from '../../core/observability/correlation.js';
+import { DomainException } from '../errors/domain.exception.js';
+
+@Catch()
+export class GlobalExceptionFilter implements ExceptionFilter {
+  private readonly logger = new Logger(GlobalExceptionFilter.name);
+
+  catch(exception: unknown, host: ArgumentsHost): void {
+    const ctx = host.switchToHttp();
+    const res = ctx.getResponse<Response>();
+    const requestId = getCorrelationId();
+
+    let status = HttpStatus.INTERNAL_SERVER_ERROR;
+    let code: ErrorCode = 'INTERNAL_ERROR';
+    let message = 'An unexpected internal error occurred.';
+    let details: ErrorEnvelope['error']['details'];
+
+    if (exception instanceof DomainException) {
+      status = exception.getStatus();
+      code = exception.code;
+      message = exception.message;
+      details = exception.details;
+    } else if (exception instanceof HttpException) {
+      status = exception.getStatus();
+      message = exception.message;
+      code = status === HttpStatus.NOT_FOUND ? 'RESOURCE_NOT_FOUND' : 'VALIDATION_ERROR';
+    } else {
+      const errMsg = exception instanceof Error ? exception.message : String(exception);
+      this.logger.error({ requestId, errMsg }, 'Unhandled API exception');
+    }
+
+    const body: ErrorEnvelope = {
+      success: false,
+      error: {
+        code,
+        message,
+        ...(details ? { details } : {}),
+        requestId,
+      },
+    };
+
+    res.status(status).json(body);
+  }
+}

@@ -1,0 +1,29 @@
+import { Injectable, Module, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { parseWorkerEnv, type WorkerEnv } from '@operix/config';
+import { pino } from 'pino';
+
+@Injectable()
+export class WorkerHeartbeatService implements OnModuleInit, OnModuleDestroy {
+  readonly env: WorkerEnv = parseWorkerEnv(process.env);
+  private readonly logger = pino({ level: this.env.LOG_LEVEL, name: 'operix-worker' });
+  private shuttingDown = false;
+
+  onModuleInit(): void {
+    this.logger.info({ nodeEnv: this.env.NODE_ENV }, 'Operix worker foundation initialized');
+  }
+
+  onModuleDestroy(): void {
+    this.shuttingDown = true;
+    this.logger.info('Operix worker graceful shutdown completed');
+  }
+
+  isHealthy(): boolean {
+    return !this.shuttingDown;
+  }
+}
+
+@Module({
+  providers: [WorkerHeartbeatService],
+  exports: [WorkerHeartbeatService],
+})
+export class WorkerModule {}

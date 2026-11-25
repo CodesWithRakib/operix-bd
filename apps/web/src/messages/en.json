@@ -1,0 +1,23 @@
+{
+  "common": {
+    "brandName": "Operix BD",
+    "tagline": "Managed e-commerce operations platform for Bangladeshi online sellers",
+    "phaseBadge": "Phase 01 Foundation",
+    "localeLabel": "Language",
+    "switchLocale": "বাংলা",
+    "loading": "Loading...",
+    "retry": "Retry"
+  },
+  "foundation": {
+    "title": "Platform Foundation & System Status",
+    "subtitle": "Monorepo workspace, design system tokens, localization, and live API connectivity check.",
+    "apiCardTitle": "Backend API Health",
+    "apiLiveLabel": "Liveness",
+    "apiReadyLabel": "Dependencies",
+    "apiDocsLink": "Open Swagger API Docs",
+    "sampleMoneyLabel": "Standard Dhaka Delivery Fee (7000 minor units)",
+    "sampleTimeLabel": "Bangladesh Standard Time (Asia/Dhaka)",
+    "statusPreviewTitle": "Canonical Operational Badges",
+    "nextPhaseNote": "Next: Phase 02 Database Foundation & Multi-Tenant RLS"
+  }
+}

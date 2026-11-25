@@ -1,0 +1,7 @@
+{
+  "extends": "@operix/typescript-config/nextjs.json",
+  "compilerOptions": {
+    "plugins": []
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx"]
+}
