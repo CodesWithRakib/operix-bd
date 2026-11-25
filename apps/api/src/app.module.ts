@@ -30,6 +30,7 @@ import { InboxModule } from './modules/inbox/inbox.module.js';
 import { MarketingModule } from './modules/marketing/marketing.module.js';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module.js';
 import { WebhooksModule } from './modules/webhooks/webhooks.module.js';
+import { WidgetGatewayModule } from './modules/widget-gateway/widget-gateway.module.js';
 import { RealtimeModule } from './realtime/realtime.module.js';
 
 @Module({
@@ -74,6 +75,7 @@ import { RealtimeModule } from './realtime/realtime.module.js';
     InboxModule,
     ChannelsModule,
     WebhooksModule,
+    WidgetGatewayModule,
     MarketingModule,
     HealthModule,
   ],

@@ -55,6 +55,7 @@ import {
   useDisconnectChannelMutation,
   useGetChannelsQuery,
 } from '../api/channels.api';
+import { WebsiteChatCustomizerCard } from './WebsiteChatCustomizerCard';
 
 interface ChannelConnectionsViewProps {
   tenantId?: string;
@@ -369,14 +370,19 @@ export function ChannelConnectionsView({ tenantId, backHref }: ChannelConnection
                 <Globe className="h-4 w-4 text-slate-600" aria-hidden="true" />
                 <CardTitle>{locale === 'bn' ? 'ওয়েবসাইট লাইভ চ্যাট' : 'Website Live Chat'}</CardTitle>
               </div>
-              <Badge tone="neutral">Phase 08</Badge>
+              <Badge tone="success">{locale === 'bn' ? 'সক্রিয়' : 'Live Widget'}</Badge>
             </CardHeader>
-            <CardContent className="space-y-2 text-[11px] text-muted-foreground">
+            <CardContent className="space-y-2.5 text-[11px] text-muted-foreground">
               <p>
                 {locale === 'bn'
-                  ? 'এম্বেডেড শ্যাডো-ডম চ্যাট উইজেট এবং ডোমেইন কাস্টমাইজার Phase 08-এ সক্রিয় হবে।'
-                  : 'Embeddable Shadow-DOM chat widget and allowed-origin customizer activate in Phase 08.'}
+                  ? 'এম্বেডেড শ্যাডো-ডম চ্যাট উইজেট সক্রিয় — নিচে ডোমেইন ও রঙ কাস্টমাইজ করুন।'
+                  : 'Shadow-DOM chat widget ready — configure allowed origins, color & snippet below.'}
               </p>
+              <Button size="sm" variant="outline" className="w-full" asChild>
+                <a href="#website-chat-customizer">
+                  {locale === 'bn' ? 'উইজেট সেটআপ দেখুন' : 'Configure Widget'}
+                </a>
+              </Button>
             </CardContent>
           </Card>
         </div>
@@ -488,6 +494,14 @@ export function ChannelConnectionsView({ tenantId, backHref }: ChannelConnection
             )}
           </CardContent>
         </Card>
+
+        {effectiveTenantId ? (
+          <WebsiteChatCustomizerCard
+            tenantId={effectiveTenantId}
+            canManage={canManage}
+            locale={locale}
+          />
+        ) : null}
       </StateBoundary>
 
       <Dialog

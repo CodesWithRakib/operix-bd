@@ -175,9 +175,11 @@ export class ChannelsService {
         appReviewRequired: false,
         requiredPermissions: ['ALLOWED_ORIGINS_HTTPS'],
         actionableStepsEn: [
-          'Embeddable shadow-DOM live chat widget installer & customizer activates in Phase 08.',
+          'Operix-owned Shadow-DOM live chat widget ready — configure HTTPS allowed origins & embed script below.',
         ],
-        actionableStepsBn: ['ওয়েবসাইট লাইভ চ্যাট উইজেট কাস্টমাইজার পরবর্তী Phase 08-এ সক্রিয় হবে।'],
+        actionableStepsBn: [
+          'অপেরিক্সের নিজস্ব শ্যাডো-ডম লাইভ চ্যাট উইজেট সক্রিয় — নিচে ডোমেইন অনুমোদন ও এম্বেড কোড সেটআপ করুন।',
+        ],
       },
     ];
   }

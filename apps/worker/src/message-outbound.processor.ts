@@ -6,6 +6,9 @@ import {
   classifyMetaGraphResponse,
   REALTIME_EVENTS,
   REALTIME_NAMESPACE,
+  WIDGET_NAMESPACE,
+  WIDGET_REALTIME_EVENTS,
+  widgetConversationRoom,
   type ChannelType,
   type DeliveryStatus,
   type InboxMessageStatusRealtimePayload,
@@ -147,6 +150,34 @@ export class MessageOutboundProcessor implements OnModuleInit, OnModuleDestroy {
       `tenant:${payload.tenantId}:conversation:${payload.conversationId}`,
     ];
     emitter.to(rooms).emit(REALTIME_EVENTS.MESSAGE_STATUS_CHANGED, payload);
+  }
+
+  private async emitWidgetMessage(data: {
+    tenantId: string;
+    conversationId: string;
+    messageId: string;
+    body: string | null;
+    sentAt: string | null;
+  }): Promise<void> {
+    await this.ensureEmitter();
+    if (!this.redisClient) {
+      return;
+    }
+    const widgetEmitter = new Emitter(this.redisClient).of(WIDGET_NAMESPACE) as unknown as Emitter;
+    widgetEmitter
+      .to(widgetConversationRoom(data.tenantId, data.conversationId))
+      .emit(WIDGET_REALTIME_EVENTS.MESSAGE_RECEIVED, {
+        conversationId: data.conversationId,
+        message: {
+          id: data.messageId,
+          conversationId: data.conversationId,
+          direction: 'OUTBOUND',
+          senderType: 'AGENT',
+          body: data.body,
+          deliveryStatus: 'SENT',
+          createdAt: data.sentAt ?? new Date().toISOString(),
+        },
+      });
   }
 
   private runLoopbackDispatch(data: OutboundRelayJobData['payload']): {
@@ -479,6 +510,16 @@ export class MessageOutboundProcessor implements OnModuleInit, OnModuleDestroy {
       providerErrorMessage: outcome.providerErrorMessage,
       sentAt: sentAtIso,
     });
+
+    if (jobPayload.channel === 'WEBSITE_CHAT' && outcome.deliveryStatus === 'SENT') {
+      await this.emitWidgetMessage({
+        tenantId: jobPayload.tenantId,
+        conversationId: jobPayload.conversationId,
+        messageId: jobPayload.messageId,
+        body: jobPayload.body,
+        sentAt: sentAtIso,
+      });
+    }
 
     return true;
   }

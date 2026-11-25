@@ -7,8 +7,10 @@ import type {
   DisconnectChannelDto,
   PaginatedEnvelope,
   SuccessEnvelope,
+  UpdateWidgetConfigDto,
   WebhookEventDto,
   WebhookEventsQueryDto,
+  WidgetConfigDto,
 } from '@operix/contracts';
 import { apiSlice } from '../../../store/api-slice';
 
@@ -76,6 +78,27 @@ export const channelsApi = apiSlice.injectEndpoints({
       },
       providesTags: ['Webhooks'],
     }),
+
+    getWidgetConfig: builder.query<SuccessEnvelope<WidgetConfigDto>, { tenantId?: string } | void>({
+      query: (arg) => ({
+        url: '/portal/widget-config',
+        ...(arg && arg.tenantId ? { headers: { [HEADER_TENANT_ID]: arg.tenantId } } : {}),
+      }),
+      providesTags: ['Channels'],
+    }),
+
+    updateWidgetConfig: builder.mutation<
+      SuccessEnvelope<WidgetConfigDto>,
+      { body: UpdateWidgetConfigDto; tenantId?: string }
+    >({
+      query: ({ body, tenantId }) => ({
+        url: '/portal/widget-config',
+        method: 'PUT',
+        body,
+        ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
+      }),
+      invalidatesTags: ['Channels'],
+    }),
   }),
 });
 
@@ -84,4 +107,6 @@ export const {
   useConnectChannelMutation,
   useDisconnectChannelMutation,
   useGetPlatformWebhooksQuery,
+  useGetWidgetConfigQuery,
+  useUpdateWidgetConfigMutation,
 } = channelsApi;

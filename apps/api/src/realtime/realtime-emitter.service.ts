@@ -2,9 +2,13 @@ import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
 import {
   REALTIME_EVENTS,
   REALTIME_NAMESPACE,
+  WIDGET_NAMESPACE,
+  WIDGET_REALTIME_EVENTS,
+  widgetConversationRoom,
   type InboxConversationAssignedRealtimePayload,
   type InboxMessageRealtimePayload,
   type InboxMessageStatusRealtimePayload,
+  type WidgetMessageDto,
 } from '@operix/contracts';
 import { Emitter } from '@socket.io/redis-emitter';
 import { Redis } from 'ioredis';
@@ -22,8 +26,10 @@ export function conversationRoom(tenantId: string, conversationId: string): stri
 @Injectable()
 export class RealtimeEmitterService implements OnModuleDestroy {
   private server: Namespace | null = null;
+  private widgetServer: Namespace | null = null;
   private redisClient: Redis | null = null;
   private redisEmitter: Emitter | null = null;
+  private widgetRedisEmitter: Emitter | null = null;
 
   constructor(@Inject(ApiEnvService) private readonly envService: ApiEnvService) {}
 
@@ -31,9 +37,13 @@ export class RealtimeEmitterService implements OnModuleDestroy {
     this.server = server;
   }
 
-  private async getRedisEmitter(): Promise<Emitter | null> {
-    if (this.redisEmitter) {
-      return this.redisEmitter;
+  attachWidgetNamespace(server: Namespace): void {
+    this.widgetServer = server;
+  }
+
+  private async ensureRedisConnected(): Promise<Redis | null> {
+    if (this.redisClient && this.redisClient.status === 'ready') {
+      return this.redisClient;
     }
     try {
       const client = new Redis(this.envService.env.REDIS_URL, {
@@ -47,11 +57,34 @@ export class RealtimeEmitterService implements OnModuleDestroy {
       });
       await client.connect();
       this.redisClient = client;
-      this.redisEmitter = new Emitter(client).of(REALTIME_NAMESPACE) as unknown as Emitter;
-      return this.redisEmitter;
+      return client;
     } catch {
       return null;
     }
+  }
+
+  private async getRedisEmitter(): Promise<Emitter | null> {
+    if (this.redisEmitter) {
+      return this.redisEmitter;
+    }
+    const client = await this.ensureRedisConnected();
+    if (!client) {
+      return null;
+    }
+    this.redisEmitter = new Emitter(client).of(REALTIME_NAMESPACE) as unknown as Emitter;
+    return this.redisEmitter;
+  }
+
+  private async getWidgetRedisEmitter(): Promise<Emitter | null> {
+    if (this.widgetRedisEmitter) {
+      return this.widgetRedisEmitter;
+    }
+    const client = await this.ensureRedisConnected();
+    if (!client) {
+      return null;
+    }
+    this.widgetRedisEmitter = new Emitter(client).of(WIDGET_NAMESPACE) as unknown as Emitter;
+    return this.widgetRedisEmitter;
   }
 
   private async broadcastToInboxAndThread(
@@ -113,11 +146,45 @@ export class RealtimeEmitterService implements OnModuleDestroy {
     );
   }
 
+  async emitWidgetMessage(
+    tenantId: string,
+    conversationId: string,
+    message: WidgetMessageDto,
+  ): Promise<void> {
+    const room = widgetConversationRoom(tenantId, conversationId);
+    const eventPayload = { conversationId, message };
+    if (this.widgetServer) {
+      this.widgetServer.to(room).emit(WIDGET_REALTIME_EVENTS.MESSAGE_RECEIVED, eventPayload);
+      return;
+    }
+    const emitter = await this.getWidgetRedisEmitter();
+    if (emitter) {
+      emitter.to(room).emit(WIDGET_REALTIME_EVENTS.MESSAGE_RECEIVED, eventPayload);
+    }
+  }
+
+  async emitWidgetStatus(
+    tenantId: string,
+    conversationId: string,
+    payload: { messageId: string; deliveryStatus: string },
+  ): Promise<void> {
+    const room = widgetConversationRoom(tenantId, conversationId);
+    if (this.widgetServer) {
+      this.widgetServer.to(room).emit(WIDGET_REALTIME_EVENTS.MESSAGE_STATUS_CHANGED, payload);
+      return;
+    }
+    const emitter = await this.getWidgetRedisEmitter();
+    if (emitter) {
+      emitter.to(room).emit(WIDGET_REALTIME_EVENTS.MESSAGE_STATUS_CHANGED, payload);
+    }
+  }
+
   async onModuleDestroy(): Promise<void> {
     if (this.redisClient) {
       this.redisClient.disconnect();
       this.redisClient = null;
       this.redisEmitter = null;
+      this.widgetRedisEmitter = null;
     }
   }
 }

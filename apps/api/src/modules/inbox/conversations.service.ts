@@ -439,6 +439,102 @@ export class ConversationsService {
     });
   }
 
+  private async assertPlatformStaffAssignedToTenant(
+    tenantId: string,
+    targetUserId: string,
+  ): Promise<void> {
+    // staff_client_assignments is PLATFORM_INTERNAL and requires app.platform_scope = 'true' under RLS.
+    await this.tenantDb.withPlatformScope(async (tx) => {
+      const now = new Date();
+      const [staffAssign] = await tx
+        .select({ id: staffClientAssignments.id })
+        .from(staffClientAssignments)
+        .where(
+          and(
+            eq(staffClientAssignments.tenantId, tenantId),
+            eq(staffClientAssignments.userId, targetUserId),
+            eq(staffClientAssignments.isActive, true),
+            lte(staffClientAssignments.startsAt, now),
+            or(isNull(staffClientAssignments.endsAt), gt(staffClientAssignments.endsAt, now)),
+          ),
+        )
+        .limit(1);
+
+      if (staffAssign) {
+        return;
+      }
+
+      const [globalAdminRole] = await tx
+        .select({ code: roles.code })
+        .from(userRoles)
+        .innerJoin(roles, eq(roles.id, userRoles.roleId))
+        .where(
+          and(
+            eq(userRoles.userId, targetUserId),
+            isNull(userRoles.tenantId),
+            inArray(roles.code, ['PLATFORM_OWNER', 'PLATFORM_ADMIN']),
+          ),
+        )
+        .limit(1);
+
+      if (!globalAdminRole) {
+        throw new DomainException(
+          'VALIDATION_ERROR',
+          'Target staff user does not have an active assignment to this client workspace.',
+        );
+      }
+    });
+  }
+
+  private async resolveAssigneeInTenantTx(
+    tx: OperixTx,
+    tenantId: string,
+    targetUserId: string,
+  ): Promise<{ fullName: string; isPlatformStaff: boolean }> {
+    const [targetUser] = await tx
+      .select({
+        id: users.id,
+        fullName: users.fullName,
+        status: users.status,
+        isPlatformStaff: users.isPlatformStaff,
+      })
+      .from(users)
+      .where(eq(users.id, targetUserId))
+      .limit(1);
+
+    if (!targetUser || targetUser.status !== 'ACTIVE') {
+      throw new DomainException(
+        'VALIDATION_ERROR',
+        'Assignee must be an active Operix BD user.',
+      );
+    }
+
+    if (!targetUser.isPlatformStaff) {
+      const [member] = await tx
+        .select({ id: tenantMembers.id })
+        .from(tenantMembers)
+        .where(
+          and(
+            eq(tenantMembers.tenantId, tenantId),
+            eq(tenantMembers.userId, targetUserId),
+            eq(tenantMembers.status, 'ACTIVE'),
+          ),
+        )
+        .limit(1);
+      if (!member) {
+        throw new DomainException(
+          'VALIDATION_ERROR',
+          'Target user does not belong to this tenant organization.',
+        );
+      }
+    }
+
+    return {
+      fullName: targetUser.fullName,
+      isPlatformStaff: targetUser.isPlatformStaff,
+    };
+  }
+
   async assignConversation(input: {
     principal: AuthenticatedPrincipal;
     tenantId: string;
@@ -446,6 +542,30 @@ export class ConversationsService {
     dto: AssignConversationDto;
     ipAddress: string | null;
   }): Promise<ConversationListDto> {
+    const targetUserId = input.dto.assignedUserId ?? null;
+    let assigneeName: string | null = null;
+
+    if (targetUserId) {
+      const targetUser = await this.tenantDb.withTenant(input.tenantId, async (tx) => {
+        const existing = await this.fetchConversationSummaryInTx(
+          tx,
+          input.tenantId,
+          input.conversationId,
+        );
+        this.assertConversationAccess(
+          input.principal,
+          'inbox.conversations.assign',
+          existing.assignedUserId,
+        );
+        return this.resolveAssigneeInTenantTx(tx, input.tenantId, targetUserId);
+      });
+
+      if (targetUser.isPlatformStaff) {
+        await this.assertPlatformStaffAssignedToTenant(input.tenantId, targetUserId);
+      }
+      assigneeName = targetUser.fullName;
+    }
+
     const result = await this.tenantDb.withTenant(input.tenantId, async (tx) => {
       const existing = await this.fetchConversationSummaryInTx(
         tx,
@@ -457,85 +577,6 @@ export class ConversationsService {
         'inbox.conversations.assign',
         existing.assignedUserId,
       );
-
-      let assigneeName: string | null = null;
-      const targetUserId = input.dto.assignedUserId ?? null;
-
-      if (targetUserId) {
-        const now = new Date();
-        const [targetUser] = await tx
-          .select({
-            id: users.id,
-            fullName: users.fullName,
-            status: users.status,
-            isPlatformStaff: users.isPlatformStaff,
-          })
-          .from(users)
-          .where(eq(users.id, targetUserId))
-          .limit(1);
-
-        if (!targetUser || targetUser.status !== 'ACTIVE') {
-          throw new DomainException(
-            'VALIDATION_ERROR',
-            'Assignee must be an active Operix BD user.',
-          );
-        }
-
-        if (targetUser.isPlatformStaff) {
-          const [staffAssign] = await tx
-            .select({ id: staffClientAssignments.id })
-            .from(staffClientAssignments)
-            .where(
-              and(
-                eq(staffClientAssignments.tenantId, input.tenantId),
-                eq(staffClientAssignments.userId, targetUserId),
-                eq(staffClientAssignments.isActive, true),
-                lte(staffClientAssignments.startsAt, now),
-                or(isNull(staffClientAssignments.endsAt), gt(staffClientAssignments.endsAt, now)),
-              ),
-            )
-            .limit(1);
-
-          const [globalAdminRole] = await tx
-            .select({ code: roles.code })
-            .from(userRoles)
-            .innerJoin(roles, eq(roles.id, userRoles.roleId))
-            .where(
-              and(
-                eq(userRoles.userId, targetUserId),
-                isNull(userRoles.tenantId),
-                inArray(roles.code, ['PLATFORM_OWNER', 'PLATFORM_ADMIN']),
-              ),
-            )
-            .limit(1);
-
-          if (!staffAssign && !globalAdminRole) {
-            throw new DomainException(
-              'VALIDATION_ERROR',
-              'Target staff user does not have an active assignment to this client workspace.',
-            );
-          }
-        } else {
-          const [member] = await tx
-            .select({ id: tenantMembers.id })
-            .from(tenantMembers)
-            .where(
-              and(
-                eq(tenantMembers.tenantId, input.tenantId),
-                eq(tenantMembers.userId, targetUserId),
-                eq(tenantMembers.status, 'ACTIVE'),
-              ),
-            )
-            .limit(1);
-          if (!member) {
-            throw new DomainException(
-              'VALIDATION_ERROR',
-              'Target user does not belong to this tenant organization.',
-            );
-          }
-        }
-        assigneeName = targetUser.fullName;
-      }
 
       const targetTeamId =
         input.dto.assignedTeamId !== undefined ? input.dto.assignedTeamId : existing.assignedTeamId;

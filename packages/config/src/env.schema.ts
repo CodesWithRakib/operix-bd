@@ -50,6 +50,8 @@ export const ApiEnvSchema = z.object({
   META_WEBHOOK_VERIFY_TOKEN: z.string().optional(),
   META_GRAPH_API_VERSION: z.string().default('v26.0'),
   WHATSAPP_EMBEDDED_CONFIG_ID: z.string().optional(),
+  WIDGET_VISITOR_JWT_SECRET: NonEmptySecret.default('dev-only-widget-visitor-secret-replace-01'),
+  WIDGET_CDN_URL: z.string().url().default('http://localhost:5000/widget.js'),
 });
 
 export type ApiEnv = Omit<

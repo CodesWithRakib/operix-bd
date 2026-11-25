@@ -13,3 +13,4 @@ export * from './meta-protocol.js';
 export * from './money.js';
 export * from './phone.js';
 export * from './subscriptions.js';
+export * from './widget.js';
