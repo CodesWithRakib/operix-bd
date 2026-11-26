@@ -18,6 +18,7 @@ export * from './meta-protocol.js';
 export * from './money.js';
 export * from './orders.js';
 export * from './phone.js';
+export * from './platform.js';
 export * from './portal.js';
 export * from './quality.js';
 export * from './reports.js';

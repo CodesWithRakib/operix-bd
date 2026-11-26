@@ -171,6 +171,13 @@ export const apiSlice = createApi({
     'Payroll',
     'FinanceOverview',
     'FinanceProfitability',
+    'PlatformHealth',
+    'PlatformSettings',
+    'FeatureFlags',
+    'Integrations',
+    'JobFailures',
+    'Backups',
+    'SecurityEvents',
   ],
   endpoints: (builder) => ({
     getApiLive: builder.query<SuccessEnvelope<HealthLiveResponse>, void>({

@@ -1,9 +1,18 @@
-import { Injectable, Module, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Module,
+  type OnApplicationBootstrap,
+  type OnModuleDestroy,
+  type OnModuleInit,
+} from '@nestjs/common';
 import { parseWorkerEnv, type WorkerEnv } from '@operix/config';
+import { Worker } from 'bullmq';
 import { pino } from 'pino';
-import { CourierProcessor } from './courier.processor.js';
 import { AutomationProcessor } from './automation.processor.js';
 import { BillingSchedulerProcessor } from './billing-scheduler.processor.js';
+import { DlqListenerService } from './common/dlq-listener.service.js';
+import { CourierProcessor } from './courier.processor.js';
 import { MessageOutboundProcessor } from './message-outbound.processor.js';
 import { NotificationsProcessor } from './notifications.processor.js';
 import { OutboxRelayProcessor } from './outbox-relay.processor.js';
@@ -35,6 +44,7 @@ export class WorkerHeartbeatService implements OnModuleInit, OnModuleDestroy {
 
 @Module({
   providers: [
+    DlqListenerService,
     WorkerHeartbeatService,
     OutboxRelayProcessor,
     MessageOutboundProcessor,
@@ -49,6 +59,7 @@ export class WorkerHeartbeatService implements OnModuleInit, OnModuleDestroy {
     BillingSchedulerProcessor,
   ],
   exports: [
+    DlqListenerService,
     WorkerHeartbeatService,
     OutboxRelayProcessor,
     MessageOutboundProcessor,
@@ -63,4 +74,46 @@ export class WorkerHeartbeatService implements OnModuleInit, OnModuleDestroy {
     BillingSchedulerProcessor,
   ],
 })
-export class WorkerModule {}
+export class WorkerModule implements OnApplicationBootstrap {
+  constructor(
+    @Inject(DlqListenerService) private readonly dlqListener: DlqListenerService,
+    @Inject(OutboxRelayProcessor) private readonly outboxRelay: OutboxRelayProcessor,
+    @Inject(MessageOutboundProcessor) private readonly messageOutbound: MessageOutboundProcessor,
+    @Inject(WebhookIngestionProcessor) private readonly webhookIngestion: WebhookIngestionProcessor,
+    @Inject(VerificationProcessor) private readonly verification: VerificationProcessor,
+    @Inject(CourierProcessor) private readonly courier: CourierProcessor,
+    @Inject(AutomationProcessor) private readonly automation: AutomationProcessor,
+    @Inject(NotificationsProcessor) private readonly notifications: NotificationsProcessor,
+    @Inject(SlaMonitorProcessor) private readonly slaMonitor: SlaMonitorProcessor,
+    @Inject(QaSamplingProcessor) private readonly qaSampling: QaSamplingProcessor,
+    @Inject(ReportExportProcessor) private readonly reportExport: ReportExportProcessor,
+    @Inject(BillingSchedulerProcessor) private readonly billingScheduler: BillingSchedulerProcessor,
+  ) {}
+
+  onApplicationBootstrap(): void {
+    const processors: unknown[] = [
+      this.outboxRelay,
+      this.messageOutbound,
+      this.webhookIngestion,
+      this.verification,
+      this.courier,
+      this.automation,
+      this.notifications,
+      this.slaMonitor,
+      this.qaSampling,
+      this.reportExport,
+      this.billingScheduler,
+    ];
+
+    for (const proc of processors) {
+      if (!proc || typeof proc !== 'object') continue;
+      const record = proc as Record<string, unknown>;
+      for (const field of ['worker', 'bookingWorker', 'trackingWorker']) {
+        const candidate = record[field];
+        if (candidate instanceof Worker) {
+          this.dlqListener.attachWorker(candidate.name, candidate);
+        }
+      }
+    }
+  }
+}

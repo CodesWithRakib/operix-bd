@@ -4,6 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { LoggerModule } from 'nestjs-pino';
 import { EntitlementGuard } from './common/guards/entitlement.guard.js';
 import { TenantMembershipGuard } from './common/guards/tenant-membership.guard.js';
+import { MaintenanceGuard } from './modules/platform/maintenance.guard.js';
+import { PlatformModule } from './modules/platform/platform.module.js';
 import { AuditModule } from './core/audit/audit.module.js';
 import { CoreConfigModule, ApiEnvService } from './core/config/core-config.module.js';
 import { CryptoModule } from './core/crypto/crypto.module.js';
@@ -104,6 +106,7 @@ import { RealtimeModule } from './realtime/realtime.module.js';
     WidgetGatewayModule,
     MarketingModule,
     HealthModule,
+    PlatformModule,
   ],
   providers: [
     { provide: APP_GUARD, useExisting: JwtAuthGuard },
@@ -111,6 +114,7 @@ import { RealtimeModule } from './realtime/realtime.module.js';
     { provide: APP_GUARD, useExisting: TenantMembershipGuard },
     { provide: APP_GUARD, useExisting: PermissionGuard },
     { provide: APP_GUARD, useExisting: EntitlementGuard },
+    { provide: APP_GUARD, useExisting: MaintenanceGuard },
   ],
 })
 export class AppModule implements NestModule {

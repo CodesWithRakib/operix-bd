@@ -14,10 +14,12 @@ import {
   ClipboardCheck,
   Clock,
   CreditCard,
+  Database,
   FileCheck2,
   FileSearch,
   FileSignature,
   FileText,
+  Flag,
   FolderTree,
   GitBranch,
   Inbox,
@@ -36,6 +38,7 @@ import {
   Settings2,
   Share2,
   Shield,
+  ShieldAlert,
   ShoppingBag,
   ShoppingCart,
   TrendingUp,
@@ -122,7 +125,15 @@ export interface WorkspaceNavItem {
     | 'navAuditLogs'
     | 'navPlatformOverview'
     | 'navPlatformUsers'
-    | 'navPlatformWebhooks';
+    | 'navPlatformTenants'
+    | 'navPlatformPlans'
+    | 'navPlatformIntegrations'
+    | 'navPlatformJobs'
+    | 'navPlatformWebhooks'
+    | 'navPlatformFeatureFlags'
+    | 'navPlatformBackups'
+    | 'navPlatformSecurityEvents'
+    | 'navPlatformAuditLogs';
   icon: LucideIcon;
   requiredPerm?: PermissionKey;
   staffOnly?: boolean;
@@ -714,9 +725,65 @@ export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroup[] = [
         staffOnly: true,
       },
       {
+        href: '/platform/tenants',
+        labelKey: 'navPlatformTenants',
+        icon: Building2,
+        requiredPerm: 'platform.tenants.read',
+        staffOnly: true,
+      },
+      {
+        href: '/platform/plans',
+        labelKey: 'navPlatformPlans',
+        icon: CreditCard,
+        requiredPerm: 'subscriptions.plans.manage',
+        staffOnly: true,
+      },
+      {
+        href: '/platform/integrations',
+        labelKey: 'navPlatformIntegrations',
+        icon: Plug,
+        requiredPerm: 'platform.integrations.manage',
+        staffOnly: true,
+      },
+      {
+        href: '/platform/jobs',
+        labelKey: 'navPlatformJobs',
+        icon: RotateCcw,
+        requiredPerm: 'platform.jobs.read',
+        staffOnly: true,
+      },
+      {
         href: '/platform/webhooks',
         labelKey: 'navPlatformWebhooks',
         icon: Webhook,
+        requiredPerm: 'platform.integrations.manage',
+        staffOnly: true,
+      },
+      {
+        href: '/platform/feature-flags',
+        labelKey: 'navPlatformFeatureFlags',
+        icon: Flag,
+        requiredPerm: 'platform.feature_flags.manage',
+        staffOnly: true,
+      },
+      {
+        href: '/platform/backups',
+        labelKey: 'navPlatformBackups',
+        icon: Database,
+        requiredPerm: 'platform.backups.read',
+        staffOnly: true,
+      },
+      {
+        href: '/platform/security-events',
+        labelKey: 'navPlatformSecurityEvents',
+        icon: ShieldAlert,
+        requiredPerm: 'security.audit.read',
+        staffOnly: true,
+      },
+      {
+        href: '/platform/audit-logs',
+        labelKey: 'navPlatformAuditLogs',
+        icon: FileSearch,
         requiredPerm: 'security.audit.read',
         staffOnly: true,
       },

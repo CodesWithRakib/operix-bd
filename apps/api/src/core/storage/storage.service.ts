@@ -5,6 +5,7 @@ import path from 'node:path';
 import {
   DeleteObjectCommand,
   GetObjectCommand,
+  HeadBucketCommand,
   HeadObjectCommand,
   PutObjectCommand,
   S3Client,
@@ -127,6 +128,18 @@ export class StorageService {
 
   get storageMode(): 'S3' | 'LOCAL_SIMULATED' {
     return this.s3Client ? 'S3' : 'LOCAL_SIMULATED';
+  }
+
+  async probeBucketHealth(): Promise<'UP' | 'DOWN' | 'NOT_CONFIGURED'> {
+    if (!this.s3Client) {
+      return 'NOT_CONFIGURED';
+    }
+    try {
+      await this.s3Client.send(new HeadBucketCommand({ Bucket: this.bucket }));
+      return 'UP';
+    } catch {
+      return 'DOWN';
+    }
   }
 
   private signLocalParams(parts: Record<string, string>): string {
