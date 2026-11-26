@@ -56,14 +56,36 @@ export function resolvePostLoginRoute(input: {
   }
 
   if (input.me) {
-    const hasPlatformAdmin = input.me.roles.some(
-      (r) => r.roleCode === 'PLATFORM_OWNER' || r.roleCode === 'PLATFORM_ADMIN',
-    );
-    if (hasPlatformAdmin) {
+    const roleCodes = new Set(input.me.roles.map((r) => r.roleCode));
+    if (roleCodes.has('PLATFORM_OWNER') || roleCodes.has('PLATFORM_ADMIN')) {
       return '/platform/overview';
     }
     if (!input.me.user.isPlatformStaff) {
+      if (roleCodes.has('CLIENT_OWNER') || roleCodes.has('CLIENT_MANAGER')) {
+        return '/portal/dashboard';
+      }
+      if (roleCodes.has('CLIENT_FINANCE_VIEWER')) {
+        return '/portal/invoices';
+      }
+      if (roleCodes.has('CLIENT_STAFF')) {
+        return '/portal/orders';
+      }
       return '/portal/dashboard';
+    }
+    if (roleCodes.has('FINANCE_MANAGER')) {
+      return '/app/finance/overview';
+    }
+    if (roleCodes.has('SUPPORT_AGENT')) {
+      return '/app/support/tickets';
+    }
+    if (roleCodes.has('SALES_AGENT')) {
+      return '/app/crm/pipeline';
+    }
+    if (roleCodes.has('QA_REVIEWER')) {
+      return '/app/quality/reviews';
+    }
+    if (roleCodes.has('OPERATIONS_EXECUTIVE') && !roleCodes.has('OPERATIONS_MANAGER') && !roleCodes.has('TEAM_LEAD')) {
+      return '/app/inbox/assigned';
     }
     return '/app/dashboard';
   }

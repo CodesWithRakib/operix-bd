@@ -2,6 +2,7 @@ import { HEADER_IDEMPOTENCY_KEY, HEADER_TENANT_ID } from '@operix/config';
 import type {
   AcceptServiceAgreementDto,
   BusinessHourDto,
+  ClientApprovalDto,
   ClientDetailDto,
   ClientProfileDto,
   ClientsQueryDto,
@@ -9,10 +10,14 @@ import type {
   CompleteOnboardingDto,
   CompleteOnboardingItemDto,
   CreateDirectClientDto,
+  DecideApprovalDto,
+  DecideApprovalResponseDto,
   HolidayDto,
   InvitePortalMemberDto,
   OnboardingChecklistDto,
   PaginatedEnvelope,
+  PortalApprovalsQueryDto,
+  PortalApprovalsSummaryDto,
   PortalMembersQueryDto,
   PutBusinessHoursDto,
   PutClientStaffAssignmentsDto,
@@ -233,6 +238,49 @@ export const clientsApi = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ['PortalMembers', 'AuditLogs'],
     }),
+    getPortalApprovalsSummary: builder.query<
+      SuccessEnvelope<PortalApprovalsSummaryDto>,
+      { tenantId?: string } | void
+    >({
+      query: (arg) => ({
+        url: '/portal/approvals/summary',
+        ...(arg && arg.tenantId ? { headers: { [HEADER_TENANT_ID]: arg.tenantId } } : {}),
+      }),
+      providesTags: ['Approvals'],
+    }),
+    getPortalApprovals: builder.query<
+      PaginatedEnvelope<ClientApprovalDto>,
+      Partial<PortalApprovalsQueryDto> & { tenantId?: string }
+    >({
+      query: ({ tenantId, ...params }) => {
+        const qs = new URLSearchParams();
+        if (params.page) qs.set('page', String(params.page));
+        if (params.limit) qs.set('limit', String(params.limit));
+        if (params.status) qs.set('status', params.status);
+        if (params.approvalType) qs.set('approvalType', params.approvalType);
+        const q = qs.toString();
+        return {
+          url: `/portal/approvals${q ? `?${q}` : ''}`,
+          ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
+        };
+      },
+      providesTags: ['Approvals'],
+    }),
+    decidePortalApproval: builder.mutation<
+      SuccessEnvelope<DecideApprovalResponseDto>,
+      { tenantId?: string; approvalId: string; body: DecideApprovalDto; idempotencyKey?: string }
+    >({
+      query: ({ tenantId, approvalId, body, idempotencyKey }) => ({
+        url: `/portal/approvals/${encodeURIComponent(approvalId)}/decide`,
+        method: 'POST',
+        headers: {
+          [HEADER_IDEMPOTENCY_KEY]: idempotencyKey ?? crypto.randomUUID(),
+          ...(tenantId ? { [HEADER_TENANT_ID]: tenantId } : {}),
+        },
+        body,
+      }),
+      invalidatesTags: ['Approvals', 'Orders', 'Returns', 'Refunds', 'Clients', 'AuditLogs'],
+    }),
   }),
 });
 
@@ -252,4 +300,7 @@ export const {
   useGetPortalMembersQuery,
   useInvitePortalMemberMutation,
   useRemovePortalMemberMutation,
+  useGetPortalApprovalsSummaryQuery,
+  useGetPortalApprovalsQuery,
+  useDecidePortalApprovalMutation,
 } = clientsApi;

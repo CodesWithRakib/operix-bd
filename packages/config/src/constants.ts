@@ -83,3 +83,6 @@ export const SUBSCRIPTION_BILLING_QUEUE = 'subscription-billing' as const;
 export const INVOICE_NUMBER_PREFIX = 'OPX-INV' as const;
 export const INVOICE_RENEWAL_LEAD_DAYS = 5 as const;
 export const SUBSCRIPTION_GRACE_DAYS = 7 as const;
+export const TICKET_NUMBER_PREFIX = 'TKT' as const;
+export const TICKET_AUTO_CLOSE_DAYS = 7 as const;
+export const CLIENT_APPROVAL_EXPIRY_HOURS = 72 as const;

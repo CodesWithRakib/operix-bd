@@ -700,6 +700,9 @@ export const REALTIME_EVENTS = {
   SLA_BREACHED: 'sla.breached',
   QA_REVIEW_COACHING: 'qa.review_failed_coaching',
   REPORT_EXPORT_READY: 'report.export_ready',
+  PORTAL_APPROVAL_UPDATED: 'approvals.updated',
+  SUPPORT_TICKET_CREATED: 'support.ticket_created',
+  SUPPORT_TICKET_UPDATED: 'support.ticket_updated',
 } as const;
 
 export interface InboxMessageRealtimePayload {

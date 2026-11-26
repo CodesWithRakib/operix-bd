@@ -53,6 +53,14 @@ const STATUS_TONE_MAP: Record<string, BadgeTone> = {
   OVERDUE: 'danger',
   VOIDED: 'neutral',
 
+  WAITING_ON_CLIENT: 'warning',
+  ESCALATED: 'danger',
+  RETURN_REVIEW: 'info',
+  HIGH_VALUE_CANCEL: 'warning',
+  REFUND_EXECUTION: 'warning',
+  AI_ENABLE: 'info',
+  POLICY_CHANGE: 'info',
+
   NEGOTIATION: 'warning',
   PENDING_SETUP: 'warning',
   PENDING_PAYMENT: 'warning',

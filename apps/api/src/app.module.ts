@@ -38,6 +38,7 @@ import { QualityModule } from './modules/quality/quality.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
 import { ReturnsModule } from './modules/returns/returns.module.js';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module.js';
+import { SupportModule } from './modules/support/support.module.js';
 import { TasksModule } from './modules/tasks/tasks.module.js';
 import { VerificationModule } from './modules/verification/verification.module.js';
 import { WebhooksModule } from './modules/webhooks/webhooks.module.js';
@@ -98,6 +99,7 @@ import { RealtimeModule } from './realtime/realtime.module.js';
     QualityModule,
     ReportsModule,
     FinanceModule,
+    SupportModule,
     WebhooksModule,
     WidgetGatewayModule,
     MarketingModule,

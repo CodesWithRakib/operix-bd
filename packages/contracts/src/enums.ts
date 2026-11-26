@@ -419,3 +419,66 @@ export type ExpenseStatus = z.infer<typeof ExpenseStatusSchema>;
 
 export const SalaryStatusSchema = z.enum(['DRAFT', 'APPROVED', 'PAID']);
 export type SalaryStatus = z.infer<typeof SalaryStatusSchema>;
+
+export const ClientApprovalTypeSchema = z.enum([
+  'RETURN_REVIEW',
+  'REFUND_EXECUTION',
+  'HIGH_VALUE_CANCEL',
+  'POLICY_CHANGE',
+  'AI_ENABLE',
+]);
+export type ClientApprovalType = z.infer<typeof ClientApprovalTypeSchema>;
+
+export const ClientApprovalStatusSchema = z.enum([
+  'PENDING',
+  'APPROVED',
+  'REJECTED',
+  'EXPIRED',
+  'CANCELLED',
+]);
+export type ClientApprovalStatus = z.infer<typeof ClientApprovalStatusSchema>;
+
+export const TicketStatusSchema = z.enum([
+  'OPEN',
+  'IN_PROGRESS',
+  'WAITING_ON_CLIENT',
+  'ESCALATED',
+  'RESOLVED',
+  'CLOSED',
+]);
+export type TicketStatus = z.infer<typeof TicketStatusSchema>;
+
+export const TicketCategorySchema = z.enum([
+  'ORDERS_DELIVERY',
+  'BILLING_INVOICE',
+  'RETURNS_REFUNDS',
+  'CHANNELS_INTEGRATION',
+  'ACCOUNT_POLICY',
+  'TECHNICAL_ESCALATION',
+  'GENERAL',
+]);
+export type TicketCategory = z.infer<typeof TicketCategorySchema>;
+
+export const TicketRelatedEntityTypeSchema = z.enum([
+  'order',
+  'shipment',
+  'invoice',
+  'return_request',
+]);
+export type TicketRelatedEntityType = z.infer<typeof TicketRelatedEntityTypeSchema>;
+
+export const TicketEventTypeSchema = z.enum([
+  'CREATED',
+  'ASSIGNED',
+  'STATUS_CHANGED',
+  'PRIORITY_CHANGED',
+  'INTERNAL_NOTE_ADDED',
+  'PUBLIC_REPLY_ADDED',
+  'CLIENT_REPLIED',
+  'ESCALATED',
+  'RESOLVED',
+  'REOPENED',
+  'CSAT_SUBMITTED',
+  'AUTO_CLOSED',
+]);
+export type TicketEventType = z.infer<typeof TicketEventTypeSchema>;

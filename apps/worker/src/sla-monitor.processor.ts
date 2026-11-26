@@ -3,6 +3,7 @@ import {
   DEFAULT_TIMEZONE,
   parseWorkerEnv,
   SLA_MONITOR_QUEUE,
+  TICKET_AUTO_CLOSE_DAYS,
   type WorkerEnv,
 } from '@operix/config';
 import {
@@ -95,13 +96,23 @@ export class SlaMonitorProcessor implements OnModuleInit, OnModuleDestroy {
       });
   }
 
-  async processJob(job: Job<SlaMonitorJobData>): Promise<{ warningsEmitted: number; breachesEmitted: number }> {
+  async processJob(job: Job<SlaMonitorJobData>): Promise<{
+    warningsEmitted: number;
+    breachesEmitted: number;
+    expiredApprovals: number;
+    autoClosedTickets: number;
+  }> {
     if (!this.pool) {
-      return { warningsEmitted: 0, breachesEmitted: 0 };
+      return { warningsEmitted: 0, breachesEmitted: 0, expiredApprovals: 0, autoClosedTickets: 0 };
     }
     const result = await this.sweepActiveClocks(new Date(), job.data.tenantId);
-    if (result.warningsEmitted > 0 || result.breachesEmitted > 0) {
-      this.logger.log(result, 'SLA monitor emitted warning/breach events');
+    if (
+      result.warningsEmitted > 0 ||
+      result.breachesEmitted > 0 ||
+      result.expiredApprovals > 0 ||
+      result.autoClosedTickets > 0
+    ) {
+      this.logger.log(result, 'SLA monitor & portal/support sweep processed events');
     }
     return result;
   }
@@ -109,8 +120,15 @@ export class SlaMonitorProcessor implements OnModuleInit, OnModuleDestroy {
   async sweepActiveClocks(
     now = new Date(),
     onlyTenantId?: string,
-  ): Promise<{ warningsEmitted: number; breachesEmitted: number }> {
-    if (!this.pool) return { warningsEmitted: 0, breachesEmitted: 0 };
+  ): Promise<{
+    warningsEmitted: number;
+    breachesEmitted: number;
+    expiredApprovals: number;
+    autoClosedTickets: number;
+  }> {
+    if (!this.pool) {
+      return { warningsEmitted: 0, breachesEmitted: 0, expiredApprovals: 0, autoClosedTickets: 0 };
+    }
 
     const client = await this.pool.connect();
     let warningsEmitted = 0;
@@ -134,114 +152,151 @@ export class SlaMonitorProcessor implements OnModuleInit, OnModuleDestroy {
         [onlyTenantId ?? null],
       );
 
-      if (eventRes.rows.length === 0) {
-        await client.query('COMMIT');
-        return { warningsEmitted: 0, breachesEmitted: 0 };
-      }
+      if (eventRes.rows.length > 0) {
+        const tenantIds = Array.from(new Set(eventRes.rows.map((r) => r.tenant_id)));
+        const [hoursRes, holidaysRes] = await Promise.all([
+          client.query<{
+            tenant_id: string;
+            day_of_week: number;
+            is_open: boolean;
+            open_time: string;
+            close_time: string;
+          }>(
+            `SELECT tenant_id, day_of_week, is_open, open_time::text, close_time::text
+             FROM tenant_business_hours WHERE tenant_id = ANY($1::uuid[])`,
+            [tenantIds],
+          ),
+          client.query<{ tenant_id: string; holiday_date: string }>(
+            `SELECT tenant_id, holiday_date::text FROM tenant_holidays WHERE tenant_id = ANY($1::uuid[])`,
+            [tenantIds],
+          ),
+        ]);
 
-      const tenantIds = Array.from(new Set(eventRes.rows.map((r) => r.tenant_id)));
-      const [hoursRes, holidaysRes] = await Promise.all([
-        client.query<{
-          tenant_id: string;
-          day_of_week: number;
-          is_open: boolean;
-          open_time: string;
-          close_time: string;
-        }>(
-          `SELECT tenant_id, day_of_week, is_open, open_time::text, close_time::text
-           FROM tenant_business_hours WHERE tenant_id = ANY($1::uuid[])`,
-          [tenantIds],
-        ),
-        client.query<{ tenant_id: string; holiday_date: string }>(
-          `SELECT tenant_id, holiday_date::text FROM tenant_holidays WHERE tenant_id = ANY($1::uuid[])`,
-          [tenantIds],
-        ),
-      ]);
-
-      const hoursMap = new Map<string, BusinessHourRule[]>();
-      for (const h of hoursRes.rows) {
-        const list = hoursMap.get(h.tenant_id) ?? [];
-        list.push({
-          dayOfWeek: h.day_of_week,
-          isOpen: h.is_open,
-          openTime: h.open_time,
-          closeTime: h.close_time,
-        });
-        hoursMap.set(h.tenant_id, list);
-      }
-
-      const holidaysMap = new Map<string, string[]>();
-      for (const hol of holidaysRes.rows) {
-        const list = holidaysMap.get(hol.tenant_id) ?? [];
-        list.push(hol.holiday_date);
-        holidaysMap.set(hol.tenant_id, list);
-      }
-
-      const grouped = new Map<string, RawSlaEventRow[]>();
-      for (const row of eventRes.rows) {
-        const key = `${row.tenant_id}:${row.entity_type}:${row.entity_id}`;
-        const list = grouped.get(key) ?? [];
-        list.push(row);
-        grouped.set(key, list);
-      }
-
-      for (const rows of grouped.values()) {
-        const first = rows[0]!;
-        const recordedTypes = new Set(rows.map((r) => r.event_type));
-        if (recordedTypes.has('MET') || recordedTypes.has('OVERRIDDEN')) {
-          continue;
+        const hoursMap = new Map<string, BusinessHourRule[]>();
+        for (const h of hoursRes.rows) {
+          const list = hoursMap.get(h.tenant_id) ?? [];
+          list.push({
+            dayOfWeek: h.day_of_week,
+            isOpen: h.is_open,
+            openTime: h.open_time,
+            closeTime: h.close_time,
+          });
+          hoursMap.set(h.tenant_id, list);
         }
 
-        const targetMinutes =
-          first.target_type === 'INBOX_FRT'
-            ? first.first_response_minutes
-            : first.resolution_minutes;
+        const holidaysMap = new Map<string, string[]>();
+        for (const hol of holidaysRes.rows) {
+          const list = holidaysMap.get(hol.tenant_id) ?? [];
+          list.push(hol.holiday_date);
+          holidaysMap.set(hol.tenant_id, list);
+        }
 
-        const timeline = reconstructSlaTimeline({
-          events: rows.map((r) => ({
-            eventType: r.event_type,
-            occurredAt: new Date(r.occurred_at),
-            overrideReason: r.override_reason,
-          })),
-          targetMinutes,
-          businessHours: hoursMap.get(first.tenant_id) ?? [],
-          holidays: holidaysMap.get(first.tenant_id) ?? [],
-          timezone: first.timezone ?? DEFAULT_TIMEZONE,
-          useBusinessHours: first.use_business_hours,
-          now,
-        });
+        const grouped = new Map<string, RawSlaEventRow[]>();
+        for (const row of eventRes.rows) {
+          const key = `${row.tenant_id}:${row.entity_type}:${row.entity_id}`;
+          const list = grouped.get(key) ?? [];
+          list.push(row);
+          grouped.set(key, list);
+        }
 
-        if (timeline.currentState === 'BREACHED' && !recordedTypes.has('BREACHED')) {
-          await client.query(
-            `INSERT INTO sla_events (tenant_id, policy_id, entity_type, entity_id, event_type, elapsed_business_minutes)
-             VALUES ($1, $2, $3, $4, 'BREACHED', $5)`,
-            [
-              first.tenant_id,
-              first.policy_id,
-              first.entity_type,
-              first.entity_id,
-              timeline.elapsedBusinessMinutes,
-            ],
-          );
-          breachesEmitted += 1;
-        } else if (timeline.currentState === 'WARNING' && !recordedTypes.has('WARNING')) {
-          await client.query(
-            `INSERT INTO sla_events (tenant_id, policy_id, entity_type, entity_id, event_type, elapsed_business_minutes)
-             VALUES ($1, $2, $3, $4, 'WARNING', $5)`,
-            [
-              first.tenant_id,
-              first.policy_id,
-              first.entity_type,
-              first.entity_id,
-              timeline.elapsedBusinessMinutes,
-            ],
-          );
-          warningsEmitted += 1;
+        for (const rows of grouped.values()) {
+          const first = rows[0]!;
+          const recordedTypes = new Set(rows.map((r) => r.event_type));
+          if (recordedTypes.has('MET') || recordedTypes.has('OVERRIDDEN')) {
+            continue;
+          }
+
+          const targetMinutes =
+            first.target_type === 'INBOX_FRT'
+              ? first.first_response_minutes
+              : first.resolution_minutes;
+
+          const timeline = reconstructSlaTimeline({
+            events: rows.map((r) => ({
+              eventType: r.event_type,
+              occurredAt: new Date(r.occurred_at),
+              overrideReason: r.override_reason,
+            })),
+            targetMinutes,
+            businessHours: hoursMap.get(first.tenant_id) ?? [],
+            holidays: holidaysMap.get(first.tenant_id) ?? [],
+            timezone: first.timezone ?? DEFAULT_TIMEZONE,
+            useBusinessHours: first.use_business_hours,
+            now,
+          });
+
+          if (timeline.currentState === 'BREACHED' && !recordedTypes.has('BREACHED')) {
+            await client.query(
+              `INSERT INTO sla_events (tenant_id, policy_id, entity_type, entity_id, event_type, elapsed_business_minutes)
+               VALUES ($1, $2, $3, $4, 'BREACHED', $5)`,
+              [
+                first.tenant_id,
+                first.policy_id,
+                first.entity_type,
+                first.entity_id,
+                timeline.elapsedBusinessMinutes,
+              ],
+            );
+            breachesEmitted += 1;
+          } else if (timeline.currentState === 'WARNING' && !recordedTypes.has('WARNING')) {
+            await client.query(
+              `INSERT INTO sla_events (tenant_id, policy_id, entity_type, entity_id, event_type, elapsed_business_minutes)
+               VALUES ($1, $2, $3, $4, 'WARNING', $5)`,
+              [
+                first.tenant_id,
+                first.policy_id,
+                first.entity_type,
+                first.entity_id,
+                timeline.elapsedBusinessMinutes,
+              ],
+            );
+            warningsEmitted += 1;
+          }
         }
       }
+
+      const expiredApprovalsRes = await client.query<{ id: string }>(
+        `UPDATE client_approvals
+         SET status = 'EXPIRED',
+             updated_at = $1
+         WHERE status = 'PENDING'
+           AND expires_at IS NOT NULL
+           AND expires_at <= $1
+           AND ($2::uuid IS NULL OR tenant_id = $2::uuid)
+         RETURNING id`,
+        [now, onlyTenantId ?? null],
+      );
+
+      const autoClosedRes = await client.query<{ id: string }>(
+        `WITH closed AS (
+           UPDATE support_tickets
+           SET status = 'CLOSED',
+               updated_at = $1
+           WHERE status = 'RESOLVED'
+             AND resolved_at IS NOT NULL
+             AND resolved_at <= ($1::timestamptz - ($2::int * INTERVAL '1 day'))
+             AND ($3::uuid IS NULL OR tenant_id = $3::uuid)
+           RETURNING id, tenant_id, created_by
+         )
+         INSERT INTO ticket_events (tenant_id, ticket_id, actor_user_id, event_type, metadata)
+         SELECT
+           tenant_id,
+           id,
+           created_by,
+           'AUTO_CLOSED',
+           jsonb_build_object('reason', 'Auto-closed after ' || $2::text || ' days in RESOLVED status')
+         FROM closed
+         RETURNING ticket_id AS id`,
+        [now, TICKET_AUTO_CLOSE_DAYS, onlyTenantId ?? null],
+      );
 
       await client.query('COMMIT');
-      return { warningsEmitted, breachesEmitted };
+      return {
+        warningsEmitted,
+        breachesEmitted,
+        expiredApprovals: expiredApprovalsRes.rowCount ?? expiredApprovalsRes.rows.length,
+        autoClosedTickets: autoClosedRes.rowCount ?? autoClosedRes.rows.length,
+      };
     } catch (err) {
       await client.query('ROLLBACK').catch(() => undefined);
       throw err;

@@ -52,6 +52,7 @@ import {
   orders,
   roles,
   tenantMembers,
+  tenantSettings,
   userRoles,
   users,
 } from '../../core/database/schema/index.js';
@@ -92,6 +93,29 @@ export class ConversationsService {
       throw new DomainException(
         'PERMISSION_DENIED',
         'Assigned scope only permits access to conversations assigned directly to you.',
+      );
+    }
+  }
+
+  async assertPortalInboxVisibleInTx(
+    tx: OperixTx,
+    tenantId: string,
+    principal: AuthenticatedPrincipal,
+  ): Promise<void> {
+    const hasClientRole = principal.roles.some((r) => r.roleCategory === 'CLIENT');
+    if (principal.isPlatformStaff && !hasClientRole) {
+      return;
+    }
+    const [settings] = await tx
+      .select({ portalShowConversations: tenantSettings.portalShowConversations })
+      .from(tenantSettings)
+      .where(eq(tenantSettings.tenantId, tenantId))
+      .limit(1);
+
+    if (settings && !settings.portalShowConversations) {
+      throw new DomainException(
+        'PERMISSION_DENIED',
+        'Inbox conversations are disabled for client portal visibility in workspace settings.',
       );
     }
   }
@@ -198,6 +222,7 @@ export class ConversationsService {
     }
 
     return this.tenantDb.withTenant(tenantId, async (tx) => {
+      await this.assertPortalInboxVisibleInTx(tx, tenantId, principal);
       const filters: SQL[] = [eq(conversations.tenantId, tenantId)];
 
       if (scope === 'ASSIGNED') {
@@ -374,6 +399,7 @@ export class ConversationsService {
     conversationId: string,
   ): Promise<ConversationDetailDto> {
     return this.tenantDb.withTenant(tenantId, async (tx) => {
+      await this.assertPortalInboxVisibleInTx(tx, tenantId, principal);
       const summary = await this.fetchConversationSummaryInTx(tx, tenantId, conversationId);
       this.assertConversationAccess(principal, 'inbox.conversations.read', summary.assignedUserId);
 

@@ -3,11 +3,13 @@ import {
   Activity,
   Banknote,
   BarChart3,
+  Bell,
   BookOpen,
   Boxes,
   Briefcase,
   Building2,
   CalendarClock,
+  CheckCheck,
   CheckSquare,
   ClipboardCheck,
   Clock,
@@ -22,6 +24,7 @@ import {
   Kanban,
   KeyRound,
   LayoutDashboard,
+  LifeBuoy,
   Megaphone,
   MessageSquareDot,
   Package,
@@ -30,6 +33,7 @@ import {
   Plug,
   Receipt,
   RotateCcw,
+  Settings2,
   Share2,
   Shield,
   ShoppingBag,
@@ -86,20 +90,28 @@ export interface WorkspaceNavItem {
     | 'navQualityReviews'
     | 'navQualitySla'
     | 'navQualityReports'
+    | 'navSupportTickets'
     | 'navReportsOperations'
     | 'navReportsOrders'
     | 'navReportsCourier'
     | 'navReportsStaff'
     | 'navReportsClients'
     | 'navPortal'
+    | 'navPortalApprovals'
+    | 'navPortalInbox'
     | 'navPortalOrders'
     | 'navPortalCourier'
     | 'navPortalReturns'
     | 'navPortalProducts'
     | 'navPortalCustomers'
+    | 'navPortalTickets'
+    | 'navPortalNotifications'
     | 'navPortalChannels'
     | 'navPortalTeam'
     | 'navPortalAgreement'
+    | 'navPortalSettingsBusiness'
+    | 'navPortalSettingsHours'
+    | 'navPortalSettingsNotifications'
     | 'navPortalSubscription'
     | 'navPortalInvoices'
     | 'navPortalReports'
@@ -129,6 +141,7 @@ export interface WorkspaceNavGroup {
     | 'groupAutomation'
     | 'groupWorkforce'
     | 'groupQuality'
+    | 'groupSupport'
     | 'groupReports'
     | 'groupPortal'
     | 'groupGovernance'
@@ -457,6 +470,19 @@ export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroup[] = [
     ],
   },
   {
+    id: 'support',
+    labelKey: 'groupSupport',
+    items: [
+      {
+        href: '/app/support/tickets',
+        labelKey: 'navSupportTickets',
+        icon: LifeBuoy,
+        requiredPerm: 'support.tickets.read',
+        staffOnly: true,
+      },
+    ],
+  },
+  {
     id: 'reports',
     labelKey: 'groupReports',
     items: [
@@ -508,6 +534,20 @@ export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroup[] = [
         clientAllowed: true,
       },
       {
+        href: '/portal/approvals',
+        labelKey: 'navPortalApprovals',
+        icon: CheckCheck,
+        requiredPerm: 'portal.approvals.decide',
+        clientAllowed: true,
+      },
+      {
+        href: '/portal/inbox',
+        labelKey: 'navPortalInbox',
+        icon: MessageSquareDot,
+        requiredPerm: 'inbox.conversations.read',
+        clientAllowed: true,
+      },
+      {
         href: '/portal/customers',
         labelKey: 'navPortalCustomers',
         icon: UserRound,
@@ -550,6 +590,19 @@ export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroup[] = [
         clientAllowed: true,
       },
       {
+        href: '/portal/tickets',
+        labelKey: 'navPortalTickets',
+        icon: LifeBuoy,
+        requiredPerm: 'support.tickets.read',
+        clientAllowed: true,
+      },
+      {
+        href: '/portal/notifications',
+        labelKey: 'navPortalNotifications',
+        icon: Bell,
+        clientAllowed: true,
+      },
+      {
         href: '/portal/team',
         labelKey: 'navPortalTeam',
         icon: Users,
@@ -560,6 +613,24 @@ export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroup[] = [
         href: '/portal/agreement',
         labelKey: 'navPortalAgreement',
         icon: FileCheck2,
+        clientAllowed: true,
+      },
+      {
+        href: '/portal/settings/business',
+        labelKey: 'navPortalSettingsBusiness',
+        icon: Settings2,
+        clientAllowed: true,
+      },
+      {
+        href: '/portal/settings/business-hours',
+        labelKey: 'navPortalSettingsHours',
+        icon: Clock,
+        clientAllowed: true,
+      },
+      {
+        href: '/portal/settings/notifications',
+        labelKey: 'navPortalSettingsNotifications',
+        icon: Bell,
         clientAllowed: true,
       },
       {

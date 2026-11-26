@@ -37,7 +37,7 @@ function sanitizeFileName(fileName: string): string {
   return trimmed || 'attachment.bin';
 }
 
-export type TenantUploadFolder = 'inbox' | 'returns' | 'exports' | 'invoices';
+export type TenantUploadFolder = 'inbox' | 'returns' | 'exports' | 'invoices' | 'tickets';
 
 export function resolveLocalStorageRootDir(): string {
   if (process.env.LOCAL_STORAGE_DIR) {

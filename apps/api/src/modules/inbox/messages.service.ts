@@ -165,6 +165,8 @@ export class MessagesService {
         throw new DomainException('RESOURCE_NOT_FOUND', 'Conversation not found.');
       }
 
+      await this.conversationsService.assertPortalInboxVisibleInTx(tx, tenantId, principal);
+
       this.conversationsService.assertConversationAccess(
         principal,
         'inbox.conversations.read',
@@ -290,6 +292,8 @@ export class MessagesService {
       if (!convo) {
         throw new DomainException('RESOURCE_NOT_FOUND', 'Conversation not found.');
       }
+
+      await this.conversationsService.assertPortalInboxVisibleInTx(tx, input.tenantId, input.principal);
 
       this.conversationsService.assertConversationAccess(
         input.principal,
@@ -596,6 +600,8 @@ export class MessagesService {
       if (!convo) {
         throw new DomainException('RESOURCE_NOT_FOUND', 'Conversation not found.');
       }
+
+      await this.conversationsService.assertPortalInboxVisibleInTx(tx, input.tenantId, input.principal);
 
       this.conversationsService.assertConversationAccess(
         input.principal,
