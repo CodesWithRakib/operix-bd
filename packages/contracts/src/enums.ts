@@ -328,3 +328,31 @@ export const TaskStatusSchema = z.enum([
   'CANCELLED',
 ]);
 export type TaskStatus = z.infer<typeof TaskStatusSchema>;
+
+export const QaReviewTargetSchema = z.enum(['CONVERSATION', 'ORDER', 'COD_CALL']);
+export type QaReviewTarget = z.infer<typeof QaReviewTargetSchema>;
+
+export const QaSeveritySchema = z.enum(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']);
+export type QaSeverity = z.infer<typeof QaSeveritySchema>;
+
+export const SlaTargetTypeSchema = z.enum([
+  'INBOX_FRT',
+  'INBOX_RT',
+  'COD_VERIFY',
+  'SUPPORT_TICKET',
+]);
+export type SlaTargetType = z.infer<typeof SlaTargetTypeSchema>;
+
+export const SlaEventTypeSchema = z.enum([
+  'STARTED',
+  'PAUSED',
+  'RESUMED',
+  'WARNING',
+  'BREACHED',
+  'MET',
+  'OVERRIDDEN',
+]);
+export type SlaEventType = z.infer<typeof SlaEventTypeSchema>;
+
+export const SlaOverrideActionSchema = z.enum(['PAUSE', 'RESUME', 'OVERRIDE']);
+export type SlaOverrideAction = z.infer<typeof SlaOverrideActionSchema>;

@@ -37,6 +37,7 @@ import { StorageService } from '../../core/storage/storage.service.js';
 import { RealtimeEmitterService } from '../../realtime/realtime-emitter.service.js';
 import type { AuthenticatedPrincipal } from '../access-control/access-control.types.js';
 import { CustomersService } from '../customers/customers.service.js';
+import { SlaClockService } from '../quality/sla-clock.service.js';
 import { UsageMeteringService } from '../subscriptions/usage-metering.service.js';
 import { ConversationsService } from './conversations.service.js';
 import { MessagingPolicyService } from './messaging-policy.service.js';
@@ -53,6 +54,7 @@ export class MessagesService {
     @Inject(RealtimeEmitterService) private readonly realtimeEmitter: RealtimeEmitterService,
     @Inject(CustomersService) private readonly customersService: CustomersService,
     @Inject(UsageMeteringService) private readonly usageMetering: UsageMeteringService,
+    @Inject(SlaClockService) private readonly slaClockService: SlaClockService,
   ) {}
 
   private async loadSignedAttachmentsMap(
@@ -860,6 +862,18 @@ export class MessagesService {
             updatedAt: new Date(),
           })
           .where(eq(conversations.id, convo.id));
+
+        if (conversationCreated || shouldReopen) {
+          await this.slaClockService.recordLifecycleEventInTx(tx, {
+            tenantId: connection.tenantId,
+            targetType: 'INBOX_RT',
+            priority: convo.priority,
+            entityType: 'conversation',
+            entityId: convo.id,
+            eventType: conversationCreated ? 'STARTED' : 'RESUMED',
+            actorUserId: null,
+          });
+        }
       }
 
       return {

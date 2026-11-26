@@ -6,6 +6,8 @@ import { AutomationProcessor } from './automation.processor.js';
 import { MessageOutboundProcessor } from './message-outbound.processor.js';
 import { NotificationsProcessor } from './notifications.processor.js';
 import { OutboxRelayProcessor } from './outbox-relay.processor.js';
+import { QaSamplingProcessor } from './qa-sampling.processor.js';
+import { SlaMonitorProcessor } from './sla-monitor.processor.js';
 import { VerificationProcessor } from './verification.processor.js';
 import { WebhookIngestionProcessor } from './webhook-ingestion.processor.js';
 
@@ -39,6 +41,8 @@ export class WorkerHeartbeatService implements OnModuleInit, OnModuleDestroy {
     CourierProcessor,
     AutomationProcessor,
     NotificationsProcessor,
+    SlaMonitorProcessor,
+    QaSamplingProcessor,
   ],
   exports: [
     WorkerHeartbeatService,
@@ -49,6 +53,8 @@ export class WorkerHeartbeatService implements OnModuleInit, OnModuleDestroy {
     CourierProcessor,
     AutomationProcessor,
     NotificationsProcessor,
+    SlaMonitorProcessor,
+    QaSamplingProcessor,
   ],
 })
 export class WorkerModule {}

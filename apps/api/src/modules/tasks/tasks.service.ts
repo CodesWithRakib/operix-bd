@@ -183,6 +183,73 @@ export class TasksService {
     });
   }
 
+  async createTaskInTx(
+    tx: OperixTx,
+    input: {
+      tenantId: string | null;
+      createdByUserId: string;
+      dto: CreateTaskDto;
+      ipAddress: string | null;
+      notifyEventName?: string;
+    },
+  ): Promise<string> {
+    const [created] = await tx
+      .insert(tasks)
+      .values({
+        tenantId: input.tenantId,
+        title: input.dto.title.trim(),
+        description: input.dto.description?.trim() ?? null,
+        taskType: input.dto.taskType,
+        priority: input.dto.priority,
+        status: 'OPEN',
+        assignedUserId: input.dto.assignedUserId ?? null,
+        createdBy: input.createdByUserId,
+        relatedEntityType: input.dto.relatedEntityType ?? null,
+        relatedEntityId: input.dto.relatedEntityId ?? null,
+        dueAt: input.dto.dueAt ? new Date(input.dto.dueAt) : null,
+      })
+      .returning({ id: tasks.id });
+
+    if (!created) {
+      throw new Error('Failed to insert task');
+    }
+
+    await this.auditService.record(tx, {
+      tenantId: input.tenantId,
+      actorUserId: input.createdByUserId,
+      actorType: 'USER',
+      action: 'tasks.created',
+      entityType: 'task',
+      entityId: created.id,
+      afterData: {
+        title: input.dto.title.trim(),
+        taskType: input.dto.taskType,
+        priority: input.dto.priority,
+        assignedUserId: input.dto.assignedUserId ?? null,
+      },
+      ipAddress: input.ipAddress,
+    });
+
+    if (input.dto.assignedUserId) {
+      const outboxId = await this.outboxService.writeInTx(tx, {
+        tenantId: input.tenantId,
+        aggregateType: 'task',
+        aggregateId: created.id,
+        eventName: input.notifyEventName ?? 'tasks.assigned',
+        queueName: NOTIFICATIONS_QUEUE,
+        payload: {
+          taskId: created.id,
+          recipientUserId: input.dto.assignedUserId,
+          title: input.dto.title.trim(),
+          priority: input.dto.priority,
+        },
+      });
+      await this.outboxService.notifyRelayBestEffort(outboxId);
+    }
+
+    return created.id;
+  }
+
   async createTask(input: {
     principal: AuthenticatedPrincipal;
     tenantId: string | null;
@@ -195,66 +262,16 @@ export class TasksService {
       await this.assertValidAssignee(effectiveTenantId, input.dto.assignedUserId);
     }
 
-    const taskId = await this.runInTaskScope(effectiveTenantId, async (tx) => {
-      const [created] = await tx
-        .insert(tasks)
-        .values({
-          tenantId: effectiveTenantId,
-          title: input.dto.title.trim(),
-          description: input.dto.description?.trim() ?? null,
-          taskType: input.dto.taskType,
-          priority: input.dto.priority,
-          status: 'OPEN',
-          assignedUserId: input.dto.assignedUserId ?? null,
-          createdBy: input.principal.userId,
-          relatedEntityType: input.dto.relatedEntityType ?? null,
-          relatedEntityId: input.dto.relatedEntityId ?? null,
-          dueAt: input.dto.dueAt ? new Date(input.dto.dueAt) : null,
-        })
-        .returning({ id: tasks.id });
-
-      if (!created) {
-        throw new Error('Failed to insert task');
-      }
-
-      await this.auditService.record(tx, {
+    const taskId = await this.runInTaskScope(effectiveTenantId, (tx) =>
+      this.createTaskInTx(tx, {
         tenantId: effectiveTenantId,
-        actorUserId: input.principal.userId,
-        actorType: 'USER',
-        action: 'tasks.created',
-        entityType: 'task',
-        entityId: created.id,
-        afterData: {
-          title: input.dto.title.trim(),
-          taskType: input.dto.taskType,
-          priority: input.dto.priority,
-          assignedUserId: input.dto.assignedUserId ?? null,
-        },
+        createdByUserId: input.principal.userId,
+        dto: input.dto,
         ipAddress: input.ipAddress,
-      });
+      }),
+    );
 
-      if (input.dto.assignedUserId) {
-        const outboxId = await this.outboxService.writeInTx(tx, {
-          tenantId: effectiveTenantId,
-          aggregateType: 'task',
-          aggregateId: created.id,
-          eventName: 'tasks.assigned',
-          queueName: NOTIFICATIONS_QUEUE,
-          payload: {
-            taskId: created.id,
-            recipientUserId: input.dto.assignedUserId,
-            title: input.dto.title.trim(),
-            priority: input.dto.priority,
-          },
-        });
-        await this.outboxService.notifyRelayBestEffort(outboxId);
-      }
-
-      return created.id;
-    });
-
-    const detail = await this.getTaskDetail(input.principal, effectiveTenantId, taskId);
-    return detail;
+    return this.getTaskDetail(input.principal, effectiveTenantId, taskId);
   }
 
   async assignTask(input: {

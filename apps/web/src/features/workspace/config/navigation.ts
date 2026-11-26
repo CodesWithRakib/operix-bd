@@ -1,6 +1,7 @@
 import type { PermissionKey } from '@operix/contracts';
 import {
   Activity,
+  BarChart3,
   BookOpen,
   Boxes,
   Briefcase,
@@ -8,6 +9,7 @@ import {
   CalendarClock,
   CheckSquare,
   ClipboardCheck,
+  Clock,
   CreditCard,
   FileCheck2,
   FileSearch,
@@ -71,6 +73,9 @@ export interface WorkspaceNavItem {
     | 'navWorkforceShifts'
     | 'navWorkforceAttendance'
     | 'navWorkforceTasks'
+    | 'navQualityReviews'
+    | 'navQualitySla'
+    | 'navQualityReports'
     | 'navPortal'
     | 'navPortalOrders'
     | 'navPortalCourier'
@@ -104,6 +109,7 @@ export interface WorkspaceNavGroup {
     | 'groupMarketing'
     | 'groupAutomation'
     | 'groupWorkforce'
+    | 'groupQuality'
     | 'groupPortal'
     | 'groupGovernance'
     | 'groupPlatform';
@@ -351,6 +357,33 @@ export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroup[] = [
         labelKey: 'navWorkforceTasks',
         icon: CheckSquare,
         requiredPerm: 'tasks.read',
+        staffOnly: true,
+      },
+    ],
+  },
+  {
+    id: 'quality',
+    labelKey: 'groupQuality',
+    items: [
+      {
+        href: '/app/quality/reviews',
+        labelKey: 'navQualityReviews',
+        icon: ClipboardCheck,
+        requiredPerm: 'qa.reviews.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/quality/sla',
+        labelKey: 'navQualitySla',
+        icon: Clock,
+        requiredPerm: 'sla.policies.manage',
+        staffOnly: true,
+      },
+      {
+        href: '/app/quality/reports',
+        labelKey: 'navQualityReports',
+        icon: BarChart3,
+        requiredPerm: 'qa.reviews.read',
         staffOnly: true,
       },
     ],

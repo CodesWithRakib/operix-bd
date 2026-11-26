@@ -58,6 +58,7 @@ import {
 import { type OperixTx, TenantDbService } from '../../core/database/tenant-db.service.js';
 import { RealtimeEmitterService } from '../../realtime/realtime-emitter.service.js';
 import type { AuthenticatedPrincipal } from '../access-control/access-control.types.js';
+import { SlaClockService } from '../quality/sla-clock.service.js';
 import { MessagingPolicyService } from './messaging-policy.service.js';
 
 @Injectable()
@@ -68,6 +69,7 @@ export class ConversationsService {
     @Inject(AesGcmService) private readonly aes: AesGcmService,
     @Inject(MessagingPolicyService) private readonly policyService: MessagingPolicyService,
     @Inject(RealtimeEmitterService) private readonly realtimeEmitter: RealtimeEmitterService,
+    @Inject(SlaClockService) private readonly slaClockService: SlaClockService,
   ) {}
 
   getEffectiveScope(
@@ -692,6 +694,16 @@ export class ConversationsService {
         ipAddress: input.ipAddress,
       });
 
+      await this.slaClockService.recordLifecycleEventInTx(tx, {
+        tenantId: input.tenantId,
+        targetType: 'INBOX_RT',
+        priority: existing.priority,
+        entityType: 'conversation',
+        entityId: input.conversationId,
+        eventType: 'MET',
+        actorUserId: input.principal.userId,
+      });
+
       return this.fetchConversationSummaryInTx(tx, input.tenantId, input.conversationId);
     });
 
@@ -756,6 +768,16 @@ export class ConversationsService {
         afterData: { status: 'OPEN' },
         reason: input.dto.reason ?? null,
         ipAddress: input.ipAddress,
+      });
+
+      await this.slaClockService.recordLifecycleEventInTx(tx, {
+        tenantId: input.tenantId,
+        targetType: 'INBOX_RT',
+        priority: existing.priority,
+        entityType: 'conversation',
+        entityId: input.conversationId,
+        eventType: 'RESUMED',
+        actorUserId: input.principal.userId,
       });
 
       return this.fetchConversationSummaryInTx(tx, input.tenantId, input.conversationId);

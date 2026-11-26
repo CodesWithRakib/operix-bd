@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { CustomersModule } from '../customers/customers.module.js';
+import { QualityModule } from '../quality/quality.module.js';
 import { SubscriptionsModule } from '../subscriptions/subscriptions.module.js';
 import { AttachmentsLocalController } from './attachments-local.controller.js';
 import { ConversationsController } from './conversations.controller.js';
@@ -16,7 +17,7 @@ import { SavedRepliesController } from './saved-replies.controller.js';
 import { SavedRepliesService } from './saved-replies.service.js';
 
 @Module({
-  imports: [CustomersModule, SubscriptionsModule],
+  imports: [CustomersModule, SubscriptionsModule, QualityModule],
   controllers: [ConversationsController, SavedRepliesController, AttachmentsLocalController],
   providers: [
     MessagingPolicyService,

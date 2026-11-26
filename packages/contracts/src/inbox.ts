@@ -696,6 +696,9 @@ export const REALTIME_EVENTS = {
   RETURNS_REQUESTED: 'returns.requested',
   RETURNS_CLIENT_APPROVAL_NEEDED: 'returns.client_approval_needed',
   REFUNDS_EXECUTED: 'refunds.executed',
+  SLA_WARNING: 'sla.warning',
+  SLA_BREACHED: 'sla.breached',
+  QA_REVIEW_COACHING: 'qa.review_failed_coaching',
 } as const;
 
 export interface InboxMessageRealtimePayload {
