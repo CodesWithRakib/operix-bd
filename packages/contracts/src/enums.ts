@@ -290,3 +290,41 @@ export type AiTaskType = z.infer<typeof AiTaskTypeSchema>;
 
 export const AiProviderCodeSchema = z.enum(['GEMINI', 'OPENAI', 'LOCAL_MOCK']);
 export type AiProviderCode = z.infer<typeof AiProviderCodeSchema>;
+
+export const ShiftStatusSchema = z.enum(['SCHEDULED', 'ACTIVE', 'COMPLETED', 'CANCELLED']);
+export type ShiftStatus = z.infer<typeof ShiftStatusSchema>;
+
+export const AttendanceStatusSchema = z.enum(['PRESENT', 'LATE', 'ABSENT', 'ADJUSTED']);
+export type AttendanceStatus = z.infer<typeof AttendanceStatusSchema>;
+
+export const LeaveTypeSchema = z.enum([
+  'ANNUAL',
+  'SICK',
+  'CASUAL',
+  'EMERGENCY',
+  'UNPAID',
+  'OTHER',
+]);
+export type LeaveType = z.infer<typeof LeaveTypeSchema>;
+
+export const LeaveStatusSchema = z.enum(['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED']);
+export type LeaveStatus = z.infer<typeof LeaveStatusSchema>;
+
+export const TaskTypeSchema = z.enum([
+  'FOLLOW_UP',
+  'COD_ESCALATION',
+  'QA_REWORK',
+  'COURIER_RECONCILE',
+  'SHIFT_HANDOVER',
+  'GENERAL',
+]);
+export type TaskType = z.infer<typeof TaskTypeSchema>;
+
+export const TaskStatusSchema = z.enum([
+  'OPEN',
+  'IN_PROGRESS',
+  'BLOCKED',
+  'COMPLETED',
+  'CANCELLED',
+]);
+export type TaskStatus = z.infer<typeof TaskStatusSchema>;

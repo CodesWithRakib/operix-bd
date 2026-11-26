@@ -35,9 +35,11 @@ import { MarketingModule } from './modules/marketing/marketing.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
 import { ReturnsModule } from './modules/returns/returns.module.js';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module.js';
+import { TasksModule } from './modules/tasks/tasks.module.js';
 import { VerificationModule } from './modules/verification/verification.module.js';
 import { WebhooksModule } from './modules/webhooks/webhooks.module.js';
 import { WidgetGatewayModule } from './modules/widget-gateway/widget-gateway.module.js';
+import { WorkforceModule } from './modules/workforce/workforce.module.js';
 import { RealtimeModule } from './realtime/realtime.module.js';
 
 @Module({
@@ -88,6 +90,8 @@ import { RealtimeModule } from './realtime/realtime.module.js';
     ReturnsModule,
     KnowledgeModule,
     AutomationModule,
+    WorkforceModule,
+    TasksModule,
     WebhooksModule,
     WidgetGatewayModule,
     MarketingModule,

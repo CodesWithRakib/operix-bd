@@ -5,6 +5,9 @@ import {
   Boxes,
   Briefcase,
   Building2,
+  CalendarClock,
+  CheckSquare,
+  ClipboardCheck,
   CreditCard,
   FileCheck2,
   FileSearch,
@@ -31,6 +34,7 @@ import {
   UserCheck,
   UserRound,
   Users,
+  UsersRound,
   Webhook,
   type LucideIcon,
 } from 'lucide-react';
@@ -62,6 +66,11 @@ export interface WorkspaceNavItem {
     | 'navKnowledgeCategories'
     | 'navAutomationWorkflows'
     | 'navAutomationRuns'
+    | 'navWorkforceEmployees'
+    | 'navWorkforceTeams'
+    | 'navWorkforceShifts'
+    | 'navWorkforceAttendance'
+    | 'navWorkforceTasks'
     | 'navPortal'
     | 'navPortalOrders'
     | 'navPortalCourier'
@@ -94,6 +103,7 @@ export interface WorkspaceNavGroup {
     | 'groupClients'
     | 'groupMarketing'
     | 'groupAutomation'
+    | 'groupWorkforce'
     | 'groupPortal'
     | 'groupGovernance'
     | 'groupPlatform';
@@ -300,6 +310,47 @@ export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroup[] = [
         labelKey: 'navAutomationRuns',
         icon: Play,
         requiredPerm: 'automation.workflows.read',
+        staffOnly: true,
+      },
+    ],
+  },
+  {
+    id: 'workforce',
+    labelKey: 'groupWorkforce',
+    items: [
+      {
+        href: '/app/workforce/employees',
+        labelKey: 'navWorkforceEmployees',
+        icon: Users,
+        requiredPerm: 'workforce.employees.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/workforce/teams',
+        labelKey: 'navWorkforceTeams',
+        icon: UsersRound,
+        requiredPerm: 'workforce.employees.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/workforce/shifts',
+        labelKey: 'navWorkforceShifts',
+        icon: CalendarClock,
+        requiredPerm: 'workforce.employees.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/workforce/attendance',
+        labelKey: 'navWorkforceAttendance',
+        icon: ClipboardCheck,
+        requiredPerm: 'workforce.employees.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/workforce/tasks',
+        labelKey: 'navWorkforceTasks',
+        icon: CheckSquare,
+        requiredPerm: 'tasks.read',
         staffOnly: true,
       },
     ],

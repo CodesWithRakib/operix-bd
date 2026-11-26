@@ -19,6 +19,7 @@ import {
 } from '@operix/contracts';
 import { and, asc, desc, eq, inArray, isNotNull, lte, sql } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import { hasStaffTenantAccess } from '../../common/helpers/staff-tenant-access.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
 import { AesGcmService } from '../../core/crypto/aes-gcm.service.js';
@@ -28,7 +29,6 @@ import {
   customers,
   orderItems,
   orders,
-  staffClientAssignments,
   subscriptions,
   tenantMembers,
   tenantSettings,
@@ -373,18 +373,10 @@ export class VerificationService {
         }
 
         if (activeUser.isPlatformStaff) {
-          const [staffAssign] = await tx
-            .select({ id: staffClientAssignments.id })
-            .from(staffClientAssignments)
-            .where(
-              and(
-                eq(staffClientAssignments.tenantId, input.tenantId),
-                eq(staffClientAssignments.userId, activeUser.id),
-                eq(staffClientAssignments.isActive, true),
-              ),
-            )
-            .limit(1);
-          if (!staffAssign) {
+          const permitted = await this.tenantDb.withPlatformScope((ptx) =>
+            hasStaffTenantAccess(ptx, activeUser.id, input.tenantId),
+          );
+          if (!permitted) {
             throw new DomainException(
               'VALIDATION_ERROR',
               'Staff member is not assigned to this client tenant.',

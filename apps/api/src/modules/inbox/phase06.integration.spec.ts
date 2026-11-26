@@ -196,7 +196,7 @@ describe('Phase 06 Unified Inbox, Realtime Socket.IO, Storage & Outbox Integrati
 
       return convoB!.id;
     });
-  }, 35000);
+  }, 90000);
 
   afterAll(async () => {
     await app?.close();

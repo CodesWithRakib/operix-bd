@@ -19,5 +19,7 @@ export * from './orders.js';
 export * from './phone.js';
 export * from './returns.js';
 export * from './subscriptions.js';
+export * from './tasks.js';
 export * from './verification.js';
 export * from './widget.js';
+export * from './workforce.js';

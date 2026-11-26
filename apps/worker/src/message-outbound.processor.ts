@@ -530,7 +530,9 @@ export class MessageOutboundProcessor implements OnModuleInit, OnModuleDestroy {
       this.worker = null;
     }
     if (this.redisClient) {
-      this.redisClient.disconnect();
+      await this.redisClient.quit().catch(() => {
+        this.redisClient?.disconnect();
+      });
       this.redisClient = null;
       this.emitter = null;
     }

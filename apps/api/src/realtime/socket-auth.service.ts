@@ -1,11 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { COOKIE_ACCESS_TOKEN, HEADER_TENANT_ID, REDIS_REVOKED_SESSION_PREFIX } from '@operix/config';
 import type { ScopeType } from '@operix/contracts';
-import { and, eq, gt, isNull, lte, or } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { Socket } from 'socket.io';
+import { hasStaffTenantAccess } from '../common/helpers/staff-tenant-access.helper.js';
 import {
   conversations,
-  staffClientAssignments,
   tenantMembers,
   tenants,
   users,
@@ -208,20 +208,7 @@ export class SocketAuthService {
         return true;
       }
       if (input.principal.isPlatformStaff) {
-        const [assignment] = await tx
-          .select({ id: staffClientAssignments.id })
-          .from(staffClientAssignments)
-          .where(
-            and(
-              eq(staffClientAssignments.tenantId, input.tenantId),
-              eq(staffClientAssignments.userId, input.principal.userId),
-              eq(staffClientAssignments.isActive, true),
-              lte(staffClientAssignments.startsAt, now),
-              or(isNull(staffClientAssignments.endsAt), gt(staffClientAssignments.endsAt, now)),
-            ),
-          )
-          .limit(1);
-        return Boolean(assignment);
+        return hasStaffTenantAccess(tx, input.principal.userId, input.tenantId, now);
       }
 
       const [membership] = await tx

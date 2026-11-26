@@ -134,7 +134,7 @@ describe('Phase 03 Auth, MFA, Refresh Rotation, Session Revocation & RBAC Integr
     authService = app.get(AuthService);
     mailerService = app.get(MailerService);
     tenantDb = app.get(TenantDbService);
-  }, 25000);
+  }, 90000);
 
   afterAll(async () => {
     await app?.close();

@@ -6,10 +6,10 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { HEADER_TENANT_ID } from '@operix/config';
-import { and, eq, gt, isNull, lte, or } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { DomainException } from '../errors/domain.exception.js';
+import { hasStaffTenantAccess } from '../helpers/staff-tenant-access.helper.js';
 import {
-  staffClientAssignments,
   tenantMembers,
   tenants,
 } from '../../core/database/schema/index.js';
@@ -121,21 +121,9 @@ export class TenantMembershipGuard implements CanActivate {
       }
 
       if (principal.isPlatformStaff) {
-        const [assignment] = await tx
-          .select({ id: staffClientAssignments.id })
-          .from(staffClientAssignments)
-          .where(
-            and(
-              eq(staffClientAssignments.userId, principal.userId),
-              eq(staffClientAssignments.tenantId, candidateTenantId),
-              eq(staffClientAssignments.isActive, true),
-              lte(staffClientAssignments.startsAt, now),
-              or(isNull(staffClientAssignments.endsAt), gt(staffClientAssignments.endsAt, now)),
-            ),
-          )
-          .limit(1);
+        const permitted = await hasStaffTenantAccess(tx, principal.userId, candidateTenantId, now);
 
-        if (!assignment) {
+        if (!permitted) {
           throw new DomainException(
             'TENANT_SCOPE_VIOLATION',
             'Staff user lacks an active assignment to this tenant.',

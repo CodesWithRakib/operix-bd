@@ -20,6 +20,7 @@ import type {
 } from '@operix/contracts';
 import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import { resolveStaffAccessibleTenantIds } from '../../common/helpers/staff-tenant-access.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
 import { ApiEnvService } from '../../core/config/core-config.module.js';
@@ -289,16 +290,7 @@ export class ClientsService {
       }
 
       if (!isGlobalAdmin) {
-        const assignedRows = await tx
-          .select({ tenantId: staffClientAssignments.tenantId })
-          .from(staffClientAssignments)
-          .where(
-            and(
-              eq(staffClientAssignments.userId, principal.userId),
-              eq(staffClientAssignments.isActive, true),
-            ),
-          );
-        const ids = Array.from(new Set(assignedRows.map((r) => r.tenantId)));
+        const ids = Array.from(await resolveStaffAccessibleTenantIds(tx, principal.userId));
         if (ids.length === 0) {
           return new PaginatedResult([], {
             type: 'offset',

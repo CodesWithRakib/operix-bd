@@ -193,10 +193,17 @@ export class RealtimeEmitterService implements OnModuleDestroy {
 
   async onModuleDestroy(): Promise<void> {
     if (this.redisClient) {
-      this.redisClient.disconnect();
+      const client = this.redisClient;
       this.redisClient = null;
       this.redisEmitter = null;
       this.widgetRedisEmitter = null;
+      if (client.status !== 'wait' && client.status !== 'end') {
+        try {
+          await client.quit();
+        } catch {
+          client.disconnect();
+        }
+      }
     }
   }
 }

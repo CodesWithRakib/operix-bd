@@ -37,6 +37,10 @@ const STATUS_TONE_MAP: Record<string, BadgeTone> = {
   PUBLISHED: 'success',
   SUCCEEDED: 'success',
   RUNNING: 'info',
+  PRESENT: 'success',
+  APPROVED: 'success',
+  SCHEDULED: 'info',
+  ADJUSTED: 'info',
 
   NEGOTIATION: 'warning',
   PENDING_SETUP: 'warning',
@@ -47,6 +51,8 @@ const STATUS_TONE_MAP: Record<string, BadgeTone> = {
   GRACE: 'warning',
   PAST_DUE: 'warning',
   PAUSED: 'warning',
+  ON_LEAVE: 'warning',
+  LATE: 'warning',
   CALLBACK_SCHEDULED: 'warning',
   LOW_STOCK: 'warning',
   PENDING_APPROVAL: 'warning',
@@ -59,6 +65,8 @@ const STATUS_TONE_MAP: Record<string, BadgeTone> = {
 
   FAILED: 'danger',
   DEAD_LETTERED: 'danger',
+  ABSENT: 'danger',
+  BLOCKED: 'danger',
   CANCELLED: 'danger',
   BREACHED: 'danger',
   SUSPENDED: 'danger',

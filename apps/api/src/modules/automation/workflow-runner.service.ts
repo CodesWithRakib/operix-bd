@@ -23,6 +23,7 @@ import {
   clientApprovals,
   conversations,
   conversationTags,
+  tasks,
 } from '../../core/database/schema/index.js';
 import { type OperixTx, TenantDbService } from '../../core/database/tenant-db.service.js';
 import { OutboxService } from '../../core/outbox/outbox.module.js';
@@ -491,6 +492,32 @@ export class WorkflowRunnerService {
       return { approvalId: approval?.id ?? null };
     }
 
+    let createdTaskId: string | null = null;
+    if (input.actionType === 'CREATE_FOLLOWUP' || input.actionType === 'ASSIGN_TASK') {
+      const note =
+        typeof input.config.note === 'string' && input.config.note.trim().length > 0
+          ? input.config.note.trim()
+          : `Automated ${input.actionType.toLowerCase()} task`;
+      const assigneeId =
+        typeof input.config.assignedUserId === 'string' ? input.config.assignedUserId : null;
+      const [createdTask] = await tx
+        .insert(tasks)
+        .values({
+          tenantId: input.tenantId,
+          title: note.slice(0, 190),
+          description: note,
+          taskType: input.actionType === 'CREATE_FOLLOWUP' ? 'FOLLOW_UP' : 'GENERAL',
+          priority: 'NORMAL',
+          status: 'OPEN',
+          assignedUserId: assigneeId,
+          createdBy: input.actorUserId,
+          relatedEntityType: conversationId ? 'conversation' : null,
+          relatedEntityId: conversationId,
+        })
+        .returning({ id: tasks.id });
+      createdTaskId = createdTask?.id ?? null;
+    }
+
     const outboxId = await this.outboxService.writeInTx(tx, {
       tenantId: input.tenantId,
       aggregateType: 'automation_run',
@@ -500,6 +527,7 @@ export class WorkflowRunnerService {
       payload: {
         actionType: input.actionType,
         config: input.config,
+        taskId: createdTaskId,
         contextSummary: {
           conversationId,
           orderId: typeof input.payload.orderId === 'string' ? input.payload.orderId : null,
@@ -510,6 +538,7 @@ export class WorkflowRunnerService {
     return {
       dispatched: true,
       outboxId,
+      taskId: createdTaskId,
       actionType: input.actionType,
       note: typeof input.config.note === 'string' ? input.config.note : null,
     };

@@ -30,12 +30,15 @@ import {
   inArray,
   isNotNull,
   isNull,
-  lte,
   or,
   sql,
   type SQL,
 } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import {
+  hasStaffTenantAccess,
+  listAssignableStaffForTenant,
+} from '../../common/helpers/staff-tenant-access.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
 import { AesGcmService } from '../../core/crypto/aes-gcm.service.js';
@@ -48,7 +51,6 @@ import {
   customers,
   orders,
   roles,
-  staffClientAssignments,
   tenantMembers,
   userRoles,
   users,
@@ -468,41 +470,10 @@ export class ConversationsService {
     tenantId: string,
     targetUserId: string,
   ): Promise<void> {
-    // staff_client_assignments is PLATFORM_INTERNAL and requires app.platform_scope = 'true' under RLS.
+    // staff_client_assignments / team_client_assignments are PLATFORM_INTERNAL and require app.platform_scope = 'true'.
     await this.tenantDb.withPlatformScope(async (tx) => {
-      const now = new Date();
-      const [staffAssign] = await tx
-        .select({ id: staffClientAssignments.id })
-        .from(staffClientAssignments)
-        .where(
-          and(
-            eq(staffClientAssignments.tenantId, tenantId),
-            eq(staffClientAssignments.userId, targetUserId),
-            eq(staffClientAssignments.isActive, true),
-            lte(staffClientAssignments.startsAt, now),
-            or(isNull(staffClientAssignments.endsAt), gt(staffClientAssignments.endsAt, now)),
-          ),
-        )
-        .limit(1);
-
-      if (staffAssign) {
-        return;
-      }
-
-      const [globalAdminRole] = await tx
-        .select({ code: roles.code })
-        .from(userRoles)
-        .innerJoin(roles, eq(roles.id, userRoles.roleId))
-        .where(
-          and(
-            eq(userRoles.userId, targetUserId),
-            isNull(userRoles.tenantId),
-            inArray(roles.code, ['PLATFORM_OWNER', 'PLATFORM_ADMIN']),
-          ),
-        )
-        .limit(1);
-
-      if (!globalAdminRole) {
+      const permitted = await hasStaffTenantAccess(tx, targetUserId, tenantId);
+      if (!permitted) {
         throw new DomainException(
           'VALIDATION_ERROR',
           'Target staff user does not have an active assignment to this client workspace.',
@@ -861,34 +832,12 @@ export class ConversationsService {
   async listAssignableAgents(tenantId: string): Promise<AssignableAgentDto[]> {
     const now = new Date();
     return this.tenantDb.withSystemBypass(async (tx) => {
-      const assignedStaff = await tx
-        .select({
-          userId: users.id,
-          fullName: users.fullName,
-          email: users.email,
-        })
-        .from(staffClientAssignments)
-        .innerJoin(users, eq(users.id, staffClientAssignments.userId))
-        .where(
-          and(
-            eq(staffClientAssignments.tenantId, tenantId),
-            eq(staffClientAssignments.isActive, true),
-            lte(staffClientAssignments.startsAt, now),
-            or(isNull(staffClientAssignments.endsAt), gt(staffClientAssignments.endsAt, now)),
-            eq(users.status, 'ACTIVE'),
-          ),
-        )
-        .orderBy(asc(users.fullName));
-
-      const uniqueUsers = new Map<string, { userId: string; fullName: string; email: string }>();
-      for (const s of assignedStaff) {
-        uniqueUsers.set(s.userId, s);
-      }
-
-      const ids = Array.from(uniqueUsers.keys());
-      if (ids.length === 0) {
+      const uniqueUsersList = await listAssignableStaffForTenant(tx, tenantId, now);
+      if (uniqueUsersList.length === 0) {
         return [];
       }
+
+      const ids = uniqueUsersList.map((u) => u.userId);
 
       const userRoleRows = await tx
         .select({ userId: userRoles.userId, code: roles.code })
@@ -903,7 +852,7 @@ export class ConversationsService {
         codesByUser.set(r.userId, list);
       }
 
-      return Array.from(uniqueUsers.values()).map((u) => ({
+      return uniqueUsersList.map((u) => ({
         userId: u.userId,
         fullName: u.fullName,
         email: u.email,

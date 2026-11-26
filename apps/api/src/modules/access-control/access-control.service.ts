@@ -9,14 +9,14 @@ import type {
   RoleMatrixDto,
   ScopeType,
 } from '@operix/contracts';
-import { and, asc, eq, inArray, isNull, lte, or, gt, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import { resolveStaffAccessibleTenantIds } from '../../common/helpers/staff-tenant-access.helper.js';
 import {
   mfaMethods,
   permissions,
   rolePermissions,
   roles,
-  staffClientAssignments,
   tenantMembers,
   tenants,
   tenantSettings,
@@ -191,19 +191,8 @@ export class AccessControlService {
         accessibleTenants = allTenants;
         authorizedTenantIds = new Set(allTenants.map((t) => t.id));
       } else if (sessionRow.isPlatformStaff) {
-        const activeAssignments = await tx
-          .select({ tenantId: staffClientAssignments.tenantId })
-          .from(staffClientAssignments)
-          .where(
-            and(
-              eq(staffClientAssignments.userId, sessionRow.userId),
-              eq(staffClientAssignments.isActive, true),
-              lte(staffClientAssignments.startsAt, now),
-              or(isNull(staffClientAssignments.endsAt), gt(staffClientAssignments.endsAt, now)),
-            ),
-          );
-        const assignedIds = Array.from(new Set(activeAssignments.map((a) => a.tenantId)));
-        authorizedTenantIds = new Set(assignedIds);
+        authorizedTenantIds = await resolveStaffAccessibleTenantIds(tx, sessionRow.userId, now);
+        const assignedIds = Array.from(authorizedTenantIds);
 
         if (assignedIds.length > 0) {
           accessibleTenants = await tx

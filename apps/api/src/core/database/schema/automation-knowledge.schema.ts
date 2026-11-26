@@ -37,6 +37,11 @@ const dualScopeIsolationCheck = sql`(
   OR tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::uuid
 )`;
 
+const platformInternalIsolationCheck = sql`(
+  current_setting('app.bypass_rls', true) = 'true'
+  OR current_setting('app.platform_scope', true) = 'true'
+)`;
+
 // DB-085: teams (PLATFORM_INTERNAL prerequisite for employees/Phase 13)
 export const teams = pgTable(
   'teams',
@@ -48,7 +53,15 @@ export const teams = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [uniqueIndex('uq_teams_lower_name').on(sql`lower(${table.name})`)],
+  (table) => [
+    uniqueIndex('uq_teams_lower_name').on(sql`lower(${table.name})`),
+    pgPolicy('platform_isolation_teams', {
+      for: 'all',
+      to: ['operix_app'],
+      using: platformInternalIsolationCheck,
+      withCheck: platformInternalIsolationCheck,
+    }),
+  ],
 );
 
 // DB-086: employees (PLATFORM_INTERNAL prerequisite for employee_acknowledgments/Phase 13)
@@ -76,6 +89,12 @@ export const employees = pgTable(
       'chk_employees_status',
       sql`${table.employmentStatus} IN ('ACTIVE', 'ON_LEAVE', 'SUSPENDED', 'TERMINATED')`,
     ),
+    pgPolicy('platform_isolation_employees', {
+      for: 'all',
+      to: ['operix_app'],
+      using: platformInternalIsolationCheck,
+      withCheck: platformInternalIsolationCheck,
+    }),
   ],
 );
 

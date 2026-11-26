@@ -12,12 +12,12 @@ import {
 } from '@operix/contracts';
 import { and, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import { resolveStaffAccessibleTenantIds } from '../../common/helpers/staff-tenant-access.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
 import {
   planFeatures,
   plans,
-  staffClientAssignments,
   subscriptionItems,
   subscriptions,
   tenants,
@@ -106,16 +106,7 @@ export class SubscriptionsService {
         filters.push(eq(subscriptions.tenantId, query.tenantId));
       }
       if (!isGlobal) {
-        const assignedRows = await tx
-          .select({ tenantId: staffClientAssignments.tenantId })
-          .from(staffClientAssignments)
-          .where(
-            and(
-              eq(staffClientAssignments.userId, principal.userId),
-              eq(staffClientAssignments.isActive, true),
-            ),
-          );
-        const ids = assignedRows.map((a) => a.tenantId);
+        const ids = Array.from(await resolveStaffAccessibleTenantIds(tx, principal.userId));
         if (ids.length === 0) {
           return new PaginatedResult([], {
             type: 'offset',
