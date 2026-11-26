@@ -254,3 +254,39 @@ export const RefundStatusSchema = z.enum([
   'UNKNOWN',
 ]);
 export type RefundStatus = z.infer<typeof RefundStatusSchema>;
+
+export const EmploymentStatusSchema = z.enum([
+  'ACTIVE',
+  'ON_LEAVE',
+  'SUSPENDED',
+  'TERMINATED',
+]);
+export type EmploymentStatus = z.infer<typeof EmploymentStatusSchema>;
+
+export const WorkflowVersionStatusSchema = z.enum(['DRAFT', 'ACTIVE', 'ARCHIVED']);
+export type WorkflowVersionStatus = z.infer<typeof WorkflowVersionStatusSchema>;
+
+export const AutomationRunStatusSchema = z.enum([
+  'RUNNING',
+  'SUCCEEDED',
+  'FAILED',
+  'DEAD_LETTERED',
+]);
+export type AutomationRunStatus = z.infer<typeof AutomationRunStatusSchema>;
+
+export const KnowledgeVisibilitySchema = z.enum(['INTERNAL_ONLY', 'TENANT_SHARED']);
+export type KnowledgeVisibility = z.infer<typeof KnowledgeVisibilitySchema>;
+
+export const KnowledgeArticleStatusSchema = z.enum(['DRAFT', 'PUBLISHED', 'RETIRED']);
+export type KnowledgeArticleStatus = z.infer<typeof KnowledgeArticleStatusSchema>;
+
+export const AiTaskTypeSchema = z.enum([
+  'SUGGEST_REPLY',
+  'SUMMARY',
+  'CLASSIFY',
+  'EXTRACT_ORDER',
+]);
+export type AiTaskType = z.infer<typeof AiTaskTypeSchema>;
+
+export const AiProviderCodeSchema = z.enum(['GEMINI', 'OPENAI', 'LOCAL_MOCK']);
+export type AiProviderCode = z.infer<typeof AiProviderCodeSchema>;

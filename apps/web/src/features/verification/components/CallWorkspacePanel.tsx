@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import {
+  BookOpen,
   CheckCircle2,
   Clock,
   PhoneCall,
@@ -28,6 +29,7 @@ import {
   Textarea,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
+import { KbQuickSearchDrawer } from '../../knowledge/components/KbQuickSearchDrawer';
 import {
   useAssignVerificationTaskMutation,
   useLogVerificationAttemptMutation,
@@ -54,6 +56,7 @@ export function CallWorkspacePanel({
   const [notes, setNotes] = useState('');
   const [durationSeconds, setDurationSeconds] = useState('');
   const [callbackOpen, setCallbackOpen] = useState(false);
+  const [kbOpen, setKbOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
 
@@ -176,7 +179,15 @@ export function CallWorkspacePanel({
 
         <AdvisoryRiskBanner flags={task.advisoryRiskFlags} />
 
-        <ClientScriptCard task={task} />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <ClientScriptCard task={task} />
+          </div>
+          <Button type="button" size="sm" variant="outline" onClick={() => setKbOpen(true)}>
+            <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>SOP / KB Lookup</span>
+          </Button>
+        </div>
 
         <div className="rounded-xl border border-border/60 overflow-hidden">
           <table className="w-full text-left text-xs">
@@ -357,6 +368,15 @@ export function CallWorkspacePanel({
           onConfirm={async ({ callbackAtIso, notes: cbNotes }) => {
             await submitOutcome('CALLBACK_REQUESTED', callbackAtIso, cbNotes);
           }}
+        />
+
+        <KbQuickSearchDrawer
+          open={kbOpen}
+          onOpenChange={setKbOpen}
+          tenantId={tenantId}
+          onInsertSnippet={(snippet) =>
+            setNotes((prev) => (prev ? `${prev}\n${snippet}` : snippet))
+          }
         />
       </CardContent>
     </Card>

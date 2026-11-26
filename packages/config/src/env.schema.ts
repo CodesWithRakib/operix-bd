@@ -52,6 +52,11 @@ export const ApiEnvSchema = z.object({
   WHATSAPP_EMBEDDED_CONFIG_ID: z.string().optional(),
   WIDGET_VISITOR_JWT_SECRET: NonEmptySecret.default('dev-only-widget-visitor-secret-replace-01'),
   WIDGET_CDN_URL: z.string().url().default('http://localhost:5000/widget.js'),
+  AI_PROVIDER_DEFAULT: z.enum(['GEMINI', 'OPENAI', 'LOCAL_MOCK']).default('GEMINI'),
+  GEMINI_API_KEY: z.string().optional(),
+  GEMINI_MODEL: z.string().default('gemini-4-hydrogen'),
+  OPENAI_API_KEY: z.string().optional(),
+  OPENAI_MODEL: z.string().default('gpt-4o-mini'),
 });
 
 export type ApiEnv = Omit<
@@ -83,6 +88,11 @@ export const WorkerEnvSchema = ApiEnvSchema.pick({
   META_WEBHOOK_VERIFY_TOKEN: true,
   META_GRAPH_API_VERSION: true,
   WHATSAPP_EMBEDDED_CONFIG_ID: true,
+  AI_PROVIDER_DEFAULT: true,
+  GEMINI_API_KEY: true,
+  GEMINI_MODEL: true,
+  OPENAI_API_KEY: true,
+  OPENAI_MODEL: true,
 });
 
 export type WorkerEnv = Omit<

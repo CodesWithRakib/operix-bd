@@ -14,9 +14,11 @@ import {
   type MessageType,
   type SavedReplyDto,
 } from '@operix/contracts';
-import { Lock, Paperclip, Send, Sparkles, X } from 'lucide-react';
+import { BookOpen, Lock, Paperclip, Send, Sparkles, X } from 'lucide-react';
 import { Badge, Button, Checkbox, Input, Label, Textarea, cn } from '@operix/ui';
 import { useAppSelector } from '../../../store/hooks';
+import { AiSuggestBar } from '../../automation/components/AiSuggestBar';
+import { KbQuickSearchDrawer } from '../../knowledge/components/KbQuickSearchDrawer';
 import {
   useCreateInternalNoteMutation,
   useGetSavedRepliesQuery,
@@ -48,6 +50,7 @@ export function ComposerPane({
   const [attachments, setAttachments] = useState<AttachmentInputDto[]>([]);
   const [uploading, setUploading] = useState(false);
   const [savedRepliesOpen, setSavedRepliesOpen] = useState(false);
+  const [kbOpen, setKbOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const activeTenantId = useAppSelector((s) => s.ui.activeTenantId);
@@ -346,6 +349,15 @@ export function ComposerPane({
       ) : null}
 
       <form onSubmit={handleSubmit} className="space-y-2">
+        {mode === 'reply' && isPlatformStaff ? (
+          <AiSuggestBar
+            conversationId={conversation.id}
+            tenantId={activeTenantId ?? conversation.tenantId}
+            disabled={!canSendMessage}
+            onInsertDraft={(draftText) => setText(draftText)}
+          />
+        ) : null}
+
         <Textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -395,6 +407,15 @@ export function ComposerPane({
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Saved Replies</span>
                 </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setKbOpen(true)}
+                >
+                  <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Knowledge Base</span>
+                </Button>
               </>
             ) : null}
           </div>
@@ -429,6 +450,15 @@ export function ComposerPane({
         canManage={canManageSavedReplies}
         onInsertReply={(replyText) =>
           setText((prev) => (prev && !prev.startsWith('/') ? `${prev}\n${replyText}` : replyText))
+        }
+      />
+
+      <KbQuickSearchDrawer
+        open={kbOpen}
+        onOpenChange={setKbOpen}
+        tenantId={activeTenantId ?? conversation.tenantId}
+        onInsertSnippet={(snippet) =>
+          setText((prev) => (prev && !prev.startsWith('/') ? `${prev}\n${snippet}` : snippet))
         }
       />
     </div>

@@ -134,6 +134,20 @@
       "when": 1795668071939,
       "tag": "0018_phase11_force_rls_and_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795673276227,
+      "tag": "0019_phase12_automation_knowledge_ai",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795673290817,
+      "tag": "0020_phase12_force_rls_and_grants",
+      "breakpoints": true
     }
   ]
 }

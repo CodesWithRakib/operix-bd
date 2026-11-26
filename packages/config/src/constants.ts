@@ -60,3 +60,7 @@ export const COURIER_TRACKING_QUEUE = 'courier-tracking' as const;
 export const COURIER_BOOKING_LOCK_PREFIX = 'lock:shipment:order:' as const;
 export const COURIER_BOOKING_LOCK_TTL_MS = 20_000 as const;
 export const COURIER_POLL_INTERVAL_MINUTES = 45 as const;
+export const AUTOMATION_EXECUTION_QUEUE = 'automation-execution' as const;
+export const AI_ASSISTANCE_QUEUE = 'ai-assistance' as const;
+export const AUTOMATION_MAX_DEPTH = 5 as const;
+export const AI_PROVIDER_TIMEOUT_MS = 15_000 as const;

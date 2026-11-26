@@ -9,3 +9,4 @@ export * from './widget.schema.js';
 export * from './catalog-orders.schema.js';
 export * from './verification.schema.js';
 export * from './courier-returns.schema.js';
+export * from './automation-knowledge.schema.js';

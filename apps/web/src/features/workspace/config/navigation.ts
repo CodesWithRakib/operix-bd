@@ -1,6 +1,7 @@
 import type { PermissionKey } from '@operix/contracts';
 import {
   Activity,
+  BookOpen,
   Boxes,
   Briefcase,
   Building2,
@@ -9,6 +10,8 @@ import {
   FileSearch,
   FileSignature,
   FileText,
+  FolderTree,
+  GitBranch,
   Inbox,
   Kanban,
   KeyRound,
@@ -17,6 +20,7 @@ import {
   MessageSquareDot,
   Package,
   PhoneCall,
+  Play,
   Plug,
   RotateCcw,
   Share2,
@@ -54,6 +58,10 @@ export interface WorkspaceNavItem {
     | 'navPlans'
     | 'navCampaigns'
     | 'navReferrals'
+    | 'navKnowledgeArticles'
+    | 'navKnowledgeCategories'
+    | 'navAutomationWorkflows'
+    | 'navAutomationRuns'
     | 'navPortal'
     | 'navPortalOrders'
     | 'navPortalCourier'
@@ -85,6 +93,7 @@ export interface WorkspaceNavGroup {
     | 'groupCrm'
     | 'groupClients'
     | 'groupMarketing'
+    | 'groupAutomation'
     | 'groupPortal'
     | 'groupGovernance'
     | 'groupPlatform';
@@ -257,6 +266,40 @@ export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroup[] = [
         labelKey: 'navReferrals',
         icon: Share2,
         requiredPerm: 'marketing.campaigns.manage',
+        staffOnly: true,
+      },
+    ],
+  },
+  {
+    id: 'automation',
+    labelKey: 'groupAutomation',
+    items: [
+      {
+        href: '/app/knowledge/articles',
+        labelKey: 'navKnowledgeArticles',
+        icon: BookOpen,
+        requiredPerm: 'knowledge.articles.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/knowledge/categories',
+        labelKey: 'navKnowledgeCategories',
+        icon: FolderTree,
+        requiredPerm: 'knowledge.articles.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/automation/workflows',
+        labelKey: 'navAutomationWorkflows',
+        icon: GitBranch,
+        requiredPerm: 'automation.workflows.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/automation/runs',
+        labelKey: 'navAutomationRuns',
+        icon: Play,
+        requiredPerm: 'automation.workflows.read',
         staffOnly: true,
       },
     ],
