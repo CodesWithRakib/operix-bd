@@ -1,5 +1,6 @@
 import { type INestApplicationContext } from '@nestjs/common';
 import { IoAdapter } from '@nestjs/platform-socket.io';
+import { WS_PING_INTERVAL_MS, WS_PING_TIMEOUT_MS } from '@operix/config';
 import { createAdapter } from '@socket.io/redis-adapter';
 import { Redis } from 'ioredis';
 import type { Server, ServerOptions } from 'socket.io';
@@ -51,6 +52,8 @@ export class RedisIoAdapter extends IoAdapter {
   override createIOServer(port: number, options?: ServerOptions): Server {
     const mergedOptions = {
       ...(options ?? {}),
+      pingInterval: WS_PING_INTERVAL_MS,
+      pingTimeout: WS_PING_TIMEOUT_MS,
       cors: {
         origin: this.corsOrigins,
         credentials: true,

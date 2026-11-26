@@ -703,6 +703,7 @@ export const REALTIME_EVENTS = {
   PORTAL_APPROVAL_UPDATED: 'approvals.updated',
   SUPPORT_TICKET_CREATED: 'support.ticket_created',
   SUPPORT_TICKET_UPDATED: 'support.ticket_updated',
+  NOTIFICATIONS_CREATED: 'notifications.created',
 } as const;
 
 export interface InboxMessageRealtimePayload {

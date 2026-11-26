@@ -40,6 +40,7 @@ export const inboxApi = apiSlice.injectEndpoints({
         if (params.priority) qs.set('priority', params.priority);
         if (params.assignedUserId) qs.set('assignedUserId', params.assignedUserId);
         if (params.unreadOnly) qs.set('unreadOnly', 'true');
+        if (params.updatedAfter) qs.set('updatedAfter', params.updatedAfter);
         if (params.search?.trim()) qs.set('search', params.search.trim());
         const q = qs.toString();
         return {

@@ -178,6 +178,9 @@ export const apiSlice = createApi({
     'JobFailures',
     'Backups',
     'SecurityEvents',
+    'Notifications',
+    'NotificationPrefs',
+    'NotificationTemplates',
   ],
   endpoints: (builder) => ({
     getApiLive: builder.query<SuccessEnvelope<HealthLiveResponse>, void>({

@@ -35,6 +35,7 @@ import { HealthModule } from './modules/health/health.module.js';
 import { InboxModule } from './modules/inbox/inbox.module.js';
 import { KnowledgeModule } from './modules/knowledge/knowledge.module.js';
 import { MarketingModule } from './modules/marketing/marketing.module.js';
+import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
 import { QualityModule } from './modules/quality/quality.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
@@ -107,6 +108,7 @@ import { RealtimeModule } from './realtime/realtime.module.js';
     MarketingModule,
     HealthModule,
     PlatformModule,
+    NotificationsModule,
   ],
   providers: [
     { provide: APP_GUARD, useExisting: JwtAuthGuard },

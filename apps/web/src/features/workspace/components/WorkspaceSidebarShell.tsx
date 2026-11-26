@@ -1,5 +1,7 @@
 'use client';
 
+import { NotificationBellPopover } from '../../notifications/components/NotificationBellPopover';
+
 import { useEffect, useTransition, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -112,6 +114,7 @@ export function WorkspaceSidebarShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2">
+            <NotificationBellPopover isPortal={pathname.startsWith('/portal')} />
             <div className="hidden text-right md:block">
               <p className="text-xs font-medium leading-none text-foreground">{me.user.fullName}</p>
               <p className="mt-0.5 text-[10px] leading-none text-muted-foreground">

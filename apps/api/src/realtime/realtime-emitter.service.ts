@@ -8,6 +8,7 @@ import {
   type InboxConversationAssignedRealtimePayload,
   type InboxMessageRealtimePayload,
   type InboxMessageStatusRealtimePayload,
+  type NotificationRealtimePayload,
   type WidgetMessageDto,
 } from '@operix/contracts';
 import { Emitter } from '@socket.io/redis-emitter';
@@ -21,6 +22,10 @@ export function tenantInboxRoom(tenantId: string): string {
 
 export function conversationRoom(tenantId: string, conversationId: string): string {
   return `tenant:${tenantId}:conversation:${conversationId}`;
+}
+
+export function userNotificationsRoom(userId: string): string {
+  return `user:${userId}:notifications`;
 }
 
 @Injectable()
@@ -156,6 +161,21 @@ export class RealtimeEmitterService implements OnModuleDestroy {
       REALTIME_EVENTS.CONVERSATION_UPDATED,
       payload,
     );
+  }
+
+  async emitNotificationCreated(
+    recipientUserId: string,
+    payload: NotificationRealtimePayload,
+  ): Promise<void> {
+    const room = userNotificationsRoom(recipientUserId);
+    if (this.server) {
+      this.server.to(room).emit(REALTIME_EVENTS.NOTIFICATIONS_CREATED, payload);
+      return;
+    }
+    const emitter = await this.getRedisEmitter();
+    if (emitter) {
+      emitter.to(room).emit(REALTIME_EVENTS.NOTIFICATIONS_CREATED, payload);
+    }
   }
 
   async emitWidgetMessage(

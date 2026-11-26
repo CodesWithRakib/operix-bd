@@ -1,5 +1,7 @@
 'use client';
 
+import { NotificationPreferencesView } from '../../notifications/components/NotificationPreferencesView';
+
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Bell, Mail } from 'lucide-react';
@@ -164,6 +166,8 @@ export function PortalNotificationSettingsView() {
           </Button>
         </CardContent>
       </Card>
+
+      <NotificationPreferencesView isPortal />
     </div>
   );
 }

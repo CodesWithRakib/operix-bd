@@ -16,6 +16,7 @@ export * from './knowledge.js';
 export * from './marketing.js';
 export * from './meta-protocol.js';
 export * from './money.js';
+export * from './notifications.js';
 export * from './orders.js';
 export * from './phone.js';
 export * from './platform.js';

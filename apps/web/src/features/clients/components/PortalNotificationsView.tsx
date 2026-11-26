@@ -1,5 +1,7 @@
 'use client';
 
+import { NotificationsCenterView } from '../../notifications/components/NotificationsCenterView';
+
 import Link from 'next/link';
 import { useMemo } from 'react';
 import type { PermissionKey } from '@operix/contracts';
@@ -174,6 +176,8 @@ export function PortalNotificationsView() {
           ) : null}
         </div>
       </StateBoundary>
+
+      <NotificationsCenterView isPortal />
     </div>
   );
 }

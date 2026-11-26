@@ -54,6 +54,16 @@ export class TenantDbService implements OnModuleDestroy {
     });
   }
 
+  async withUser<T>(userId: string, fn: (tx: OperixTx) => Promise<T>): Promise<T> {
+    if (!UUID_REGEX.test(userId)) {
+      throw new DomainException('AUTHENTICATION_REQUIRED', 'Invalid user identifier format');
+    }
+    return this.getDb().transaction(async (tx) => {
+      await tx.execute(sql`SELECT set_config('app.current_user_id', ${userId}, true)`);
+      return fn(tx);
+    });
+  }
+
   /**
    * Restricted strictly to pre-auth login / webhook tenant resolution before membership is known.
    */

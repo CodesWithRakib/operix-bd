@@ -123,6 +123,9 @@ export interface WorkspaceNavItem {
     | 'navRoles'
     | 'navPermissions'
     | 'navAuditLogs'
+    | 'navNotifications'
+    | 'navNotificationSettings'
+    | 'navNotificationTemplates'
     | 'navPlatformOverview'
     | 'navPlatformUsers'
     | 'navPlatformTenants'
@@ -703,6 +706,27 @@ export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroup[] = [
         icon: FileSearch,
         requiredPerm: 'security.audit.read',
         clientAllowed: true,
+      },
+      {
+        href: '/app/notifications',
+        labelKey: 'navNotifications',
+        icon: Bell,
+        requiredPerm: 'notifications.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/settings/notifications',
+        labelKey: 'navNotificationSettings',
+        icon: Bell,
+        requiredPerm: 'notifications.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/settings/templates',
+        labelKey: 'navNotificationTemplates',
+        icon: FileText,
+        requiredPerm: 'notifications.templates.manage',
+        staffOnly: true,
       },
     ],
   },

@@ -16,6 +16,7 @@ import {
   conversationRoom,
   RealtimeEmitterService,
   tenantInboxRoom,
+  userNotificationsRoom,
 } from './realtime-emitter.service.js';
 import { SocketAuthService } from './socket-auth.service.js';
 
@@ -50,6 +51,8 @@ export class RealtimeGateway
         }
         (socket.data as SocketData).principal = authResult.principal;
         (socket.data as SocketData).initialTenantId = authResult.initialTenantId;
+
+        await socket.join(userNotificationsRoom(authResult.principal.userId));
 
         if (authResult.initialTenantId) {
           const check = await this.socketAuth.authorizeRoomJoin({
@@ -133,5 +136,15 @@ export class RealtimeGateway
       await client.leave(conversationRoom(body.tenantId, body.conversationId));
     }
     return { left: true };
+  }
+
+  @SubscribeMessage('notifications.join')
+  async handleJoinNotifications(@ConnectedSocket() client: Socket): Promise<{ joined: boolean }> {
+    const principal = (client.data as SocketData).principal;
+    if (!principal) {
+      return { joined: false };
+    }
+    await client.join(userNotificationsRoom(principal.userId));
+    return { joined: true };
   }
 }

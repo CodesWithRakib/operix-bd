@@ -11,7 +11,8 @@ import {
 import { io, type Socket } from 'socket.io-client';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { apiSlice } from '../../../store/api-slice';
-import { useIssueWsTicketMutation } from '../api/inbox.api';
+import { useRealtimeReconnectSync } from '../../notifications/hooks/use-realtime-sync';
+import { inboxApi, useIssueWsTicketMutation } from '../api/inbox.api';
 
 const WS_BASE_URL = (
   process.env.NEXT_PUBLIC_WS_URL ??
@@ -46,6 +47,23 @@ export function useInboxSocket({
   statusCallbackRef.current = onStatusChanged;
   messageCallbackRef.current = onMessageReceived;
 
+  const { markSynced } = useRealtimeReconnectSync({
+    connected,
+    onSync: async (updatedAfter) => {
+      if (!activeTenantId) return;
+      try {
+        await dispatch(
+          inboxApi.endpoints.getConversations.initiate(
+            { tenantId: activeTenantId, updatedAfter, limit: 50 },
+            { forceRefetch: true },
+          ),
+        );
+      } finally {
+        dispatch(apiSlice.util.invalidateTags(['Inbox']));
+      }
+    },
+  });
+
   useEffect(() => {
     if (!enabled || !activeTenantId) {
       setConnected(false);
@@ -54,15 +72,23 @@ export function useInboxSocket({
 
     let cancelled = false;
 
-    const connectSocket = async () => {
+    const connectSocket = () => {
       try {
-        const res = await issueWsTicket({ tenantId: activeTenantId }).unwrap();
-        if (cancelled) {
-          return;
-        }
-
         const socket = io(`${WS_BASE_URL}${REALTIME_NAMESPACE}`, {
-          auth: { ticket: res.data.ticket, tenantId: activeTenantId },
+          auth: (cb) => {
+            void issueWsTicket({ tenantId: activeTenantId })
+              .unwrap()
+              .then((res) => {
+                cb({ ticket: res.data.ticket, tenantId: activeTenantId });
+              })
+              .catch(() => {
+                cb({});
+              });
+          },
+          reconnection: true,
+          reconnectionAttempts: Infinity,
+          reconnectionDelay: 1000,
+          reconnectionDelayMax: 15000,
           transports: ['websocket', 'polling'],
           withCredentials: true,
         });
@@ -72,6 +98,7 @@ export function useInboxSocket({
         socket.on('connect', () => {
           if (!cancelled) {
             setConnected(true);
+            markSynced();
             if (conversationId) {
               socket.emit(REALTIME_EVENTS.JOIN_CONVERSATION, {
                 tenantId: activeTenantId,
@@ -143,7 +170,7 @@ export function useInboxSocket({
       }
     };
 
-    void connectSocket();
+    connectSocket();
 
     return () => {
       cancelled = true;
@@ -153,7 +180,7 @@ export function useInboxSocket({
         socketRef.current = null;
       }
     };
-  }, [activeTenantId, enabled, dispatch, issueWsTicket, conversationId]);
+  }, [activeTenantId, enabled, dispatch, issueWsTicket, conversationId, markSynced]);
 
   return { connected };
 }
