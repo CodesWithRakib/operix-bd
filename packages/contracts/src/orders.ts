@@ -10,6 +10,7 @@ import {
 } from './enums.js';
 import { CurrencyCodeSchema, MinorUnitSchema } from './money.js';
 import { BdPhoneSchema } from './phone.js';
+import type { OrderVerificationSummaryDto } from './verification.js';
 
 export const ORDER_STATUS_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
   DRAFT: ['PENDING_VERIFICATION', 'CONFIRMED', 'CANCELLED'],
@@ -277,6 +278,7 @@ export interface OrderDetailDto extends OrderSummaryDto {
   statusHistory: OrderStatusHistoryDto[];
   orderNotes: OrderNoteDto[];
   duplicateWarning: string | null;
+  verification?: OrderVerificationSummaryDto | null;
 }
 
 export interface CancelOrderResponseDto {

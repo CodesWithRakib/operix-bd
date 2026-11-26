@@ -176,6 +176,22 @@ export const VerificationOutcomeSchema = z.enum([
   'CALLBACK_REQUESTED',
 ]);
 export type VerificationOutcome = z.infer<typeof VerificationOutcomeSchema>;
+export const VerificationTaskStatusSchema = z.enum([
+  'PENDING',
+  'IN_PROGRESS',
+  'CALLBACK_SCHEDULED',
+  'CONFIRMED',
+  'CANCELLED',
+  'ESCALATED',
+]);
+export type VerificationTaskStatus = z.infer<typeof VerificationTaskStatusSchema>;
+export const CallbackScheduleStatusSchema = z.enum([
+  'PENDING',
+  'TRIGGERED',
+  'COMPLETED',
+  'CANCELLED',
+]);
+export type CallbackScheduleStatus = z.infer<typeof CallbackScheduleStatusSchema>;
 export const ShipmentStatusSchema = z.enum([
   'PENDING_BOOKING',
   'BOOKED',

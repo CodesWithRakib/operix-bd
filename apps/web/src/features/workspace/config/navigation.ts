@@ -16,6 +16,7 @@ import {
   Megaphone,
   MessageSquareDot,
   Package,
+  PhoneCall,
   Plug,
   Share2,
   Shield,
@@ -37,6 +38,7 @@ export interface WorkspaceNavItem {
     | 'navInboxUnassigned'
     | 'navCustomers'
     | 'navOrders'
+    | 'navVerification'
     | 'navProducts'
     | 'navInventory'
     | 'navLeads'
@@ -106,6 +108,13 @@ export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroup[] = [
         labelKey: 'navOrders',
         icon: ShoppingCart,
         requiredPerm: 'orders.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/operations/verification',
+        labelKey: 'navVerification',
+        icon: PhoneCall,
+        requiredPerm: 'verification.tasks.read',
         staffOnly: true,
       },
       {

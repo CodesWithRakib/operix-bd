@@ -15,4 +15,5 @@ export * from './money.js';
 export * from './orders.js';
 export * from './phone.js';
 export * from './subscriptions.js';
+export * from './verification.js';
 export * from './widget.js';

@@ -18,7 +18,8 @@
     "db:seed:phase06": "tsx src/core/database/seeds/phase06-inbox.seed.ts",
     "db:seed:phase08": "tsx src/core/database/seeds/phase08-widget.seed.ts",
     "db:seed:phase09": "tsx src/core/database/seeds/phase09-catalog-orders.seed.ts",
-    "db:seed:dev": "tsx src/core/database/seeds/rbac.seed.ts && tsx src/core/database/seeds/phase04-reference.seed.ts && tsx src/core/database/seeds/dev-tenants.seed.ts && tsx src/core/database/seeds/dev-auth.seed.ts && tsx src/core/database/seeds/phase05-customers.seed.ts && tsx src/core/database/seeds/phase06-inbox.seed.ts && tsx src/core/database/seeds/phase08-widget.seed.ts && tsx src/core/database/seeds/phase09-catalog-orders.seed.ts"
+    "db:seed:phase10": "tsx src/core/database/seeds/phase10-verification.seed.ts",
+    "db:seed:dev": "tsx src/core/database/seeds/rbac.seed.ts && tsx src/core/database/seeds/phase04-reference.seed.ts && tsx src/core/database/seeds/dev-tenants.seed.ts && tsx src/core/database/seeds/dev-auth.seed.ts && tsx src/core/database/seeds/phase05-customers.seed.ts && tsx src/core/database/seeds/phase06-inbox.seed.ts && tsx src/core/database/seeds/phase08-widget.seed.ts && tsx src/core/database/seeds/phase09-catalog-orders.seed.ts && tsx src/core/database/seeds/phase10-verification.seed.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1176.0",

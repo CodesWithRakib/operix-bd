@@ -31,6 +31,7 @@ import { InboxModule } from './modules/inbox/inbox.module.js';
 import { MarketingModule } from './modules/marketing/marketing.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module.js';
+import { VerificationModule } from './modules/verification/verification.module.js';
 import { WebhooksModule } from './modules/webhooks/webhooks.module.js';
 import { WidgetGatewayModule } from './modules/widget-gateway/widget-gateway.module.js';
 import { RealtimeModule } from './realtime/realtime.module.js';
@@ -78,6 +79,7 @@ import { RealtimeModule } from './realtime/realtime.module.js';
     ChannelsModule,
     CatalogModule,
     OrdersModule,
+    VerificationModule,
     WebhooksModule,
     WidgetGatewayModule,
     MarketingModule,

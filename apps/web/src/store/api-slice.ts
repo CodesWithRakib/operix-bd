@@ -138,6 +138,7 @@ export const apiSlice = createApi({
     'Catalog',
     'Inventory',
     'Orders',
+    'Verification',
     'Webhooks',
     'Campaigns',
     'Referrals',

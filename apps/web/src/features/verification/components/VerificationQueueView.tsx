@@ -1,0 +1,218 @@
+'use client';
+
+import { useState } from 'react';
+import { Clock, PhoneCall } from 'lucide-react';
+import {
+  formatBdtMinor,
+  type PermissionKey,
+  type VerificationTaskDto,
+  type VerificationTaskStatus,
+} from '@operix/contracts';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  NativeSelect,
+  PageHeader,
+  StateBoundary,
+  StatusBadge,
+  cn,
+} from '@operix/ui';
+import { parseRtkError } from '../../../lib/auth-routing';
+import { useGetMeQuery } from '../../../store/api-slice';
+import { useAppDispatch, useAppSelector } from '../../../store/hooks';
+import { setActiveTenantId } from '../../../store/ui-slice';
+import { useGetAssignableAgentsQuery } from '../../inbox/api/inbox.api';
+import { useGetVerificationTasksQuery } from '../api/verification.api';
+import { CallWorkspacePanel } from './CallWorkspacePanel';
+
+export function sortVerificationQueueDueFirst(
+  tasks: readonly VerificationTaskDto[],
+): VerificationTaskDto[] {
+  return [...tasks].sort((a, b) => {
+    if (a.isCallbackDue !== b.isCallbackDue) {
+      return a.isCallbackDue ? -1 : 1;
+    }
+    const aCb = a.nextCallbackAt ? Date.parse(a.nextCallbackAt) : Number.POSITIVE_INFINITY;
+    const bCb = b.nextCallbackAt ? Date.parse(b.nextCallbackAt) : Number.POSITIVE_INFINITY;
+    if (aCb !== bCb) {
+      return aCb - bCb;
+    }
+    return Date.parse(a.createdAt) - Date.parse(b.createdAt);
+  });
+}
+
+export function VerificationQueueView() {
+  const dispatch = useAppDispatch();
+  const meQuery = useGetMeQuery();
+  const me = meQuery.data?.data;
+
+  const activeTenantId = useAppSelector((s) => s.ui.activeTenantId);
+  const resolvedTenantId = activeTenantId ?? me?.tenants[0]?.id ?? '';
+
+  const permSet = new Set<PermissionKey>((me?.permissions ?? []).map((p) => p.key));
+  const canAssign = permSet.has('verification.tasks.assign');
+  const canLogAttempt = permSet.has('verification.attempts.create');
+
+  const [statusFilter, setStatusFilter] = useState<VerificationTaskStatus | ''>('');
+  const [dueOnly, setDueOnly] = useState(false);
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+
+  const tasksQuery = useGetVerificationTasksQuery(
+    {
+      tenantId: resolvedTenantId,
+      page: 1,
+      limit: 50,
+      status: statusFilter || undefined,
+      dueOnly: dueOnly || undefined,
+    },
+    { skip: !resolvedTenantId },
+  );
+
+  const agentsQuery = useGetAssignableAgentsQuery(
+    { tenantId: resolvedTenantId },
+    { skip: !canAssign || !resolvedTenantId },
+  );
+
+  const items = tasksQuery.data?.data ?? [];
+  const selectedTask =
+    items.find((t) => t.id === selectedTaskId) ?? items[0] ?? null;
+  const parsedErr = parseRtkError(tasksQuery.error);
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title="COD Verification Queue"
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            {(me?.tenants.length ?? 0) > 0 ? (
+              <NativeSelect
+                aria-label="Filter verification tenant"
+                value={resolvedTenantId}
+                onChange={(e) => {
+                  dispatch(setActiveTenantId(e.target.value || null));
+                  setSelectedTaskId(null);
+                }}
+                className="w-48"
+              >
+                {me?.tenants.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            ) : null}
+
+            <NativeSelect
+              aria-label="Filter verification status"
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value as VerificationTaskStatus | '');
+                setSelectedTaskId(null);
+              }}
+              className="w-44"
+            >
+              <option value="">All Queue States</option>
+              <option value="PENDING">Pending</option>
+              <option value="CALLBACK_SCHEDULED">Callback Scheduled</option>
+              <option value="ESCALATED">Escalated</option>
+              <option value="CONFIRMED">Confirmed</option>
+              <option value="CANCELLED">Cancelled</option>
+            </NativeSelect>
+
+            <Button
+              type="button"
+              size="sm"
+              variant={dueOnly ? 'default' : 'outline'}
+              onClick={() => setDueOnly((v) => !v)}
+            >
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Due Callbacks Only</span>
+            </Button>
+          </div>
+        }
+      />
+
+      <StateBoundary
+        isLoading={tasksQuery.isLoading}
+        isEmpty={!tasksQuery.isLoading && !parsedErr && items.length === 0}
+        isForbidden={parsedErr?.status === 403}
+        errorMessage={parsedErr?.message ?? null}
+        requestId={parsedErr?.requestId ?? null}
+        onRetry={() => void tasksQuery.refetch()}
+        emptyTitle="All COD orders verified!"
+        emptyDescription="No pending COD verification tasks match the active filters."
+      >
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+          <div className="space-y-2 xl:col-span-5">
+            {items.map((task) => {
+              const isSelected = selectedTask?.id === task.id;
+              return (
+                <button
+                  key={task.id}
+                  type="button"
+                  onClick={() => setSelectedTaskId(task.id)}
+                  className={cn(
+                    'w-full cursor-pointer rounded-xl border bg-card p-3 text-left transition-colors hover:bg-muted/35',
+                    isSelected ? 'border-primary/70 bg-primary/5' : 'border-border/60',
+                  )}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-mono text-xs font-semibold text-foreground">
+                          {task.orderNumber}
+                        </span>
+                        {task.isCallbackDue ? (
+                          <Badge tone="warning">
+                            <Clock className="h-3 w-3" aria-hidden="true" />
+                            <span>Due Callback</span>
+                          </Badge>
+                        ) : null}
+                        {task.advisoryRiskFlags.length > 0 ? (
+                          <Badge tone="info">{task.advisoryRiskFlags.length} note(s)</Badge>
+                        ) : null}
+                      </div>
+                      <p className="truncate text-xs font-medium text-foreground">
+                        {task.customerDisplayName}
+                      </p>
+                      <p className="text-[11px] text-muted-foreground">
+                        {task.area}, {task.district} · Attempts {task.attemptCount}/{task.maxAttempts}
+                      </p>
+                    </div>
+                    <div className="shrink-0 space-y-1 text-right">
+                      <StatusBadge status={task.status} />
+                      <p className="font-mono text-xs font-medium text-foreground">
+                        {formatBdtMinor(task.codCollectibleMinor, 'en')}
+                      </p>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="xl:col-span-7">
+            {selectedTask ? (
+              <CallWorkspacePanel
+                task={selectedTask}
+                tenantId={resolvedTenantId}
+                agents={agentsQuery.data?.data ?? []}
+                canAssign={canAssign}
+                canLogAttempt={canLogAttempt}
+              />
+            ) : (
+              <Card>
+                <CardContent className="flex flex-col items-center justify-center gap-2 p-8 text-center text-xs text-muted-foreground">
+                  <PhoneCall className="h-5 w-5 text-primary/70" aria-hidden="true" />
+                  <p>Select a COD order task to open the call workspace.</p>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        </div>
+      </StateBoundary>
+    </div>
+  );
+}

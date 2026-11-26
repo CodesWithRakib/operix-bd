@@ -688,6 +688,8 @@ export const REALTIME_EVENTS = {
   MESSAGE_STATUS_CHANGED: 'inbox.message.status_changed',
   CONVERSATION_ASSIGNED: 'inbox.conversation.assigned',
   CONVERSATION_UPDATED: 'inbox.conversation.updated',
+  VERIFICATION_CALLBACK_DUE: 'verification.callback_due',
+  VERIFICATION_TASK_UPDATED: 'verification.task.updated',
 } as const;
 
 export interface InboxMessageRealtimePayload {

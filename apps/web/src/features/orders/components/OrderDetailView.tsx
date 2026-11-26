@@ -383,6 +383,60 @@ export function OrderDetailView({
                 </CardContent>
               </Card>
 
+              {order.verification ? (
+                <Card>
+                  <CardContent className="space-y-2.5 p-4 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-sm font-semibold text-foreground">
+                        COD Verification ({order.verification.attemptCount}/
+                        {order.verification.maxAttempts})
+                      </h3>
+                      <StatusBadge status={order.verification.status} />
+                    </div>
+                    {order.verification.nextCallbackAt ? (
+                      <p className="text-[11px] text-amber-800">
+                        Scheduled Callback:{' '}
+                        {new Date(order.verification.nextCallbackAt).toLocaleString()}
+                      </p>
+                    ) : null}
+                    {order.verification.attempts.length === 0 ? (
+                      <p className="text-[11px] text-muted-foreground">
+                        No verification calls logged yet.
+                      </p>
+                    ) : (
+                      <div className="space-y-1.5">
+                        {order.verification.attempts.map((att) => (
+                          <div
+                            key={att.id}
+                            className="rounded-md border border-border/50 bg-muted/20 p-2"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <StatusBadge status={att.outcome} />
+                              <span className="text-[10px] text-muted-foreground">
+                                {new Date(att.createdAt).toLocaleString()}
+                              </span>
+                            </div>
+                            {att.notes ? <p className="mt-1 text-foreground">{att.notes}</p> : null}
+                            <p className="mt-0.5 text-[10px] text-muted-foreground">
+                              {att.actorUserName ?? 'Agent'}
+                              {att.durationSeconds !== null ? ` · ${att.durationSeconds}s` : ''}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {isStaff ? (
+                      <Link
+                        href="/app/operations/verification"
+                        className="inline-block text-[11px] font-medium text-primary hover:underline"
+                      >
+                        Open COD Verification Queue →
+                      </Link>
+                    ) : null}
+                  </CardContent>
+                </Card>
+              ) : null}
+
               <Card>
                 <CardContent className="space-y-2.5 p-4 text-xs">
                   <h3 className="text-sm font-semibold text-foreground">

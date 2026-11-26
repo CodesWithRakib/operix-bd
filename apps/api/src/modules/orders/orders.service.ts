@@ -56,6 +56,7 @@ import { RealtimeEmitterService } from '../../realtime/realtime-emitter.service.
 import type { AuthenticatedPrincipal } from '../access-control/access-control.types.js';
 import { CatalogService } from '../catalog/catalog.service.js';
 import { UsageMeteringService } from '../subscriptions/usage-metering.service.js';
+import { VerificationLifecycleService } from '../verification/verification-lifecycle.service.js';
 import { OrderPricingService } from './order-pricing.service.js';
 import {
   assertValidOrderTransition,
@@ -94,7 +95,165 @@ export class OrdersService {
     @Inject(AuditService) private readonly auditService: AuditService,
     @Inject(OutboxService) private readonly outboxService: OutboxService,
     @Inject(RealtimeEmitterService) private readonly realtimeEmitter: RealtimeEmitterService,
+    @Inject(VerificationLifecycleService)
+    private readonly verificationLifecycle: VerificationLifecycleService,
   ) {}
+
+  async getOrderStatusInTx(
+    tx: OperixTx,
+    tenantId: string,
+    orderId: string,
+  ): Promise<OrderStatus> {
+    const [row] = await tx
+      .select({ status: orders.status })
+      .from(orders)
+      .where(and(eq(orders.tenantId, tenantId), eq(orders.id, orderId)))
+      .limit(1);
+    if (!row) {
+      throw new DomainException('RESOURCE_NOT_FOUND', 'Order not found.');
+    }
+    return row.status as OrderStatus;
+  }
+
+  async confirmAndReadyToShipInTx(
+    tx: OperixTx,
+    input: {
+      tenantId: string;
+      orderId: string;
+      actorUserId: string;
+      reason: string;
+      ipAddress: string | null;
+    },
+  ): Promise<OrderStatus> {
+    const [existing] = await tx
+      .select()
+      .from(orders)
+      .where(and(eq(orders.tenantId, input.tenantId), eq(orders.id, input.orderId)))
+      .for('update');
+
+    if (!existing) {
+      throw new DomainException('RESOURCE_NOT_FOUND', 'Order not found.');
+    }
+
+    const fromStatus = existing.status as OrderStatus;
+    const now = new Date();
+    if (fromStatus === 'CONFIRMED') {
+      assertValidOrderTransition('CONFIRMED', 'READY_TO_SHIP');
+      await tx.insert(orderStatusHistory).values({
+        tenantId: input.tenantId,
+        orderId: existing.id,
+        fromStatus: 'CONFIRMED',
+        toStatus: 'READY_TO_SHIP',
+        changedBy: input.actorUserId,
+        reason: input.reason,
+      });
+    } else {
+      assertValidOrderTransition(fromStatus, 'CONFIRMED');
+      assertValidOrderTransition('CONFIRMED', 'READY_TO_SHIP');
+      await tx.insert(orderStatusHistory).values([
+        {
+          tenantId: input.tenantId,
+          orderId: existing.id,
+          fromStatus,
+          toStatus: 'CONFIRMED',
+          changedBy: input.actorUserId,
+          reason: input.reason,
+        },
+        {
+          tenantId: input.tenantId,
+          orderId: existing.id,
+          fromStatus: 'CONFIRMED',
+          toStatus: 'READY_TO_SHIP',
+          changedBy: input.actorUserId,
+          reason: 'COD verification confirmed; moved to Ready-to-Ship queue',
+        },
+      ]);
+    }
+
+    await tx
+      .update(orders)
+      .set({
+        status: 'READY_TO_SHIP',
+        confirmedAt: existing.confirmedAt ?? now,
+        updatedAt: now,
+      })
+      .where(and(eq(orders.tenantId, input.tenantId), eq(orders.id, existing.id)));
+
+    await this.auditService.record(tx, {
+      tenantId: input.tenantId,
+      actorUserId: input.actorUserId,
+      actorType: 'USER',
+      action: 'orders.status_changed',
+      entityType: 'order',
+      entityId: existing.id,
+      beforeData: { status: fromStatus },
+      afterData: { status: 'READY_TO_SHIP' },
+      reason: input.reason,
+      ipAddress: input.ipAddress,
+    });
+
+    return 'READY_TO_SHIP';
+  }
+
+  async putOrderOnHoldInTx(
+    tx: OperixTx,
+    input: {
+      tenantId: string;
+      orderId: string;
+      actorUserId: string;
+      reason: string;
+      ipAddress: string | null;
+    },
+  ): Promise<OrderStatus> {
+    const [existing] = await tx
+      .select()
+      .from(orders)
+      .where(and(eq(orders.tenantId, input.tenantId), eq(orders.id, input.orderId)))
+      .for('update');
+
+    if (!existing) {
+      throw new DomainException('RESOURCE_NOT_FOUND', 'Order not found.');
+    }
+
+    const fromStatus = existing.status as OrderStatus;
+    if (fromStatus === 'ON_HOLD') {
+      return 'ON_HOLD';
+    }
+
+    assertValidOrderTransition(fromStatus, 'ON_HOLD');
+
+    await tx
+      .update(orders)
+      .set({
+        status: 'ON_HOLD',
+        updatedAt: new Date(),
+      })
+      .where(and(eq(orders.tenantId, input.tenantId), eq(orders.id, existing.id)));
+
+    await tx.insert(orderStatusHistory).values({
+      tenantId: input.tenantId,
+      orderId: existing.id,
+      fromStatus,
+      toStatus: 'ON_HOLD',
+      changedBy: input.actorUserId,
+      reason: input.reason,
+    });
+
+    await this.auditService.record(tx, {
+      tenantId: input.tenantId,
+      actorUserId: input.actorUserId,
+      actorType: 'USER',
+      action: 'orders.status_changed',
+      entityType: 'order',
+      entityId: existing.id,
+      beforeData: { status: fromStatus },
+      afterData: { status: 'ON_HOLD' },
+      reason: input.reason,
+      ipAddress: input.ipAddress,
+    });
+
+    return 'ON_HOLD';
+  }
 
   private getScope(principal: AuthenticatedPrincipal, permKey: PermissionKey) {
     return principal.effectivePermissions.get(permKey) ?? null;
@@ -280,6 +439,12 @@ export class OrdersService {
       createdAt: n.row.createdAt.toISOString(),
     }));
 
+    const verification = await this.verificationLifecycle.getOrderVerificationSummaryInTx(
+      tx,
+      tenantId,
+      orderId,
+    );
+
     return {
       id: o.id,
       tenantId: o.tenantId,
@@ -310,6 +475,7 @@ export class OrdersService {
       statusHistory,
       orderNotes: mappedNotes,
       duplicateWarning,
+      verification,
       createdAt: o.createdAt.toISOString(),
       updatedAt: o.updatedAt.toISOString(),
     };
@@ -724,6 +890,18 @@ export class OrdersService {
           : 'Order created',
       });
 
+      if (initialStatus === 'PENDING_VERIFICATION') {
+        await this.verificationLifecycle.ensureTaskForOrderInTx(tx, {
+          tenantId: input.tenantId,
+          orderId: createdOrder.id,
+          customerId: customer.id,
+          assignedUserId,
+          district: input.dto.shippingAddress.district,
+          area: input.dto.shippingAddress.area,
+          addressLine: input.dto.shippingAddress.addressLine,
+        });
+      }
+
       const outboxIds: string[] = [];
       for (const lt of pricing.lineTotals) {
         const stockRes = await this.catalogService.adjustStockInTx(tx, {
@@ -1013,34 +1191,155 @@ export class OrdersService {
     dto: TransitionOrderStatusDto;
     ipAddress: string | null;
   }): Promise<OrderDetailDto> {
-    const { detail, outboxId } = await this.tenantDb.withTenant(input.tenantId, async (tx) => {
-      const [existing] = await tx
-        .select()
-        .from(orders)
-        .where(and(eq(orders.tenantId, input.tenantId), eq(orders.id, input.orderId)))
-        .for('update');
+    const { detail, outboxId, cancelledCbIds } = await this.tenantDb.withTenant(
+      input.tenantId,
+      async (tx) => {
+        const [existing] = await tx
+          .select()
+          .from(orders)
+          .where(and(eq(orders.tenantId, input.tenantId), eq(orders.id, input.orderId)))
+          .for('update');
 
-      if (!existing) {
-        throw new DomainException('RESOURCE_NOT_FOUND', 'Order not found.');
-      }
-      this.assertOrderAccess(input.principal, 'orders.update', existing);
+        if (!existing) {
+          throw new DomainException('RESOURCE_NOT_FOUND', 'Order not found.');
+        }
+        this.assertOrderAccess(input.principal, 'orders.update', existing);
 
-      const fromStatus = existing.status as OrderStatus;
-      assertValidOrderTransition(fromStatus, input.dto.toStatus);
+        const fromStatus = existing.status as OrderStatus;
+        assertValidOrderTransition(fromStatus, input.dto.toStatus);
 
+        await tx
+          .update(orders)
+          .set({
+            status: input.dto.toStatus,
+            ...(input.dto.toStatus === 'CONFIRMED' && !existing.confirmedAt
+              ? { confirmedAt: new Date() }
+              : {}),
+            ...(input.dto.toStatus === 'CANCELLED'
+              ? {
+                  cancelledAt: new Date(),
+                  cancelReason: input.dto.reason ?? 'Status transitioned to CANCELLED',
+                }
+              : {}),
+            updatedAt: new Date(),
+          })
+          .where(and(eq(orders.tenantId, input.tenantId), eq(orders.id, existing.id)));
+
+        await tx.insert(orderStatusHistory).values({
+          tenantId: input.tenantId,
+          orderId: existing.id,
+          fromStatus,
+          toStatus: input.dto.toStatus,
+          changedBy: input.principal.userId,
+          reason: input.dto.reason ?? null,
+        });
+
+        let cbIds: string[] = [];
+        if (input.dto.toStatus === 'CANCELLED') {
+          await this.releaseOrderStockInTx(tx, {
+            tenantId: input.tenantId,
+            orderId: existing.id,
+            orderNumber: existing.orderNumber,
+            reason: input.dto.reason ?? 'Order cancelled',
+            actorUserId: input.principal.userId,
+          });
+          cbIds = await this.verificationLifecycle.cancelTaskForOrderInTx(tx, {
+            tenantId: input.tenantId,
+            orderId: existing.id,
+            actorUserId: input.principal.userId,
+            reason: input.dto.reason ?? 'Order cancelled externally',
+          });
+        }
+
+        await this.auditService.record(tx, {
+          tenantId: input.tenantId,
+          actorUserId: input.principal.userId,
+          actorType: 'USER',
+          action: 'orders.status_changed',
+          entityType: 'order',
+          entityId: existing.id,
+          beforeData: { status: fromStatus },
+          afterData: { status: input.dto.toStatus },
+          reason: input.dto.reason ?? null,
+          ipAddress: input.ipAddress,
+        });
+
+        const obId = await this.outboxService.writeInTx(tx, {
+          tenantId: input.tenantId,
+          aggregateType: 'order',
+          aggregateId: existing.id,
+          eventName: 'orders.status_changed',
+          queueName: 'notifications',
+          payload: {
+            tenantId: input.tenantId,
+            orderId: existing.id,
+            orderNumber: existing.orderNumber,
+            fromStatus,
+            toStatus: input.dto.toStatus,
+          },
+        });
+
+        const d = await this.fetchOrderDetailInTx(tx, input.principal, input.tenantId, existing.id);
+        return { detail: d, outboxId: obId, cancelledCbIds: cbIds };
+      },
+    );
+
+    await this.verificationLifecycle.cancelDelayedCallbackJobs(cancelledCbIds);
+    await this.outboxService.notifyRelayBestEffort(outboxId);
+    return detail;
+  }
+
+  async requestCancelInTx(
+    tx: OperixTx,
+    input: {
+      principal: AuthenticatedPrincipal;
+      tenantId: string;
+      orderId: string;
+      dto: CancelOrderRequestDto;
+      ipAddress: string | null;
+    },
+  ): Promise<{
+    res: CancelOrderResponseDto;
+    outboxId: string | null;
+    cancelledCallbackScheduleIds: string[];
+  }> {
+    const [existing] = await tx
+      .select()
+      .from(orders)
+      .where(and(eq(orders.tenantId, input.tenantId), eq(orders.id, input.orderId)))
+      .for('update');
+
+    if (!existing) {
+      throw new DomainException('RESOURCE_NOT_FOUND', 'Order not found.');
+    }
+    this.assertOrderAccess(input.principal, 'orders.cancel.request', existing);
+
+    const currentStatus = existing.status as OrderStatus;
+    if (NON_DIRECT_CANCELLABLE_STATUSES.has(currentStatus)) {
+      throw new DomainException(
+        'INVALID_STATE_TRANSITION',
+        `Order in status ${currentStatus} cannot be cancelled directly via cancel request.`,
+      );
+    }
+
+    const [settingsRow] = await tx
+      .select({ cancelThresholdMinor: tenantSettings.cancelClientApprovalThresholdMinor })
+      .from(tenantSettings)
+      .where(eq(tenantSettings.tenantId, input.tenantId))
+      .limit(1);
+
+    const thresholdMinor = settingsRow?.cancelThresholdMinor ?? 500000;
+    const canImmediateCancel =
+      (currentStatus === 'DRAFT' || currentStatus === 'PENDING_VERIFICATION') &&
+      existing.totalMinor <= thresholdMinor;
+
+    if (canImmediateCancel) {
       await tx
         .update(orders)
         .set({
-          status: input.dto.toStatus,
-          ...(input.dto.toStatus === 'CONFIRMED' && !existing.confirmedAt
-            ? { confirmedAt: new Date() }
-            : {}),
-          ...(input.dto.toStatus === 'CANCELLED'
-            ? {
-                cancelledAt: new Date(),
-                cancelReason: input.dto.reason ?? 'Status transitioned to CANCELLED',
-              }
-            : {}),
+          status: 'CANCELLED',
+          cancelReason: input.dto.reason,
+          cancelledAt: new Date(),
           updatedAt: new Date(),
         })
         .where(and(eq(orders.tenantId, input.tenantId), eq(orders.id, existing.id)));
@@ -1048,208 +1347,29 @@ export class OrdersService {
       await tx.insert(orderStatusHistory).values({
         tenantId: input.tenantId,
         orderId: existing.id,
-        fromStatus,
-        toStatus: input.dto.toStatus,
+        fromStatus: currentStatus,
+        toStatus: 'CANCELLED',
         changedBy: input.principal.userId,
-        reason: input.dto.reason ?? null,
+        reason: input.dto.reason,
       });
 
-      if (input.dto.toStatus === 'CANCELLED') {
-        await this.releaseOrderStockInTx(tx, {
-          tenantId: input.tenantId,
-          orderId: existing.id,
-          orderNumber: existing.orderNumber,
-          reason: input.dto.reason ?? 'Order cancelled',
-          actorUserId: input.principal.userId,
-        });
-      }
-
-      await this.auditService.record(tx, {
+      await this.releaseOrderStockInTx(tx, {
         tenantId: input.tenantId,
+        orderId: existing.id,
+        orderNumber: existing.orderNumber,
+        reason: input.dto.reason,
         actorUserId: input.principal.userId,
-        actorType: 'USER',
-        action: 'orders.status_changed',
-        entityType: 'order',
-        entityId: existing.id,
-        beforeData: { status: fromStatus },
-        afterData: { status: input.dto.toStatus },
-        reason: input.dto.reason ?? null,
-        ipAddress: input.ipAddress,
       });
 
-      const obId = await this.outboxService.writeInTx(tx, {
-        tenantId: input.tenantId,
-        aggregateType: 'order',
-        aggregateId: existing.id,
-        eventName: 'orders.status_changed',
-        queueName: 'notifications',
-        payload: {
+      const cancelledCallbackScheduleIds = await this.verificationLifecycle.cancelTaskForOrderInTx(
+        tx,
+        {
           tenantId: input.tenantId,
           orderId: existing.id,
-          orderNumber: existing.orderNumber,
-          fromStatus,
-          toStatus: input.dto.toStatus,
+          actorUserId: input.principal.userId,
+          reason: input.dto.reason,
         },
-      });
-
-      const d = await this.fetchOrderDetailInTx(tx, input.principal, input.tenantId, existing.id);
-      return { detail: d, outboxId: obId };
-    });
-
-    await this.outboxService.notifyRelayBestEffort(outboxId);
-    return detail;
-  }
-
-  async requestCancel(input: {
-    principal: AuthenticatedPrincipal;
-    tenantId: string;
-    orderId: string;
-    dto: CancelOrderRequestDto;
-    ipAddress: string | null;
-  }): Promise<CancelOrderResponseDto> {
-    const { res, outboxId } = await this.tenantDb.withTenant(input.tenantId, async (tx) => {
-      const [existing] = await tx
-        .select()
-        .from(orders)
-        .where(and(eq(orders.tenantId, input.tenantId), eq(orders.id, input.orderId)))
-        .for('update');
-
-      if (!existing) {
-        throw new DomainException('RESOURCE_NOT_FOUND', 'Order not found.');
-      }
-      this.assertOrderAccess(input.principal, 'orders.cancel.request', existing);
-
-      const currentStatus = existing.status as OrderStatus;
-      if (NON_DIRECT_CANCELLABLE_STATUSES.has(currentStatus)) {
-        throw new DomainException(
-          'INVALID_STATE_TRANSITION',
-          `Order in status ${currentStatus} cannot be cancelled directly via cancel request.`,
-        );
-      }
-
-      const [settingsRow] = await tx
-        .select({ cancelThresholdMinor: tenantSettings.cancelClientApprovalThresholdMinor })
-        .from(tenantSettings)
-        .where(eq(tenantSettings.tenantId, input.tenantId))
-        .limit(1);
-
-      const thresholdMinor = settingsRow?.cancelThresholdMinor ?? 500000;
-      const canImmediateCancel =
-        (currentStatus === 'DRAFT' || currentStatus === 'PENDING_VERIFICATION') &&
-        existing.totalMinor <= thresholdMinor;
-
-      if (canImmediateCancel) {
-        await tx
-          .update(orders)
-          .set({
-            status: 'CANCELLED',
-            cancelReason: input.dto.reason,
-            cancelledAt: new Date(),
-            updatedAt: new Date(),
-          })
-          .where(and(eq(orders.tenantId, input.tenantId), eq(orders.id, existing.id)));
-
-        await tx.insert(orderStatusHistory).values({
-          tenantId: input.tenantId,
-          orderId: existing.id,
-          fromStatus: currentStatus,
-          toStatus: 'CANCELLED',
-          changedBy: input.principal.userId,
-          reason: input.dto.reason,
-        });
-
-        await this.releaseOrderStockInTx(tx, {
-          tenantId: input.tenantId,
-          orderId: existing.id,
-          orderNumber: existing.orderNumber,
-          reason: input.dto.reason,
-          actorUserId: input.principal.userId,
-        });
-
-        await this.auditService.record(tx, {
-          tenantId: input.tenantId,
-          actorUserId: input.principal.userId,
-          actorType: 'USER',
-          action: 'orders.cancel_requested',
-          entityType: 'order',
-          entityId: existing.id,
-          beforeData: { status: currentStatus },
-          afterData: { status: 'CANCELLED', immediate: true },
-          reason: input.dto.reason,
-          ipAddress: input.ipAddress,
-        });
-
-        const detail = await this.fetchOrderDetailInTx(
-          tx,
-          input.principal,
-          input.tenantId,
-          existing.id,
-        );
-        return {
-          res: { order: detail, approvalRequired: false, approvalId: null },
-          outboxId: null as string | null,
-        };
-      }
-
-      const [existingPending] = await tx
-        .select({ id: clientApprovals.id })
-        .from(clientApprovals)
-        .where(
-          and(
-            eq(clientApprovals.tenantId, input.tenantId),
-            eq(clientApprovals.entityType, 'order'),
-            eq(clientApprovals.entityId, existing.id),
-            eq(clientApprovals.approvalType, 'HIGH_VALUE_CANCEL'),
-            eq(clientApprovals.status, 'PENDING'),
-          ),
-        )
-        .limit(1);
-
-      if (existingPending) {
-        throw new DomainException(
-          'APPROVAL_ALREADY_PROCESSED',
-          'A cancellation approval request is already pending for this order.',
-        );
-      }
-
-      if (currentStatus !== 'ON_HOLD') {
-        await tx
-          .update(orders)
-          .set({
-            status: 'ON_HOLD',
-            updatedAt: new Date(),
-          })
-          .where(and(eq(orders.tenantId, input.tenantId), eq(orders.id, existing.id)));
-
-        await tx.insert(orderStatusHistory).values({
-          tenantId: input.tenantId,
-          orderId: existing.id,
-          fromStatus: currentStatus,
-          toStatus: 'ON_HOLD',
-          changedBy: input.principal.userId,
-          reason: `Cancellation approval requested: ${input.dto.reason}`,
-        });
-      }
-
-      const [approval] = await tx
-        .insert(clientApprovals)
-        .values({
-          tenantId: input.tenantId,
-          approvalType: 'HIGH_VALUE_CANCEL',
-          entityType: 'order',
-          entityId: existing.id,
-          requestedBy: input.principal.userId,
-          status: 'PENDING',
-          payloadSnapshot: {
-            orderNumber: existing.orderNumber,
-            previousStatus: currentStatus,
-            totalMinor: existing.totalMinor,
-            thresholdMinor,
-            reason: input.dto.reason,
-          },
-          expiresAt: new Date(Date.now() + 72 * 60 * 60 * 1000),
-        })
-        .returning({ id: clientApprovals.id });
+      );
 
       await this.auditService.record(tx, {
         tenantId: input.tenantId,
@@ -1259,23 +1379,9 @@ export class OrdersService {
         entityType: 'order',
         entityId: existing.id,
         beforeData: { status: currentStatus },
-        afterData: { status: 'ON_HOLD', approvalId: approval?.id ?? null },
+        afterData: { status: 'CANCELLED', immediate: true },
         reason: input.dto.reason,
         ipAddress: input.ipAddress,
-      });
-
-      const obId = await this.outboxService.writeInTx(tx, {
-        tenantId: input.tenantId,
-        aggregateType: 'order',
-        aggregateId: existing.id,
-        eventName: 'orders.cancel_approval_requested',
-        queueName: 'notifications',
-        payload: {
-          tenantId: input.tenantId,
-          orderId: existing.id,
-          orderNumber: existing.orderNumber,
-          approvalId: approval?.id ?? null,
-        },
       });
 
       const detail = await this.fetchOrderDetailInTx(
@@ -1285,11 +1391,125 @@ export class OrdersService {
         existing.id,
       );
       return {
-        res: { order: detail, approvalRequired: true, approvalId: approval?.id ?? null },
-        outboxId: obId,
+        res: { order: detail, approvalRequired: false, approvalId: null },
+        outboxId: null as string | null,
+        cancelledCallbackScheduleIds,
       };
+    }
+
+    const [existingPending] = await tx
+      .select({ id: clientApprovals.id })
+      .from(clientApprovals)
+      .where(
+        and(
+          eq(clientApprovals.tenantId, input.tenantId),
+          eq(clientApprovals.entityType, 'order'),
+          eq(clientApprovals.entityId, existing.id),
+          eq(clientApprovals.approvalType, 'HIGH_VALUE_CANCEL'),
+          eq(clientApprovals.status, 'PENDING'),
+        ),
+      )
+      .limit(1);
+
+    if (existingPending) {
+      throw new DomainException(
+        'APPROVAL_ALREADY_PROCESSED',
+        'A cancellation approval request is already pending for this order.',
+      );
+    }
+
+    if (currentStatus !== 'ON_HOLD') {
+      await tx
+        .update(orders)
+        .set({
+          status: 'ON_HOLD',
+          updatedAt: new Date(),
+        })
+        .where(and(eq(orders.tenantId, input.tenantId), eq(orders.id, existing.id)));
+
+      await tx.insert(orderStatusHistory).values({
+        tenantId: input.tenantId,
+        orderId: existing.id,
+        fromStatus: currentStatus,
+        toStatus: 'ON_HOLD',
+        changedBy: input.principal.userId,
+        reason: `Cancellation approval requested: ${input.dto.reason}`,
+      });
+    }
+
+    const [approval] = await tx
+      .insert(clientApprovals)
+      .values({
+        tenantId: input.tenantId,
+        approvalType: 'HIGH_VALUE_CANCEL',
+        entityType: 'order',
+        entityId: existing.id,
+        requestedBy: input.principal.userId,
+        status: 'PENDING',
+        payloadSnapshot: {
+          orderNumber: existing.orderNumber,
+          previousStatus: currentStatus,
+          totalMinor: existing.totalMinor,
+          thresholdMinor,
+          reason: input.dto.reason,
+        },
+        expiresAt: new Date(Date.now() + 72 * 60 * 60 * 1000),
+      })
+      .returning({ id: clientApprovals.id });
+
+    await this.auditService.record(tx, {
+      tenantId: input.tenantId,
+      actorUserId: input.principal.userId,
+      actorType: 'USER',
+      action: 'orders.cancel_requested',
+      entityType: 'order',
+      entityId: existing.id,
+      beforeData: { status: currentStatus },
+      afterData: { status: 'ON_HOLD', approvalId: approval?.id ?? null },
+      reason: input.dto.reason,
+      ipAddress: input.ipAddress,
     });
 
+    const obId = await this.outboxService.writeInTx(tx, {
+      tenantId: input.tenantId,
+      aggregateType: 'order',
+      aggregateId: existing.id,
+      eventName: 'orders.cancel_approval_requested',
+      queueName: 'notifications',
+      payload: {
+        tenantId: input.tenantId,
+        orderId: existing.id,
+        orderNumber: existing.orderNumber,
+        approvalId: approval?.id ?? null,
+      },
+    });
+
+    const detail = await this.fetchOrderDetailInTx(
+      tx,
+      input.principal,
+      input.tenantId,
+      existing.id,
+    );
+    return {
+      res: { order: detail, approvalRequired: true, approvalId: approval?.id ?? null },
+      outboxId: obId,
+      cancelledCallbackScheduleIds: [],
+    };
+  }
+
+  async requestCancel(input: {
+    principal: AuthenticatedPrincipal;
+    tenantId: string;
+    orderId: string;
+    dto: CancelOrderRequestDto;
+    ipAddress: string | null;
+  }): Promise<CancelOrderResponseDto> {
+    const { res, outboxId, cancelledCallbackScheduleIds } = await this.tenantDb.withTenant(
+      input.tenantId,
+      async (tx) => this.requestCancelInTx(tx, input),
+    );
+
+    await this.verificationLifecycle.cancelDelayedCallbackJobs(cancelledCallbackScheduleIds);
     if (outboxId) {
       await this.outboxService.notifyRelayBestEffort(outboxId);
     }
@@ -1303,121 +1523,141 @@ export class OrdersService {
     dto: ApproveCancelOrderDto;
     ipAddress: string | null;
   }): Promise<OrderDetailDto> {
-    return this.tenantDb.withTenant(input.tenantId, async (tx) => {
-      const [existing] = await tx
-        .select()
-        .from(orders)
-        .where(and(eq(orders.tenantId, input.tenantId), eq(orders.id, input.orderId)))
-        .for('update');
+    const { detail, cancelledCbIds } = await this.tenantDb.withTenant(
+      input.tenantId,
+      async (tx) => {
+        const [existing] = await tx
+          .select()
+          .from(orders)
+          .where(and(eq(orders.tenantId, input.tenantId), eq(orders.id, input.orderId)))
+          .for('update');
 
-      if (!existing) {
-        throw new DomainException('RESOURCE_NOT_FOUND', 'Order not found.');
-      }
+        if (!existing) {
+          throw new DomainException('RESOURCE_NOT_FOUND', 'Order not found.');
+        }
 
-      const [approval] = await tx
-        .select()
-        .from(clientApprovals)
-        .where(
-          and(
-            eq(clientApprovals.tenantId, input.tenantId),
-            eq(clientApprovals.entityType, 'order'),
-            eq(clientApprovals.entityId, existing.id),
-            eq(clientApprovals.approvalType, 'HIGH_VALUE_CANCEL'),
-            eq(clientApprovals.status, 'PENDING'),
-          ),
-        )
-        .limit(1);
+        const [approval] = await tx
+          .select()
+          .from(clientApprovals)
+          .where(
+            and(
+              eq(clientApprovals.tenantId, input.tenantId),
+              eq(clientApprovals.entityType, 'order'),
+              eq(clientApprovals.entityId, existing.id),
+              eq(clientApprovals.approvalType, 'HIGH_VALUE_CANCEL'),
+              eq(clientApprovals.status, 'PENDING'),
+            ),
+          )
+          .limit(1);
 
-      if (!approval) {
-        throw new DomainException(
-          'APPROVAL_ALREADY_PROCESSED',
-          'No pending cancellation approval found for this order.',
-        );
-      }
+        if (!approval) {
+          throw new DomainException(
+            'APPROVAL_ALREADY_PROCESSED',
+            'No pending cancellation approval found for this order.',
+          );
+        }
 
-      await tx
-        .update(clientApprovals)
-        .set({
-          status: input.dto.decision,
-          decisionBy: input.principal.userId,
-          decisionAt: new Date(),
-          decisionReason: input.dto.reason,
-          updatedAt: new Date(),
-        })
-        .where(eq(clientApprovals.id, approval.id));
-
-      const currentStatus = existing.status as OrderStatus;
-      const snap = approval.payloadSnapshot as { previousStatus?: OrderStatus; reason?: string };
-
-      if (input.dto.decision === 'APPROVED') {
         await tx
-          .update(orders)
+          .update(clientApprovals)
           .set({
-            status: 'CANCELLED',
-            cancelReason: snap.reason ?? input.dto.reason,
-            cancelledAt: new Date(),
+            status: input.dto.decision,
+            decisionBy: input.principal.userId,
+            decisionAt: new Date(),
+            decisionReason: input.dto.reason,
             updatedAt: new Date(),
           })
-          .where(and(eq(orders.tenantId, input.tenantId), eq(orders.id, existing.id)));
+          .where(eq(clientApprovals.id, approval.id));
 
-        await tx.insert(orderStatusHistory).values({
-          tenantId: input.tenantId,
-          orderId: existing.id,
-          fromStatus: currentStatus,
-          toStatus: 'CANCELLED',
-          changedBy: input.principal.userId,
-          reason: `Cancellation approved: ${input.dto.reason}`,
-        });
+        const currentStatus = existing.status as OrderStatus;
+        const snap = approval.payloadSnapshot as { previousStatus?: OrderStatus; reason?: string };
+        let cbIds: string[] = [];
 
-        await this.releaseOrderStockInTx(tx, {
+        if (input.dto.decision === 'APPROVED') {
+          await tx
+            .update(orders)
+            .set({
+              status: 'CANCELLED',
+              cancelReason: snap.reason ?? input.dto.reason,
+              cancelledAt: new Date(),
+              updatedAt: new Date(),
+            })
+            .where(and(eq(orders.tenantId, input.tenantId), eq(orders.id, existing.id)));
+
+          await tx.insert(orderStatusHistory).values({
+            tenantId: input.tenantId,
+            orderId: existing.id,
+            fromStatus: currentStatus,
+            toStatus: 'CANCELLED',
+            changedBy: input.principal.userId,
+            reason: `Cancellation approved: ${input.dto.reason}`,
+          });
+
+          await this.releaseOrderStockInTx(tx, {
+            tenantId: input.tenantId,
+            orderId: existing.id,
+            orderNumber: existing.orderNumber,
+            reason: input.dto.reason,
+            actorUserId: input.principal.userId,
+          });
+
+          cbIds = await this.verificationLifecycle.cancelTaskForOrderInTx(tx, {
+            tenantId: input.tenantId,
+            orderId: existing.id,
+            actorUserId: input.principal.userId,
+            reason: `Cancellation approved: ${input.dto.reason}`,
+          });
+        } else {
+          const restoreStatus: OrderStatus =
+            snap.previousStatus && snap.previousStatus !== 'ON_HOLD'
+              ? snap.previousStatus
+              : 'CONFIRMED';
+
+          await tx
+            .update(orders)
+            .set({
+              status: restoreStatus,
+              updatedAt: new Date(),
+            })
+            .where(and(eq(orders.tenantId, input.tenantId), eq(orders.id, existing.id)));
+
+          await tx.insert(orderStatusHistory).values({
+            tenantId: input.tenantId,
+            orderId: existing.id,
+            fromStatus: currentStatus,
+            toStatus: restoreStatus,
+            changedBy: input.principal.userId,
+            reason: `Cancellation rejected: ${input.dto.reason}`,
+          });
+        }
+
+        await this.auditService.record(tx, {
           tenantId: input.tenantId,
-          orderId: existing.id,
-          orderNumber: existing.orderNumber,
-          reason: input.dto.reason,
           actorUserId: input.principal.userId,
+          actorType: 'USER',
+          action: 'orders.cancel_decided',
+          entityType: 'order',
+          entityId: existing.id,
+          beforeData: { status: currentStatus },
+          afterData: {
+            decision: input.dto.decision,
+            approvalId: approval.id,
+          },
+          reason: input.dto.reason,
+          ipAddress: input.ipAddress,
         });
-      } else {
-        const restoreStatus: OrderStatus =
-          snap.previousStatus && snap.previousStatus !== 'ON_HOLD'
-            ? snap.previousStatus
-            : 'CONFIRMED';
 
-        await tx
-          .update(orders)
-          .set({
-            status: restoreStatus,
-            updatedAt: new Date(),
-          })
-          .where(and(eq(orders.tenantId, input.tenantId), eq(orders.id, existing.id)));
+        const detail = await this.fetchOrderDetailInTx(
+          tx,
+          input.principal,
+          input.tenantId,
+          existing.id,
+        );
+        return { detail, cancelledCbIds: cbIds };
+      },
+    );
 
-        await tx.insert(orderStatusHistory).values({
-          tenantId: input.tenantId,
-          orderId: existing.id,
-          fromStatus: currentStatus,
-          toStatus: restoreStatus,
-          changedBy: input.principal.userId,
-          reason: `Cancellation rejected: ${input.dto.reason}`,
-        });
-      }
-
-      await this.auditService.record(tx, {
-        tenantId: input.tenantId,
-        actorUserId: input.principal.userId,
-        actorType: 'USER',
-        action: 'orders.cancel_decided',
-        entityType: 'order',
-        entityId: existing.id,
-        beforeData: { status: currentStatus },
-        afterData: {
-          decision: input.dto.decision,
-          approvalId: approval.id,
-        },
-        reason: input.dto.reason,
-        ipAddress: input.ipAddress,
-      });
-
-      return this.fetchOrderDetailInTx(tx, input.principal, input.tenantId, existing.id);
-    });
+    await this.verificationLifecycle.cancelDelayedCallbackJobs(cancelledCbIds);
+    return detail;
   }
 
   async addNote(input: {
