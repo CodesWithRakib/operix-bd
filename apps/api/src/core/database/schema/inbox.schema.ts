@@ -115,6 +115,7 @@ export const conversations = pgTable(
       table.assignedUserId,
       table.status,
     ),
+    index('idx_conversations_tenant_created').on(table.tenantId, table.createdAt.desc()),
     pgPolicy('rls_conversations_tenant_isolation', {
       for: 'all',
       to: ['operix_app'],

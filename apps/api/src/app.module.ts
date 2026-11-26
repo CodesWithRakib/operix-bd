@@ -34,6 +34,7 @@ import { KnowledgeModule } from './modules/knowledge/knowledge.module.js';
 import { MarketingModule } from './modules/marketing/marketing.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
 import { QualityModule } from './modules/quality/quality.module.js';
+import { ReportsModule } from './modules/reports/reports.module.js';
 import { ReturnsModule } from './modules/returns/returns.module.js';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module.js';
 import { TasksModule } from './modules/tasks/tasks.module.js';
@@ -94,6 +95,7 @@ import { RealtimeModule } from './realtime/realtime.module.js';
     WorkforceModule,
     TasksModule,
     QualityModule,
+    ReportsModule,
     WebhooksModule,
     WidgetGatewayModule,
     MarketingModule,

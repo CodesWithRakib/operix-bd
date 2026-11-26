@@ -150,6 +150,7 @@ export const shipments = pgTable(
       table.status,
       table.updatedAt.desc(),
     ),
+    index('idx_shipments_tenant_created').on(table.tenantId, table.createdAt.desc()),
     index('idx_shipments_order_id').on(table.orderId),
     check('chk_shipments_cod_non_neg', sql`${table.codAmountMinor} >= 0`),
     pgPolicy('rls_shipments_tenant_isolation', {

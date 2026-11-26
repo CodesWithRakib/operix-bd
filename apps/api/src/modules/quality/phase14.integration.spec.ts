@@ -156,6 +156,20 @@ describe('Phase 14 QA & SLA Integration Tests (TEST-057, TEST-058)', () => {
       .limit(1);
     orderId = orderRow!.id;
 
+    const [assignedConvo] = await resetDb
+      .select({ id: schema.conversations.id })
+      .from(schema.conversations)
+      .where(
+        and(
+          eq(schema.conversations.tenantId, tenantAId),
+          eq(schema.conversations.assignedUserId, execUserId),
+        ),
+      )
+      .limit(1);
+    if (assignedConvo) {
+      conversationId = assignedConvo.id;
+    }
+
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();

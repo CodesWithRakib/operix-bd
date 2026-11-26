@@ -699,6 +699,7 @@ export const REALTIME_EVENTS = {
   SLA_WARNING: 'sla.warning',
   SLA_BREACHED: 'sla.breached',
   QA_REVIEW_COACHING: 'qa.review_failed_coaching',
+  REPORT_EXPORT_READY: 'report.export_ready',
 } as const;
 
 export interface InboxMessageRealtimePayload {

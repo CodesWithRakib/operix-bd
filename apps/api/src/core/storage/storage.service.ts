@@ -1,5 +1,9 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
   PutObjectCommand,
@@ -33,7 +37,36 @@ function sanitizeFileName(fileName: string): string {
   return trimmed || 'attachment.bin';
 }
 
-export type TenantUploadFolder = 'inbox' | 'returns';
+export type TenantUploadFolder = 'inbox' | 'returns' | 'exports';
+
+export function resolveLocalStorageRootDir(): string {
+  if (process.env.LOCAL_STORAGE_DIR) {
+    return path.resolve(process.env.LOCAL_STORAGE_DIR);
+  }
+  let dir = process.cwd();
+  for (let i = 0; i < 6; i += 1) {
+    if (existsSync(path.join(dir, 'pnpm-workspace.yaml'))) {
+      return path.join(dir, '.operix-storage');
+    }
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  return path.join(process.cwd(), '.operix-storage');
+}
+
+export function resolveSafeStoragePath(rootDir: string, objectKey: string): string {
+  const normalized = objectKey.replace(/^\/+/, '');
+  if (!normalized || normalized.includes('..')) {
+    throw new DomainException('TENANT_SCOPE_VIOLATION', 'Invalid object key path.');
+  }
+  const fullPath = path.resolve(rootDir, normalized);
+  const resolvedRoot = path.resolve(rootDir);
+  if (!fullPath.startsWith(`${resolvedRoot}${path.sep}`)) {
+    throw new DomainException('TENANT_SCOPE_VIOLATION', 'Object key escapes storage root.');
+  }
+  return fullPath;
+}
 
 export function assertTenantScopedKey(
   tenantId: string,
@@ -196,10 +229,60 @@ export class StorageService {
       sizeBytes: input.buffer.byteLength,
       createdAt: Date.now(),
     });
+    const filePath = resolveSafeStoragePath(resolveLocalStorageRootDir(), input.objectKey);
+    await mkdir(path.dirname(filePath), { recursive: true });
+    await writeFile(filePath, input.buffer);
+    await writeFile(
+      `${filePath}.meta.json`,
+      JSON.stringify({ mimeType: input.mimeType, sizeBytes: input.buffer.byteLength }),
+      'utf8',
+    );
   }
 
   getLocalObject(objectKey: string): LocalStoredObject | null {
     return this.localStore.get(objectKey) ?? null;
+  }
+
+  async getLocalObjectAsync(objectKey: string): Promise<LocalStoredObject | null> {
+    const cached = this.localStore.get(objectKey);
+    if (cached) return cached;
+    try {
+      const filePath = resolveSafeStoragePath(resolveLocalStorageRootDir(), objectKey);
+      const buffer = await readFile(filePath);
+      let mimeType = 'application/octet-stream';
+      try {
+        const metaRaw = await readFile(`${filePath}.meta.json`, 'utf8');
+        const parsed = JSON.parse(metaRaw) as { mimeType?: string };
+        if (parsed.mimeType) mimeType = parsed.mimeType;
+      } catch {
+        // Optional metadata sidecar absent
+      }
+      return {
+        buffer,
+        mimeType,
+        sizeBytes: buffer.byteLength,
+        createdAt: Date.now(),
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  async deleteStoredObject(objectKey: string): Promise<void> {
+    this.localStore.delete(objectKey);
+    if (this.s3Client) {
+      await this.s3Client
+        .send(new DeleteObjectCommand({ Bucket: this.bucket, Key: objectKey }))
+        .catch(() => undefined);
+      return;
+    }
+    try {
+      const filePath = resolveSafeStoragePath(resolveLocalStorageRootDir(), objectKey);
+      await rm(filePath, { force: true });
+      await rm(`${filePath}.meta.json`, { force: true });
+    } catch {
+      // Ignore cleanup errors
+    }
   }
 
   async validateUploadedAttachment(input: {
@@ -261,22 +344,34 @@ export class StorageService {
     });
   }
 
-  async createSignedDownloadUrl(objectKey: string): Promise<string> {
+  async createSignedDownloadUrl(
+    objectKey: string,
+    options?: { downloadFileName?: string; expiresInSeconds?: number },
+  ): Promise<string> {
+    const expiresIn = options?.expiresInSeconds ?? GET_EXPIRES_SECONDS;
     if (this.s3Client) {
       const command = new GetObjectCommand({
         Bucket: this.bucket,
         Key: objectKey,
+        ...(options?.downloadFileName
+          ? {
+              ResponseContentDisposition: `attachment; filename="${sanitizeFileName(options.downloadFileName)}"`,
+            }
+          : {}),
       });
-      return getSignedUrl(this.s3Client, command, { expiresIn: GET_EXPIRES_SECONDS });
+      return getSignedUrl(this.s3Client, command, { expiresIn });
     }
 
-    const exp = String(Math.floor(Date.now() / 1000) + GET_EXPIRES_SECONDS);
+    const exp = String(Math.floor(Date.now() / 1000) + expiresIn);
     const sig = this.signLocalParams({
       op: 'get',
       key: objectKey,
       exp,
     });
     const qs = new URLSearchParams({ key: objectKey, exp, sig });
+    if (options?.downloadFileName) {
+      qs.set('filename', sanitizeFileName(options.downloadFileName));
+    }
     return `${this.apiPublicUrl}/api/v1/inbox/attachments/local-download?${qs.toString()}`;
   }
 

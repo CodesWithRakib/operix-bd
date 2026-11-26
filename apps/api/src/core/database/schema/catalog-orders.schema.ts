@@ -247,6 +247,7 @@ export const orders = pgTable(
       table.status,
       table.createdAt.desc(),
     ),
+    index('idx_orders_tenant_created').on(table.tenantId, table.createdAt.desc()),
     index('idx_orders_tenant_customer_created').on(
       table.tenantId,
       table.customerId,

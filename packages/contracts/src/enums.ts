@@ -356,3 +356,28 @@ export type SlaEventType = z.infer<typeof SlaEventTypeSchema>;
 
 export const SlaOverrideActionSchema = z.enum(['PAUSE', 'RESUME', 'OVERRIDE']);
 export type SlaOverrideAction = z.infer<typeof SlaOverrideActionSchema>;
+
+export const ReportKeySchema = z.enum([
+  'operations',
+  'orders',
+  'courier',
+  'staff',
+  'clients',
+  'finance',
+]);
+export type ReportKey = z.infer<typeof ReportKeySchema>;
+
+export const ReportGroupBySchema = z.enum(['day', 'week', 'month']);
+export type ReportGroupBy = z.infer<typeof ReportGroupBySchema>;
+
+export const ReportExportFormatSchema = z.enum(['CSV', 'XLSX', 'PDF']);
+export type ReportExportFormat = z.infer<typeof ReportExportFormatSchema>;
+
+export const ReportExportStatusSchema = z.enum([
+  'QUEUED',
+  'PROCESSING',
+  'READY',
+  'FAILED',
+  'EXPIRED',
+]);
+export type ReportExportStatus = z.infer<typeof ReportExportStatusSchema>;

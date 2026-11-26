@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
-import { Building2, FileCheck2, Shield, Users } from 'lucide-react';
+import { BarChart3, Building2, FileCheck2, Shield, Users } from 'lucide-react';
 import type { SupportedLocale } from '@operix/config';
 import {
   Button,
@@ -95,6 +95,12 @@ export function PortalDashboardView() {
                 <Link href="/portal/agreement">
                   <FileCheck2 className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Agreement & Hours</span>
+                </Link>
+              </Button>
+              <Button variant="outline" size="sm" asChild>
+                <Link href="/portal/reports">
+                  <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Business Reports</span>
                 </Link>
               </Button>
             </div>

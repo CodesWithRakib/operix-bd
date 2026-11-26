@@ -18,6 +18,7 @@ export * from './money.js';
 export * from './orders.js';
 export * from './phone.js';
 export * from './quality.js';
+export * from './reports.js';
 export * from './returns.js';
 export * from './sla-clock.js';
 export * from './subscriptions.js';

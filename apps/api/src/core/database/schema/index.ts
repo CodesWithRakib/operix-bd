@@ -1,5 +1,6 @@
 export * from './enums.schema.js';
 export * from './quality-sla.schema.js';
+export * from './reports.schema.js';
 export * from './tenants-infra.schema.js';
 export * from './auth-rbac.schema.js';
 export * from './crm-onboarding.schema.js';

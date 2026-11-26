@@ -76,6 +76,11 @@ export interface WorkspaceNavItem {
     | 'navQualityReviews'
     | 'navQualitySla'
     | 'navQualityReports'
+    | 'navReportsOperations'
+    | 'navReportsOrders'
+    | 'navReportsCourier'
+    | 'navReportsStaff'
+    | 'navReportsClients'
     | 'navPortal'
     | 'navPortalOrders'
     | 'navPortalCourier'
@@ -85,6 +90,7 @@ export interface WorkspaceNavItem {
     | 'navPortalChannels'
     | 'navPortalTeam'
     | 'navPortalAgreement'
+    | 'navPortalReports'
     | 'navProfile'
     | 'navSecurity'
     | 'navRoles'
@@ -110,6 +116,7 @@ export interface WorkspaceNavGroup {
     | 'groupAutomation'
     | 'groupWorkforce'
     | 'groupQuality'
+    | 'groupReports'
     | 'groupPortal'
     | 'groupGovernance'
     | 'groupPlatform';
@@ -389,6 +396,47 @@ export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroup[] = [
     ],
   },
   {
+    id: 'reports',
+    labelKey: 'groupReports',
+    items: [
+      {
+        href: '/app/reports/operations',
+        labelKey: 'navReportsOperations',
+        icon: BarChart3,
+        requiredPerm: 'reports.operations.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/reports/orders',
+        labelKey: 'navReportsOrders',
+        icon: ShoppingCart,
+        requiredPerm: 'reports.operations.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/reports/courier',
+        labelKey: 'navReportsCourier',
+        icon: Truck,
+        requiredPerm: 'reports.operations.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/reports/staff',
+        labelKey: 'navReportsStaff',
+        icon: Users,
+        requiredPerm: 'reports.operations.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/reports/clients',
+        labelKey: 'navReportsClients',
+        icon: Building2,
+        requiredPerm: 'reports.operations.read',
+        staffOnly: true,
+      },
+    ],
+  },
+  {
     id: 'portal',
     labelKey: 'groupPortal',
     items: [
@@ -451,6 +499,13 @@ export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroup[] = [
         href: '/portal/agreement',
         labelKey: 'navPortalAgreement',
         icon: FileCheck2,
+        clientAllowed: true,
+      },
+      {
+        href: '/portal/reports',
+        labelKey: 'navPortalReports',
+        icon: BarChart3,
+        requiredPerm: 'reports.operations.read',
         clientAllowed: true,
       },
     ],

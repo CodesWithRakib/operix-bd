@@ -70,6 +70,7 @@ export class AttachmentsLocalController {
     @Query('key') key: string,
     @Query('exp') exp: string,
     @Query('sig') sig: string,
+    @Query('filename') filename: string | undefined,
     @Res() res: Response,
   ): Promise<void> {
     if (
@@ -85,7 +86,7 @@ export class AttachmentsLocalController {
       return;
     }
 
-    const obj = this.storageService.getLocalObject(key);
+    const obj = await this.storageService.getLocalObjectAsync(key);
     if (!obj) {
       res.status(404).json({
         success: false,
@@ -95,7 +96,17 @@ export class AttachmentsLocalController {
     }
 
     res.setHeader('Content-Type', obj.mimeType);
-    const disposition = obj.mimeType.startsWith('text/csv') ? 'attachment' : 'inline';
+    const isAttachment =
+      Boolean(filename) ||
+      key.includes('/exports/') ||
+      obj.mimeType.startsWith('text/csv') ||
+      obj.mimeType.includes('spreadsheetml');
+    const safeFilename = filename ? filename.replace(/[^a-zA-Z0-9._-]/g, '_') : '';
+    const disposition = isAttachment
+      ? safeFilename
+        ? `attachment; filename="${safeFilename}"`
+        : 'attachment'
+      : 'inline';
     res.setHeader('Content-Disposition', disposition);
     res.status(200).send(obj.buffer);
   }

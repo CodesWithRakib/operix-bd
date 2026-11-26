@@ -161,6 +161,8 @@ export const apiSlice = createApi({
     'Webhooks',
     'Campaigns',
     'Referrals',
+    'Reports',
+    'ReportExports',
   ],
   endpoints: (builder) => ({
     getApiLive: builder.query<SuccessEnvelope<HealthLiveResponse>, void>({
