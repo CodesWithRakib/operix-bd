@@ -244,6 +244,9 @@ importers:
       otpauth:
         specifier: ^9.6.0
         version: 9.6.0
+      pdfkit:
+        specifier: ^0.21.0
+        version: 0.21.0
       pg:
         specifier: ^8.23.1
         version: 8.23.1
@@ -290,6 +293,9 @@ importers:
       '@types/nodemailer':
         specifier: ^6.4.17
         version: 6.4.24
+      '@types/pdfkit':
+        specifier: ^0.17.7
+        version: 0.17.7
       '@types/pg':
         specifier: ^8.15.0
         version: 8.23.1

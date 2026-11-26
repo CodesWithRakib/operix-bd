@@ -28,6 +28,7 @@ import { ClientsModule } from './modules/clients/clients.module.js';
 import { CourierModule } from './modules/courier/courier.module.js';
 import { CrmModule } from './modules/crm/crm.module.js';
 import { CustomersModule } from './modules/customers/customers.module.js';
+import { FinanceModule } from './modules/finance/finance.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { InboxModule } from './modules/inbox/inbox.module.js';
 import { KnowledgeModule } from './modules/knowledge/knowledge.module.js';
@@ -96,6 +97,7 @@ import { RealtimeModule } from './realtime/realtime.module.js';
     TasksModule,
     QualityModule,
     ReportsModule,
+    FinanceModule,
     WebhooksModule,
     WidgetGatewayModule,
     MarketingModule,

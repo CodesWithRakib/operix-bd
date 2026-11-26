@@ -17,6 +17,7 @@ export interface SeededDevAuthResult {
   clientOwnerUserId: string;
   salesUserId: string;
   opsManagerUserId: string;
+  financeUserId: string;
   tenantAId: string;
   tenantBId: string;
 }
@@ -154,6 +155,14 @@ export async function seedDevAuthUsers(connectionString: string): Promise<Seeded
         tenantId: null,
       });
 
+      const financeUserId = await ensureUserWithRole({
+        email: 'finance@local.operixbd.com',
+        fullName: 'Nadia Rahman (Finance Manager)',
+        isPlatformStaff: true,
+        roleCode: 'FINANCE_MANAGER',
+        tenantId: null,
+      });
+
       // Ensure explicit Phase 04 Tenant Membership for Client Owner & Client Manager (`tenantAId`)
       await tx
         .insert(schema.tenantMembers)
@@ -259,6 +268,7 @@ export async function seedDevAuthUsers(connectionString: string): Promise<Seeded
         clientOwnerUserId,
         salesUserId,
         opsManagerUserId,
+        financeUserId,
         tenantAId,
         tenantBId,
       };

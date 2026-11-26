@@ -9,6 +9,7 @@ export * from './customers.js';
 export * from './envelopes.js';
 export * from './enums.js';
 export * from './errors.js';
+export * from './finance.js';
 export * from './health.js';
 export * from './inbox.js';
 export * from './knowledge.js';

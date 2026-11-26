@@ -163,6 +163,12 @@ export const apiSlice = createApi({
     'Referrals',
     'Reports',
     'ReportExports',
+    'Invoices',
+    'Payments',
+    'Expenses',
+    'Payroll',
+    'FinanceOverview',
+    'FinanceProfitability',
   ],
   endpoints: (builder) => ({
     getApiLive: builder.query<SuccessEnvelope<HealthLiveResponse>, void>({

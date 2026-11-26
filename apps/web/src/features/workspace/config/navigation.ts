@@ -1,6 +1,7 @@
 import type { PermissionKey } from '@operix/contracts';
 import {
   Activity,
+  Banknote,
   BarChart3,
   BookOpen,
   Boxes,
@@ -27,16 +28,19 @@ import {
   PhoneCall,
   Play,
   Plug,
+  Receipt,
   RotateCcw,
   Share2,
   Shield,
   ShoppingBag,
   ShoppingCart,
+  TrendingUp,
   Truck,
   UserCheck,
   UserRound,
   Users,
   UsersRound,
+  Wallet,
   Webhook,
   type LucideIcon,
 } from 'lucide-react';
@@ -62,6 +66,12 @@ export interface WorkspaceNavItem {
     | 'navClients'
     | 'navSubscriptions'
     | 'navPlans'
+    | 'navFinanceOverview'
+    | 'navFinanceInvoices'
+    | 'navFinancePayments'
+    | 'navFinanceExpenses'
+    | 'navFinancePayroll'
+    | 'navFinanceProfitability'
     | 'navCampaigns'
     | 'navReferrals'
     | 'navKnowledgeArticles'
@@ -90,6 +100,8 @@ export interface WorkspaceNavItem {
     | 'navPortalChannels'
     | 'navPortalTeam'
     | 'navPortalAgreement'
+    | 'navPortalSubscription'
+    | 'navPortalInvoices'
     | 'navPortalReports'
     | 'navProfile'
     | 'navSecurity'
@@ -112,6 +124,7 @@ export interface WorkspaceNavGroup {
     | 'groupInbox'
     | 'groupCrm'
     | 'groupClients'
+    | 'groupFinance'
     | 'groupMarketing'
     | 'groupAutomation'
     | 'groupWorkforce'
@@ -269,6 +282,54 @@ export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroup[] = [
         labelKey: 'navPlans',
         icon: Package,
         requiredPerm: 'subscriptions.read',
+        staffOnly: true,
+      },
+    ],
+  },
+  {
+    id: 'finance',
+    labelKey: 'groupFinance',
+    items: [
+      {
+        href: '/app/finance/overview',
+        labelKey: 'navFinanceOverview',
+        icon: TrendingUp,
+        requiredPerm: 'reports.finance.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/finance/invoices',
+        labelKey: 'navFinanceInvoices',
+        icon: Receipt,
+        requiredPerm: 'billing.invoices.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/finance/payments',
+        labelKey: 'navFinancePayments',
+        icon: Wallet,
+        requiredPerm: 'billing.payments.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/finance/expenses',
+        labelKey: 'navFinanceExpenses',
+        icon: Banknote,
+        requiredPerm: 'finance.expenses.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/finance/payroll',
+        labelKey: 'navFinancePayroll',
+        icon: Users,
+        requiredPerm: 'finance.payroll.manage',
+        staffOnly: true,
+      },
+      {
+        href: '/app/finance/profitability',
+        labelKey: 'navFinanceProfitability',
+        icon: BarChart3,
+        requiredPerm: 'reports.finance.read',
         staffOnly: true,
       },
     ],
@@ -499,6 +560,20 @@ export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroup[] = [
         href: '/portal/agreement',
         labelKey: 'navPortalAgreement',
         icon: FileCheck2,
+        clientAllowed: true,
+      },
+      {
+        href: '/portal/subscription',
+        labelKey: 'navPortalSubscription',
+        icon: Package,
+        requiredPerm: 'subscriptions.read',
+        clientAllowed: true,
+      },
+      {
+        href: '/portal/invoices',
+        labelKey: 'navPortalInvoices',
+        icon: Receipt,
+        requiredPerm: 'billing.invoices.read',
         clientAllowed: true,
       },
       {

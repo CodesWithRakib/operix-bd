@@ -3,6 +3,7 @@ import { parseWorkerEnv, type WorkerEnv } from '@operix/config';
 import { pino } from 'pino';
 import { CourierProcessor } from './courier.processor.js';
 import { AutomationProcessor } from './automation.processor.js';
+import { BillingSchedulerProcessor } from './billing-scheduler.processor.js';
 import { MessageOutboundProcessor } from './message-outbound.processor.js';
 import { NotificationsProcessor } from './notifications.processor.js';
 import { OutboxRelayProcessor } from './outbox-relay.processor.js';
@@ -45,6 +46,7 @@ export class WorkerHeartbeatService implements OnModuleInit, OnModuleDestroy {
     SlaMonitorProcessor,
     QaSamplingProcessor,
     ReportExportProcessor,
+    BillingSchedulerProcessor,
   ],
   exports: [
     WorkerHeartbeatService,
@@ -58,6 +60,7 @@ export class WorkerHeartbeatService implements OnModuleInit, OnModuleDestroy {
     SlaMonitorProcessor,
     QaSamplingProcessor,
     ReportExportProcessor,
+    BillingSchedulerProcessor,
   ],
 })
 export class WorkerModule {}

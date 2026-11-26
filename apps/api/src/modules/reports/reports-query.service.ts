@@ -20,10 +20,13 @@ import {
   courierProviders,
   courierSettlements,
   employees,
+  expenses,
+  invoices,
   orders,
   plans,
   qaReviews,
   returnRequests,
+  salaryRecords,
   shipments,
   slaEvents,
   staffClientAssignments,
@@ -1184,46 +1187,104 @@ export class ReportsQueryService {
       const assignmentRows = await tx
         .select({
           tenantId: staffClientAssignments.tenantId,
-          staffCount: sql<number>`COUNT(*)::int`,
+          userId: staffClientAssignments.userId,
         })
         .from(staffClientAssignments)
-        .where(eq(staffClientAssignments.isActive, true))
-        .groupBy(staffClientAssignments.tenantId);
+        .where(eq(staffClientAssignments.isActive, true));
 
-      const assignmentMap = new Map(assignmentRows.map((a) => [a.tenantId, Number(a.staffCount)]));
+      const invoiceAggRows = await tx
+        .select({
+          tenantId: invoices.tenantId,
+          invoicedMinor: sql<number>`COALESCE(SUM(${invoices.totalMinor}) FILTER (WHERE ${invoices.status} <> 'DRAFT' AND ${invoices.status} <> 'VOIDED'), 0)::bigint`,
+        })
+        .from(invoices)
+        .groupBy(invoices.tenantId);
 
-      return { subRows, assignmentMap };
+      const expenseAggRows = await tx
+        .select({
+          tenantId: expenses.allocatedTenantId,
+          directMinor: sql<number>`COALESCE(SUM(${expenses.amountMinor}), 0)::bigint`,
+        })
+        .from(expenses)
+        .where(
+          and(
+            inArray(expenses.status, ['APPROVED', 'PAID']),
+            sql`${expenses.allocatedTenantId} IS NOT NULL`,
+          ),
+        )
+        .groupBy(expenses.allocatedTenantId);
+
+      const salaryRows = await tx
+        .select({
+          userId: employees.userId,
+          netPayMinor: salaryRecords.netPayMinor,
+        })
+        .from(salaryRecords)
+        .innerJoin(employees, eq(employees.id, salaryRecords.employeeId))
+        .where(inArray(salaryRecords.status, ['APPROVED', 'PAID']));
+
+      return { subRows, assignmentRows, invoiceAggRows, expenseAggRows, salaryRows };
     });
 
-    // Baseline cost allocation per assigned FTE until Phase 16 salary_records ledger lands
-    const BASELINE_ALLOCATED_STAFF_COST_MINOR = 180_000; // BDT 1,800 per assigned staff unit placeholder
+    const DEFAULT_ALLOCATED_STAFF_COST_MINOR = 180_000;
+    const staffSplitCount = new Map<string, number>();
+    const usersByTenant = new Map<string, Set<string>>();
+    for (const a of data.assignmentRows) {
+      staffSplitCount.set(a.userId, (staffSplitCount.get(a.userId) ?? 0) + 1);
+      const set = usersByTenant.get(a.tenantId) ?? new Set<string>();
+      set.add(a.userId);
+      usersByTenant.set(a.tenantId, set);
+    }
+    const salaryMap = new Map(data.salaryRows.map((s) => [s.userId, Number(s.netPayMinor)]));
+    const invMap = new Map(data.invoiceAggRows.map((i) => [i.tenantId, Number(i.invoicedMinor)]));
+    const expMap = new Map(
+      data.expenseAggRows
+        .filter((e): e is { tenantId: string; directMinor: number } => Boolean(e.tenantId))
+        .map((e) => [e.tenantId, Number(e.directMinor)]),
+    );
 
     let totalMrrMinor = 0;
     let totalAllocatedCostMinor = 0;
+    let totalDirectExpensesMinor = 0;
     const breakdown: ReportBreakdownItemDto[] = data.subRows.map((row) => {
       const mrrMinor = Number(row.monthlyPriceMinor);
-      const assignedStaff = data.assignmentMap.get(row.tenantId) ?? 0;
-      const staffCostMinor = assignedStaff * BASELINE_ALLOCATED_STAFF_COST_MINOR;
+      const effectiveRevenue = Math.max(mrrMinor, invMap.get(row.tenantId) ?? 0);
+      const assignedUsers = usersByTenant.get(row.tenantId) ?? new Set<string>();
+      let staffCostMinor = 0;
+      for (const uid of assignedUsers) {
+        const split = Math.max(1, staffSplitCount.get(uid) ?? 1);
+        staffCostMinor += Math.round(
+          (salaryMap.get(uid) ?? DEFAULT_ALLOCATED_STAFF_COST_MINOR) / split,
+        );
+      }
+      const directExpMinor = expMap.get(row.tenantId) ?? 0;
       const contributionMinor = this.kpis.computeClientGrossContributionMinor({
-        invoicedSaasRevenueMinor: mrrMinor,
+        invoicedSaasRevenueMinor: effectiveRevenue,
         allocatedStaffCostMinor: staffCostMinor,
-        directExpensesMinor: 0,
+        directExpensesMinor: directExpMinor,
       });
       totalMrrMinor += mrrMinor;
       totalAllocatedCostMinor += staffCostMinor;
+      totalDirectExpensesMinor += directExpMinor;
       return {
         key: row.tenantId,
         label: `${row.tenantName} (${row.planName})`,
-        count: assignedStaff,
+        count: assignedUsers.size,
         amountMinor: contributionMinor,
-        ratePercent: mrrMinor > 0 ? Math.round((contributionMinor / mrrMinor) * 1000) / 10 : 0,
+        ratePercent:
+          effectiveRevenue > 0
+            ? Math.round((contributionMinor / effectiveRevenue) * 1000) / 10
+            : 0,
       };
     });
 
     const totalContributionMinor = this.kpis.computeClientGrossContributionMinor({
-      invoicedSaasRevenueMinor: totalMrrMinor,
+      invoicedSaasRevenueMinor: Math.max(
+        totalMrrMinor,
+        data.subRows.reduce((s, r) => s + (invMap.get(r.tenantId) ?? 0), 0),
+      ),
       allocatedStaffCostMinor: totalAllocatedCostMinor,
-      directExpensesMinor: 0,
+      directExpensesMinor: totalDirectExpensesMinor,
     });
 
     return {

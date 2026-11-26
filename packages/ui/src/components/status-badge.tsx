@@ -46,6 +46,12 @@ const STATUS_TONE_MAP: Record<string, BadgeTone> = {
   APPROVED: 'success',
   SCHEDULED: 'info',
   ADJUSTED: 'info',
+  ISSUED: 'info',
+  SUBMITTED: 'info',
+  VALIDATED: 'success',
+  PARTIALLY_PAID: 'warning',
+  OVERDUE: 'danger',
+  VOIDED: 'neutral',
 
   NEGOTIATION: 'warning',
   PENDING_SETUP: 'warning',

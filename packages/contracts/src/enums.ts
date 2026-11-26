@@ -381,3 +381,41 @@ export const ReportExportStatusSchema = z.enum([
   'EXPIRED',
 ]);
 export type ReportExportStatus = z.infer<typeof ReportExportStatusSchema>;
+
+export const InvoiceStatusSchema = z.enum([
+  'DRAFT',
+  'ISSUED',
+  'PARTIALLY_PAID',
+  'PAID',
+  'OVERDUE',
+  'VOIDED',
+]);
+export type InvoiceStatus = z.infer<typeof InvoiceStatusSchema>;
+
+export const PaymentProviderSchema = z.enum([
+  'SSLCOMMERZ',
+  'BKASH',
+  'NAGAD',
+  'MANUAL_MFS',
+  'MANUAL_BANK',
+]);
+export type PaymentProvider = z.infer<typeof PaymentProviderSchema>;
+
+export const PaymentStatusSchema = z.enum([
+  'PENDING',
+  'VALIDATED',
+  'FAILED',
+  'CANCELLED',
+  'REFUNDED',
+  'UNKNOWN',
+]);
+export type PaymentStatus = z.infer<typeof PaymentStatusSchema>;
+
+export const FinancialAdjustmentTypeSchema = z.enum(['CREDIT_NOTE', 'DEBIT_NOTE', 'WAIVER']);
+export type FinancialAdjustmentType = z.infer<typeof FinancialAdjustmentTypeSchema>;
+
+export const ExpenseStatusSchema = z.enum(['DRAFT', 'SUBMITTED', 'APPROVED', 'PAID', 'REJECTED']);
+export type ExpenseStatus = z.infer<typeof ExpenseStatusSchema>;
+
+export const SalaryStatusSchema = z.enum(['DRAFT', 'APPROVED', 'PAID']);
+export type SalaryStatus = z.infer<typeof SalaryStatusSchema>;

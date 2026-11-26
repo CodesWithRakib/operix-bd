@@ -23,7 +23,8 @@
     "db:seed:phase12": "tsx src/core/database/seeds/phase12-automation-knowledge.seed.ts",
     "db:seed:phase13": "tsx src/core/database/seeds/phase13-workforce-tasks.seed.ts",
     "db:seed:phase14": "tsx src/core/database/seeds/phase14-quality-sla.seed.ts",
-    "db:seed:dev": "tsx src/core/database/seeds/rbac.seed.ts && tsx src/core/database/seeds/phase04-reference.seed.ts && tsx src/core/database/seeds/dev-tenants.seed.ts && tsx src/core/database/seeds/dev-auth.seed.ts && tsx src/core/database/seeds/phase05-customers.seed.ts && tsx src/core/database/seeds/phase06-inbox.seed.ts && tsx src/core/database/seeds/phase08-widget.seed.ts && tsx src/core/database/seeds/phase09-catalog-orders.seed.ts && tsx src/core/database/seeds/phase10-verification.seed.ts && tsx src/core/database/seeds/phase11-courier-returns.seed.ts && tsx src/core/database/seeds/phase12-automation-knowledge.seed.ts && tsx src/core/database/seeds/phase13-workforce-tasks.seed.ts && tsx src/core/database/seeds/phase14-quality-sla.seed.ts"
+    "db:seed:phase16": "tsx src/core/database/seeds/phase16-finance.seed.ts",
+    "db:seed:dev": "tsx src/core/database/seeds/rbac.seed.ts && tsx src/core/database/seeds/phase04-reference.seed.ts && tsx src/core/database/seeds/dev-tenants.seed.ts && tsx src/core/database/seeds/dev-auth.seed.ts && tsx src/core/database/seeds/phase05-customers.seed.ts && tsx src/core/database/seeds/phase06-inbox.seed.ts && tsx src/core/database/seeds/phase08-widget.seed.ts && tsx src/core/database/seeds/phase09-catalog-orders.seed.ts && tsx src/core/database/seeds/phase10-verification.seed.ts && tsx src/core/database/seeds/phase11-courier-returns.seed.ts && tsx src/core/database/seeds/phase12-automation-knowledge.seed.ts && tsx src/core/database/seeds/phase13-workforce-tasks.seed.ts && tsx src/core/database/seeds/phase14-quality-sla.seed.ts && tsx src/core/database/seeds/phase16-finance.seed.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1176.0",
@@ -49,6 +50,7 @@
     "nestjs-pino": "^5.3.2",
     "nodemailer": "^7.0.3",
     "otpauth": "^9.6.0",
+    "pdfkit": "^0.21.0",
     "pg": "^8.23.1",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
@@ -66,6 +68,7 @@
     "@types/express": "^5.0.0",
     "@types/node": "^22.15.0",
     "@types/nodemailer": "^6.4.17",
+    "@types/pdfkit": "^0.17.7",
     "@types/pg": "^8.15.0",
     "@types/qrcode": "^1.5.6",
     "drizzle-kit": "^0.31.11",

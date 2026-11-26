@@ -57,6 +57,17 @@ export const ApiEnvSchema = z.object({
   GEMINI_MODEL: z.string().default('gemini-4-hydrogen'),
   OPENAI_API_KEY: z.string().optional(),
   OPENAI_MODEL: z.string().default('gpt-4o-mini'),
+  SSLCOMMERZ_BASE_URL: z.string().url().default('https://sandbox.sslcommerz.com'),
+  SSLCOMMERZ_STORE_ID: z.string().optional(),
+  SSLCOMMERZ_STORE_PASSWD: z.string().optional(),
+  BKASH_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  NAGAD_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
 });
 
 export type ApiEnv = Omit<
@@ -93,6 +104,11 @@ export const WorkerEnvSchema = ApiEnvSchema.pick({
   GEMINI_MODEL: true,
   OPENAI_API_KEY: true,
   OPENAI_MODEL: true,
+  SSLCOMMERZ_BASE_URL: true,
+  SSLCOMMERZ_STORE_ID: true,
+  SSLCOMMERZ_STORE_PASSWD: true,
+  BKASH_ENABLED: true,
+  NAGAD_ENABLED: true,
 });
 
 export type WorkerEnv = Omit<

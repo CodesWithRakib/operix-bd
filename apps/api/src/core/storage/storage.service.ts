@@ -37,7 +37,7 @@ function sanitizeFileName(fileName: string): string {
   return trimmed || 'attachment.bin';
 }
 
-export type TenantUploadFolder = 'inbox' | 'returns' | 'exports';
+export type TenantUploadFolder = 'inbox' | 'returns' | 'exports' | 'invoices';
 
 export function resolveLocalStorageRootDir(): string {
   if (process.env.LOCAL_STORAGE_DIR) {
@@ -381,7 +381,7 @@ export class StorageService {
    */
   async storeGeneratedObject(input: {
     tenantId: string;
-    folder: 'exports' | 'catalog';
+    folder: 'exports' | 'catalog' | 'invoices';
     fileName: string;
     mimeType: string;
     buffer: Buffer;

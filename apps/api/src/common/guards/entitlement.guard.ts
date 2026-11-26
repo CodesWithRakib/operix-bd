@@ -55,6 +55,14 @@ export class EntitlementGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const tenantId = req.tenantContext?.tenantId ?? req.user?.activeTenantId;
     if (!tenantId) {
+      if (
+        req.user?.isPlatformStaff &&
+        requirement.allowDuringSuspendedBilling &&
+        !requirement.featureKey &&
+        !requirement.quotaMetric
+      ) {
+        return true;
+      }
       throw new DomainException(
         'TENANT_SCOPE_VIOLATION',
         'Tenant context required for subscription entitlement evaluation.',

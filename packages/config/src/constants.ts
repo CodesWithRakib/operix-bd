@@ -79,3 +79,7 @@ export const REPORT_EXPORT_SIGNED_URL_TTL_SECONDS = 900 as const;
 export const REPORT_EXPORT_RATE_LIMIT_MAX = 10 as const;
 export const REPORT_EXPORT_RATE_LIMIT_WINDOW_SECONDS = 600 as const;
 export const REDIS_REPORT_EXPORT_RL_PREFIX = 'operix:reports:rl:' as const;
+export const SUBSCRIPTION_BILLING_QUEUE = 'subscription-billing' as const;
+export const INVOICE_NUMBER_PREFIX = 'OPX-INV' as const;
+export const INVOICE_RENEWAL_LEAD_DAYS = 5 as const;
+export const SUBSCRIPTION_GRACE_DAYS = 7 as const;

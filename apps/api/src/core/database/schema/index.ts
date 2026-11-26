@@ -1,4 +1,5 @@
 export * from './enums.schema.js';
+export * from './finance.schema.js';
 export * from './quality-sla.schema.js';
 export * from './reports.schema.js';
 export * from './tenants-infra.schema.js';
