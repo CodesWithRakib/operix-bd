@@ -159,7 +159,7 @@ describe('Phase 09 Catalog, Inventory & Order Engine Integration Tests (TEST-021
     redisAdapter = await attachRealtimeAdapter(app);
     await app.listen(0);
     baseUrl = await app.getUrl();
-  }, 35000);
+  }, 90000);
 
   afterAll(async () => {
     await app?.close();

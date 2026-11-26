@@ -30,4 +30,8 @@ export const PINO_REDACT_PATHS = [
   '*.refreshToken',
   '*.secret',
   '*.encryptedTokenPayload',
+  '*.encryptedCredentials',
+  '*.credentials',
+  '*.apiKey',
+  '*.secretKey',
 ];

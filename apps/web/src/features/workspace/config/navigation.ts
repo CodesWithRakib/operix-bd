@@ -18,10 +18,12 @@ import {
   Package,
   PhoneCall,
   Plug,
+  RotateCcw,
   Share2,
   Shield,
   ShoppingBag,
   ShoppingCart,
+  Truck,
   UserCheck,
   UserRound,
   Users,
@@ -39,6 +41,8 @@ export interface WorkspaceNavItem {
     | 'navCustomers'
     | 'navOrders'
     | 'navVerification'
+    | 'navCourier'
+    | 'navReturns'
     | 'navProducts'
     | 'navInventory'
     | 'navLeads'
@@ -52,6 +56,8 @@ export interface WorkspaceNavItem {
     | 'navReferrals'
     | 'navPortal'
     | 'navPortalOrders'
+    | 'navPortalCourier'
+    | 'navPortalReturns'
     | 'navPortalProducts'
     | 'navPortalCustomers'
     | 'navPortalChannels'
@@ -115,6 +121,20 @@ export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroup[] = [
         labelKey: 'navVerification',
         icon: PhoneCall,
         requiredPerm: 'verification.tasks.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/operations/courier',
+        labelKey: 'navCourier',
+        icon: Truck,
+        requiredPerm: 'courier.shipments.read',
+        staffOnly: true,
+      },
+      {
+        href: '/app/operations/returns',
+        labelKey: 'navReturns',
+        icon: RotateCcw,
+        requiredPerm: 'returns.read',
         staffOnly: true,
       },
       {
@@ -263,6 +283,20 @@ export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroup[] = [
         labelKey: 'navPortalOrders',
         icon: ShoppingCart,
         requiredPerm: 'orders.read',
+        clientAllowed: true,
+      },
+      {
+        href: '/portal/courier',
+        labelKey: 'navPortalCourier',
+        icon: Truck,
+        requiredPerm: 'courier.shipments.read',
+        clientAllowed: true,
+      },
+      {
+        href: '/portal/returns',
+        labelKey: 'navPortalReturns',
+        icon: RotateCcw,
+        requiredPerm: 'returns.read',
         clientAllowed: true,
       },
       {

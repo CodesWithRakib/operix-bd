@@ -106,6 +106,18 @@ export class RealtimeEmitterService implements OnModuleDestroy {
     }
   }
 
+  async emitToTenant(tenantId: string, eventName: string, payload: unknown): Promise<void> {
+    const rooms = [tenantInboxRoom(tenantId), `tenant:${tenantId}`];
+    if (this.server) {
+      this.server.to(rooms).emit(eventName, payload);
+      return;
+    }
+    const emitter = await this.getRedisEmitter();
+    if (emitter) {
+      emitter.to(rooms).emit(eventName, payload);
+    }
+  }
+
   async emitMessageReceived(payload: InboxMessageRealtimePayload): Promise<void> {
     await this.broadcastToInboxAndThread(
       payload.tenantId,

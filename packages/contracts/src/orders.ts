@@ -10,6 +10,8 @@ import {
 } from './enums.js';
 import { CurrencyCodeSchema, MinorUnitSchema } from './money.js';
 import { BdPhoneSchema } from './phone.js';
+import type { OrderShipmentSummaryDto } from './courier.js';
+import type { OrderReturnSummaryDto } from './returns.js';
 import type { OrderVerificationSummaryDto } from './verification.js';
 
 export const ORDER_STATUS_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
@@ -18,7 +20,7 @@ export const ORDER_STATUS_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[
   CONFIRMED: ['READY_TO_SHIP', 'ON_HOLD', 'CANCELLED'],
   ON_HOLD: ['PENDING_VERIFICATION', 'CONFIRMED', 'READY_TO_SHIP', 'CANCELLED'],
   READY_TO_SHIP: ['COURIER_BOOKED', 'ON_HOLD', 'CANCELLED'],
-  COURIER_BOOKED: ['IN_TRANSIT', 'ON_HOLD', 'CANCELLED'],
+  COURIER_BOOKED: ['READY_TO_SHIP', 'IN_TRANSIT', 'ON_HOLD', 'CANCELLED'],
   IN_TRANSIT: ['DELIVERED', 'FAILED_DELIVERY', 'RETURNED'],
   FAILED_DELIVERY: ['IN_TRANSIT', 'RETURN_REQUESTED', 'RETURNED'],
   DELIVERED: ['RETURN_REQUESTED'],
@@ -279,6 +281,8 @@ export interface OrderDetailDto extends OrderSummaryDto {
   orderNotes: OrderNoteDto[];
   duplicateWarning: string | null;
   verification?: OrderVerificationSummaryDto | null;
+  shipments?: OrderShipmentSummaryDto[];
+  returns?: OrderReturnSummaryDto[];
 }
 
 export interface CancelOrderResponseDto {

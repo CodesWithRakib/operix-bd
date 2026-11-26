@@ -206,3 +206,51 @@ export const ShipmentStatusSchema = z.enum([
   'UNKNOWN',
 ]);
 export type ShipmentStatus = z.infer<typeof ShipmentStatusSchema>;
+
+export const CourierProviderCodeSchema = z.enum([
+  'STEADFAST',
+  'PATHAO',
+  'REDX',
+  'PAPERFLY',
+  'MANUAL',
+]);
+export type CourierProviderCode = z.infer<typeof CourierProviderCodeSchema>;
+
+export const CourierOwnershipTypeSchema = z.enum(['CLIENT_OWNED', 'OPERIX_OWNED']);
+export type CourierOwnershipType = z.infer<typeof CourierOwnershipTypeSchema>;
+
+export const ShipmentEventSourceSchema = z.enum(['WEBHOOK', 'POLL', 'MANUAL']);
+export type ShipmentEventSource = z.infer<typeof ShipmentEventSourceSchema>;
+
+export const ReturnRequestTypeSchema = z.enum(['RETURN_REFUND', 'EXCHANGE']);
+export type ReturnRequestType = z.infer<typeof ReturnRequestTypeSchema>;
+
+export const ReturnStatusSchema = z.enum([
+  'REQUESTED',
+  'APPROVED',
+  'REJECTED',
+  'PICKUP_BOOKED',
+  'RECEIVED',
+  'INSPECTED',
+  'REFUNDED',
+  'EXCHANGED',
+  'CANCELLED',
+]);
+export type ReturnStatus = z.infer<typeof ReturnStatusSchema>;
+
+export const ReceivedConditionSchema = z.enum(['GOOD', 'DAMAGED', 'WRONG_ITEM']);
+export type ReceivedCondition = z.infer<typeof ReceivedConditionSchema>;
+
+export const RefundMethodSchema = z.enum(['BKASH', 'NAGAD', 'BANK', 'STORE_CREDIT']);
+export type RefundMethod = z.infer<typeof RefundMethodSchema>;
+
+export const RefundStatusSchema = z.enum([
+  'PENDING_APPROVAL',
+  'APPROVED',
+  'PROCESSING',
+  'COMPLETED',
+  'FAILED',
+  'REJECTED',
+  'UNKNOWN',
+]);
+export type RefundStatus = z.infer<typeof RefundStatusSchema>;

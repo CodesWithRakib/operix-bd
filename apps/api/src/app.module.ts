@@ -24,12 +24,14 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { ChannelsModule } from './modules/channels/channels.module.js';
 import { ClientsModule } from './modules/clients/clients.module.js';
+import { CourierModule } from './modules/courier/courier.module.js';
 import { CrmModule } from './modules/crm/crm.module.js';
 import { CustomersModule } from './modules/customers/customers.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { InboxModule } from './modules/inbox/inbox.module.js';
 import { MarketingModule } from './modules/marketing/marketing.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
+import { ReturnsModule } from './modules/returns/returns.module.js';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module.js';
 import { VerificationModule } from './modules/verification/verification.module.js';
 import { WebhooksModule } from './modules/webhooks/webhooks.module.js';
@@ -80,6 +82,8 @@ import { RealtimeModule } from './realtime/realtime.module.js';
     CatalogModule,
     OrdersModule,
     VerificationModule,
+    CourierModule,
+    ReturnsModule,
     WebhooksModule,
     WidgetGatewayModule,
     MarketingModule,

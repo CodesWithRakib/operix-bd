@@ -33,14 +33,24 @@ function sanitizeFileName(fileName: string): string {
   return trimmed || 'attachment.bin';
 }
 
-export function assertTenantScopedInboxKey(tenantId: string, objectKey: string): void {
-  const expectedPrefix = `tenants/${tenantId}/inbox/`;
+export type TenantUploadFolder = 'inbox' | 'returns';
+
+export function assertTenantScopedKey(
+  tenantId: string,
+  objectKey: string,
+  folder: TenantUploadFolder = 'inbox',
+): void {
+  const expectedPrefix = `tenants/${tenantId}/${folder}/`;
   if (!objectKey.startsWith(expectedPrefix) || objectKey.includes('..')) {
     throw new DomainException(
       'TENANT_SCOPE_VIOLATION',
-      'Attachment objectKey must belong strictly to the active tenant inbox prefix.',
+      `Attachment objectKey must belong strictly to the active tenant ${folder} prefix.`,
     );
   }
+}
+
+export function assertTenantScopedInboxKey(tenantId: string, objectKey: string): void {
+  assertTenantScopedKey(tenantId, objectKey, 'inbox');
 }
 
 @Injectable()
@@ -109,9 +119,11 @@ export class StorageService {
     fileName: string;
     mimeType: string;
     sizeBytes: number;
+    folder?: TenantUploadFolder;
   }): Promise<PresignAttachmentResponseDto> {
     assertValidUploadDeclaration(input.mimeType, input.sizeBytes);
-    const objectKey = `tenants/${input.tenantId}/inbox/${randomUUID()}-${sanitizeFileName(input.fileName)}`;
+    const folder = input.folder ?? 'inbox';
+    const objectKey = `tenants/${input.tenantId}/${folder}/${randomUUID()}-${sanitizeFileName(input.fileName)}`;
 
     if (this.s3Client) {
       const command = new PutObjectCommand({
@@ -194,8 +206,9 @@ export class StorageService {
     tenantId: string;
     objectKey: string;
     declaredMimeType: string;
+    folder?: TenantUploadFolder;
   }): Promise<ValidatedAttachmentResult> {
-    assertTenantScopedInboxKey(input.tenantId, input.objectKey);
+    assertTenantScopedKey(input.tenantId, input.objectKey, input.folder ?? 'inbox');
 
     if (this.s3Client) {
       let contentLength = 0;

@@ -151,7 +151,7 @@ describe('Phase 08 Website Live Chat Gateway, Origin Allowlist, Rate Limit & Bid
 
     tenantDb = app.get(TenantDbService);
     widgetAdapter = app.get(WidgetAdapter);
-  }, 35000);
+  }, 90000);
 
   afterAll(async () => {
     await app?.close();

@@ -439,6 +439,94 @@ export function OrderDetailView({
 
               <Card>
                 <CardContent className="space-y-2.5 p-4 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-semibold text-foreground">
+                      Shipments & Courier ({order.shipments?.length ?? 0})
+                    </h3>
+                    <Link
+                      href={mode === 'staff' ? '/app/operations/courier' : '/portal/courier'}
+                      className="text-[11px] font-medium text-primary hover:underline"
+                    >
+                      Courier Board →
+                    </Link>
+                  </div>
+                  {(order.shipments?.length ?? 0) === 0 ? (
+                    <p className="text-[11px] text-muted-foreground">
+                      No courier shipment booked yet.
+                    </p>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {order.shipments?.map((s) => (
+                        <div
+                          key={s.id}
+                          className="flex items-center justify-between gap-2 rounded-md border border-border/50 bg-muted/20 p-2"
+                        >
+                          <div>
+                            <Link
+                              href={
+                                mode === 'staff'
+                                  ? `/app/operations/shipments/${s.id}`
+                                  : '/portal/courier'
+                              }
+                              className="font-mono font-semibold text-foreground hover:underline"
+                            >
+                              {s.trackingNumber ?? s.id.slice(0, 8)}
+                            </Link>
+                            <p className="text-[10px] text-muted-foreground">{s.providerName}</p>
+                          </div>
+                          <StatusBadge status={s.status} />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardContent className="space-y-2.5 p-4 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-semibold text-foreground">
+                      Returns & Refunds ({order.returns?.length ?? 0})
+                    </h3>
+                    <Link
+                      href={mode === 'staff' ? '/app/operations/returns' : '/portal/returns'}
+                      className="text-[11px] font-medium text-primary hover:underline"
+                    >
+                      Returns Queue →
+                    </Link>
+                  </div>
+                  {(order.returns?.length ?? 0) === 0 ? (
+                    <p className="text-[11px] text-muted-foreground">No return requests opened.</p>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {order.returns?.map((r) => (
+                        <div
+                          key={r.id}
+                          className="flex items-center justify-between gap-2 rounded-md border border-border/50 bg-muted/20 p-2"
+                        >
+                          <div>
+                            <Link
+                              href={
+                                mode === 'staff'
+                                  ? `/app/operations/returns/${r.id}`
+                                  : `/portal/returns/${r.id}`
+                              }
+                              className="font-mono font-semibold text-foreground hover:underline"
+                            >
+                              {r.returnNumber}
+                            </Link>
+                            <p className="text-[10px] text-muted-foreground">{r.reasonCode}</p>
+                          </div>
+                          <StatusBadge status={r.status} />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardContent className="space-y-2.5 p-4 text-xs">
                   <h3 className="text-sm font-semibold text-foreground">
                     Order Notes ({order.orderNotes.length})
                   </h3>

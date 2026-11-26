@@ -28,6 +28,12 @@ const STATUS_TONE_MAP: Record<string, BadgeTone> = {
   TRIAL: 'info',
   PLANNED: 'info',
   IN_PROGRESS: 'info',
+  PICKED_UP: 'info',
+  OUT_FOR_DELIVERY: 'info',
+  PICKUP_BOOKED: 'info',
+  INSPECTED: 'info',
+  REFUNDED: 'success',
+  EXCHANGED: 'success',
 
   NEGOTIATION: 'warning',
   PENDING_SETUP: 'warning',
@@ -41,6 +47,8 @@ const STATUS_TONE_MAP: Record<string, BadgeTone> = {
   CALLBACK_SCHEDULED: 'warning',
   LOW_STOCK: 'warning',
   PENDING_APPROVAL: 'warning',
+  RETURN_REQUESTED: 'warning',
+  FAILED_ATTEMPT: 'warning',
   DRAFT: 'neutral',
   SUPERSEDED: 'neutral',
 

@@ -44,6 +44,7 @@ export const tenants = pgTable(
     currency: char('currency', { length: 3 }).notNull().default('BDT'),
     locale: varchar('locale', { length: 5 }).notNull().default('bn'),
     orderSeqCounter: integer('order_seq_counter').notNull().default(0),
+    returnSeqCounter: integer('return_seq_counter').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },

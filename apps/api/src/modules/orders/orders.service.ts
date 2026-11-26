@@ -10,6 +10,7 @@ import {
   type CancelOrderRequestDto,
   type CancelOrderResponseDto,
   type ChannelType,
+  type CourierProviderCode,
   type CreateOrderDto,
   type DeliveryStatus,
   type MessageDirection,
@@ -18,12 +19,17 @@ import {
   type OrderDetailDto,
   type OrderItemSnapshotDto,
   type OrderNoteDto,
+  type OrderReturnSummaryDto,
+  type OrderShipmentSummaryDto,
   type OrdersQueryDto,
   type OrderStatus,
   type OrderStatusHistoryDto,
   type OrderSummaryDto,
   type PaymentMethod,
   type PermissionKey,
+  type ReturnRequestType,
+  type ReturnStatus,
+  type ShipmentStatus,
   type TransitionOrderStatusDto,
   type UpdateOrderDto,
 } from '@operix/contracts';
@@ -36,6 +42,7 @@ import {
   channelConnections,
   clientApprovals,
   conversations,
+  courierProviders,
   customers,
   messages,
   orderItems,
@@ -44,6 +51,8 @@ import {
   orders,
   products,
   productVariants,
+  returnRequests,
+  shipments,
   subscriptions,
   tenants,
   tenantSettings,
@@ -445,6 +454,44 @@ export class OrdersService {
       orderId,
     );
 
+    const shipmentRows = await tx
+      .select({
+        shipment: shipments,
+        providerCode: courierProviders.code,
+        providerName: courierProviders.name,
+      })
+      .from(shipments)
+      .innerJoin(courierProviders, eq(courierProviders.id, shipments.courierProviderId))
+      .where(and(eq(shipments.tenantId, tenantId), eq(shipments.orderId, orderId)))
+      .orderBy(desc(shipments.createdAt));
+
+    const orderShipments: OrderShipmentSummaryDto[] = shipmentRows.map((s) => ({
+      id: s.shipment.id,
+      providerCode: s.providerCode as CourierProviderCode,
+      providerName: s.providerName,
+      trackingNumber: s.shipment.trackingNumber,
+      externalShipmentId: s.shipment.externalShipmentId,
+      status: s.shipment.status as ShipmentStatus,
+      reconciliationRequired: s.shipment.reconciliationRequired,
+      codAmountMinor: s.shipment.codAmountMinor,
+      createdAt: s.shipment.createdAt.toISOString(),
+    }));
+
+    const returnRows = await tx
+      .select()
+      .from(returnRequests)
+      .where(and(eq(returnRequests.tenantId, tenantId), eq(returnRequests.orderId, orderId)))
+      .orderBy(desc(returnRequests.createdAt));
+
+    const orderReturns: OrderReturnSummaryDto[] = returnRows.map((r) => ({
+      id: r.id,
+      returnNumber: r.returnNumber,
+      requestType: r.requestType as ReturnRequestType,
+      status: r.status as ReturnStatus,
+      reasonCode: r.reasonCode,
+      createdAt: r.createdAt.toISOString(),
+    }));
+
     return {
       id: o.id,
       tenantId: o.tenantId,
@@ -476,6 +523,8 @@ export class OrdersService {
       orderNotes: mappedNotes,
       duplicateWarning,
       verification,
+      shipments: orderShipments,
+      returns: orderReturns,
       createdAt: o.createdAt.toISOString(),
       updatedAt: o.updatedAt.toISOString(),
     };

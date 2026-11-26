@@ -153,6 +153,51 @@ export async function seedPhase04Reference(
         }
       }
 
+      const courierSeeds = [
+        {
+          code: 'STEADFAST',
+          name: 'Steadfast Courier',
+          supportsApiBooking: true,
+          supportsWebhooks: true,
+          isActive: true,
+        },
+        {
+          code: 'PATHAO',
+          name: 'Pathao Courier',
+          supportsApiBooking: true,
+          supportsWebhooks: true,
+          isActive: true,
+        },
+        {
+          code: 'REDX',
+          name: 'RedX Logistics',
+          supportsApiBooking: true,
+          supportsWebhooks: true,
+          isActive: true,
+        },
+        {
+          code: 'PAPERFLY',
+          name: 'Paperfly WINGS',
+          supportsApiBooking: false,
+          supportsWebhooks: false,
+          isActive: false,
+        },
+        {
+          code: 'MANUAL',
+          name: 'Manual Courier / Rider',
+          supportsApiBooking: false,
+          supportsWebhooks: false,
+          isActive: true,
+        },
+      ] as const;
+
+      for (const provider of courierSeeds) {
+        await tx
+          .insert(schema.courierProviders)
+          .values(provider)
+          .onConflictDoNothing({ target: [schema.courierProviders.code] });
+      }
+
       return { leadSourcesByCode, plansByCode };
     });
   } finally {

@@ -1,6 +1,7 @@
 import { Injectable, Module, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { parseWorkerEnv, type WorkerEnv } from '@operix/config';
 import { pino } from 'pino';
+import { CourierProcessor } from './courier.processor.js';
 import { MessageOutboundProcessor } from './message-outbound.processor.js';
 import { OutboxRelayProcessor } from './outbox-relay.processor.js';
 import { VerificationProcessor } from './verification.processor.js';
@@ -33,6 +34,7 @@ export class WorkerHeartbeatService implements OnModuleInit, OnModuleDestroy {
     MessageOutboundProcessor,
     WebhookIngestionProcessor,
     VerificationProcessor,
+    CourierProcessor,
   ],
   exports: [
     WorkerHeartbeatService,
@@ -40,6 +42,7 @@ export class WorkerHeartbeatService implements OnModuleInit, OnModuleDestroy {
     MessageOutboundProcessor,
     WebhookIngestionProcessor,
     VerificationProcessor,
+    CourierProcessor,
   ],
 })
 export class WorkerModule {}

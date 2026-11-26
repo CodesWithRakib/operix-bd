@@ -690,6 +690,12 @@ export const REALTIME_EVENTS = {
   CONVERSATION_UPDATED: 'inbox.conversation.updated',
   VERIFICATION_CALLBACK_DUE: 'verification.callback_due',
   VERIFICATION_TASK_UPDATED: 'verification.task.updated',
+  COURIER_STATUS_CHANGED: 'courier.status_changed',
+  COURIER_BOOKING_UNKNOWN: 'courier.booking_unknown',
+  COURIER_FAILED_DELIVERY: 'courier.failed_delivery',
+  RETURNS_REQUESTED: 'returns.requested',
+  RETURNS_CLIENT_APPROVAL_NEEDED: 'returns.client_approval_needed',
+  REFUNDS_EXECUTED: 'refunds.executed',
 } as const;
 
 export interface InboxMessageRealtimePayload {
