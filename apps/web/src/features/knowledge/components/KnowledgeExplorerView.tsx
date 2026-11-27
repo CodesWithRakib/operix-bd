@@ -25,8 +25,9 @@ import {
   DialogTitle,
   FormField,
   Input,
-  NativeSelect,
+  Label,
   PageHeader,
+  SelectField,
   StateBoundary,
   StatusBadge,
   Textarea,
@@ -166,10 +167,10 @@ export function KnowledgeExplorerView() {
 
       {banner ? (
         <div
-          className={`rounded-xl border px-3 py-2 text-xs ${
+          className={`rounded-xl px-3 py-2 text-xs ${
             banner.tone === 'ok'
-              ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900'
-              : 'border-rose-200 bg-rose-50/70 text-rose-900'
+              ? 'bg-emerald-50/80 text-emerald-900'
+              : 'bg-rose-50/80 text-rose-900'
           }`}
         >
           {banner.text}
@@ -177,7 +178,7 @@ export function KnowledgeExplorerView() {
       ) : null}
 
       {isStaff && pendingAckCount > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200/80 bg-amber-50/60 px-3 py-2.5 text-xs text-amber-950">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50/80 px-3 py-2.5 text-xs text-amber-950">
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
             <span>
@@ -189,27 +190,27 @@ export function KnowledgeExplorerView() {
       ) : null}
 
       <div className="grid gap-3 md:grid-cols-3">
-        <Card className="rounded-xl border-border/60">
-          <CardContent className="p-3">
+        <Card>
+          <CardContent className="p-3.5">
             <p className="text-[11px] text-muted-foreground">Visible Articles</p>
             <p className="text-lg font-semibold text-foreground">{articles.length}</p>
           </CardContent>
         </Card>
-        <Card className="rounded-xl border-border/60">
-          <CardContent className="p-3">
+        <Card>
+          <CardContent className="p-3.5">
             <p className="text-[11px] text-muted-foreground">Pending Your Ack</p>
             <p className="text-lg font-semibold text-amber-700">{pendingAckCount}</p>
           </CardContent>
         </Card>
-        <Card className="rounded-xl border-border/60">
-          <CardContent className="p-3">
+        <Card>
+          <CardContent className="p-3.5">
             <p className="text-[11px] text-muted-foreground">Overdue Reviews</p>
             <p className="text-lg font-semibold text-rose-700">{overdueCount}</p>
           </CardContent>
         </Card>
       </div>
 
-      <Card className="rounded-xl border-border/60">
+      <Card>
         <CardContent className="flex flex-wrap items-center gap-2 p-3">
           <div className="relative min-w-56 flex-1">
             <Search
@@ -223,31 +224,43 @@ export function KnowledgeExplorerView() {
               className="h-8 pl-8 text-xs"
             />
           </div>
-          <NativeSelect
+          <SelectField
+            size="sm"
             value={visibilityFilter}
-            onChange={(e) => setVisibilityFilter(e.target.value as 'ALL' | KnowledgeVisibility)}
-            className="h-8 w-44 text-xs"
+            onValueChange={(v) => setVisibilityFilter(v as 'ALL' | KnowledgeVisibility)}
+            options={[
+              { value: 'ALL', label: 'All Permitted Scopes' },
+              ...(isStaff
+                ? [{ value: 'INTERNAL_ONLY', label: 'Internal SOPs Only' }]
+                : []),
+              { value: 'TENANT_SHARED', label: 'Seller Shared FAQs' },
+            ]}
+            className="w-44 text-xs"
             aria-label="Filter visibility"
+          />
+          <Label
+            htmlFor="kb-filter-overdue"
+            className="cursor-pointer gap-1.5 rounded-xl bg-muted/45 px-2.5 py-1.5 text-xs"
           >
-            <option value="ALL">All Permitted Scopes</option>
-            {isStaff ? <option value="INTERNAL_ONLY">Internal SOPs Only</option> : null}
-            <option value="TENANT_SHARED">Seller Shared FAQs</option>
-          </NativeSelect>
-          <label className="flex items-center gap-1.5 rounded-lg border border-border/60 px-2.5 py-1.5 text-xs cursor-pointer">
             <Checkbox
+              id="kb-filter-overdue"
               checked={overdueOnly}
               onCheckedChange={(checked) => setOverdueOnly(Boolean(checked))}
             />
             <span>Overdue Review</span>
-          </label>
+          </Label>
           {canManage && isStaff ? (
-            <label className="flex items-center gap-1.5 rounded-lg border border-border/60 px-2.5 py-1.5 text-xs cursor-pointer">
+            <Label
+              htmlFor="kb-filter-retired"
+              className="cursor-pointer gap-1.5 rounded-xl bg-muted/45 px-2.5 py-1.5 text-xs"
+            >
               <Checkbox
+                id="kb-filter-retired"
                 checked={includeRetired}
                 onCheckedChange={(checked) => setIncludeRetired(Boolean(checked))}
               />
               <span>Include Retired</span>
-            </label>
+            </Label>
           ) : null}
         </CardContent>
       </Card>
@@ -263,14 +276,14 @@ export function KnowledgeExplorerView() {
       >
         <div className="space-y-2">
           {articles.length === 0 ? (
-            <Card className="rounded-xl border-border/60">
+            <Card>
               <CardContent className="p-8 text-center text-xs text-muted-foreground">
                 No SOPs or FAQs match your current filter.
               </CardContent>
             </Card>
           ) : (
             articles.map((art) => (
-              <Card key={art.id} className="rounded-xl border-border/60">
+              <Card key={art.id}>
                 <CardContent className="flex flex-wrap items-start justify-between gap-3 p-3.5">
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -302,12 +315,9 @@ export function KnowledgeExplorerView() {
                     <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px] text-muted-foreground">
                       <span>{art.categoryName}</span>
                       {art.tags.map((t) => (
-                        <span
-                          key={t}
-                          className="rounded border border-border/50 bg-muted/40 px-1.5 py-0.5 text-[10px]"
-                        >
+                        <Badge key={t} tone="neutral" className="px-1.5 py-0.5 text-[10px]">
                           #{t}
-                        </span>
+                        </Badge>
                       ))}
                     </div>
                   </div>
@@ -324,7 +334,7 @@ export function KnowledgeExplorerView() {
       </StateBoundary>
 
       {canManage && isStaff && ackSummary.length > 0 ? (
-        <Card className="rounded-xl border-border/60">
+        <Card>
           <CardContent className="space-y-2 p-3.5">
             <h3 className="text-xs font-semibold text-foreground">
               Staff Acknowledgment Compliance
@@ -333,7 +343,7 @@ export function KnowledgeExplorerView() {
               {ackSummary.map((row) => (
                 <div
                   key={row.articleId}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/50 px-2.5 py-1.5 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/45 px-2.5 py-1.5 text-xs"
                 >
                   <Link
                     href={`/app/knowledge/articles/${row.articleId}`}
@@ -363,64 +373,72 @@ export function KnowledgeExplorerView() {
           </DialogHeader>
           <form onSubmit={handleCreate} className="space-y-3 text-xs">
             <div className="grid gap-3 md:grid-cols-2">
-              <FormField label="Visibility">
-                <NativeSelect
+              <FormField label="Visibility" htmlFor="kb-create-visibility">
+                <SelectField
+                  id="kb-create-visibility"
                   value={visibility}
-                  onChange={(e) => {
-                    setVisibility(e.target.value as KnowledgeVisibility);
+                  onValueChange={(v) => {
+                    setVisibility(v as KnowledgeVisibility);
                     setCategoryId('');
                   }}
-                >
-                  {isStaff ? <option value="INTERNAL_ONLY">INTERNAL_ONLY (Staff SOP)</option> : null}
-                  <option value="TENANT_SHARED">TENANT_SHARED (Seller FAQ)</option>
-                </NativeSelect>
+                  options={[
+                    ...(isStaff
+                      ? [{ value: 'INTERNAL_ONLY', label: 'INTERNAL_ONLY (Staff SOP)' }]
+                      : []),
+                    { value: 'TENANT_SHARED', label: 'TENANT_SHARED (Seller FAQ)' },
+                  ]}
+                />
               </FormField>
-              <FormField label="Category">
-                <NativeSelect
+              <FormField label="Category" htmlFor="kb-create-category">
+                <SelectField
+                  id="kb-create-category"
                   value={categoryId || filteredCatsForVisibility[0]?.id || ''}
-                  onChange={(e) => setCategoryId(e.target.value)}
-                >
-                  {filteredCatsForVisibility.length === 0 ? (
-                    <option value="">No category for this scope</option>
-                  ) : (
-                    filteredCatsForVisibility.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))
-                  )}
-                </NativeSelect>
+                  onValueChange={setCategoryId}
+                  options={
+                    filteredCatsForVisibility.length === 0
+                      ? [{ value: '', label: 'No category for this scope' }]
+                      : filteredCatsForVisibility.map((c) => ({
+                          value: c.id,
+                          label: c.name,
+                        }))
+                  }
+                />
               </FormField>
             </div>
             <div className="grid gap-3 md:grid-cols-3">
-              <FormField label="Article Title" className="md:col-span-2">
+              <FormField label="Article Title" htmlFor="kb-create-title" className="md:col-span-2">
                 <Input
+                  id="kb-create-title"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Steadfast Parcel Handover & Return SOP"
                   required
                 />
               </FormField>
-              <FormField label="Status">
-                <NativeSelect
+              <FormField label="Status" htmlFor="kb-create-status">
+                <SelectField
+                  id="kb-create-status"
                   value={status}
-                  onChange={(e) => setStatus(e.target.value as KnowledgeArticleStatus)}
-                >
-                  <option value="PUBLISHED">PUBLISHED</option>
-                  <option value="DRAFT">DRAFT</option>
-                </NativeSelect>
+                  onValueChange={(v) => setStatus(v as KnowledgeArticleStatus)}
+                  options={[
+                    { value: 'PUBLISHED', label: 'PUBLISHED' },
+                    { value: 'DRAFT', label: 'DRAFT' },
+                  ]}
+                />
               </FormField>
             </div>
             <div className="grid gap-3 md:grid-cols-2">
-              <FormField label="Tags (comma-separated)">
+              <FormField label="Tags (comma-separated)" htmlFor="kb-create-tags">
                 <Input
+                  id="kb-create-tags"
                   value={tagsInput}
                   onChange={(e) => setTagsInput(e.target.value)}
                   placeholder="courier, cod, dhaka"
                 />
               </FormField>
-              <FormField label="Review Due Date (optional)">
+              <FormField label="Review Due Date (optional)" htmlFor="kb-create-review-due">
                 <Input
+                  id="kb-create-review-due"
                   type="date"
                   value={reviewDueAt}
                   onChange={(e) => setReviewDueAt(e.target.value)}
@@ -428,16 +446,18 @@ export function KnowledgeExplorerView() {
               </FormField>
             </div>
             {visibility === 'INTERNAL_ONLY' ? (
-              <label className="flex items-center gap-2 cursor-pointer">
+              <Label htmlFor="kb-create-requires-ack" className="cursor-pointer gap-2">
                 <Checkbox
+                  id="kb-create-requires-ack"
                   checked={requiresAck}
                   onCheckedChange={(checked) => setRequiresAck(Boolean(checked))}
                 />
                 <span>Require mandatory staff read acknowledgment</span>
-              </label>
+              </Label>
             ) : null}
-            <FormField label="Markdown Body">
+            <FormField label="Markdown Body" htmlFor="kb-create-body">
               <Textarea
+                id="kb-create-body"
                 rows={5}
                 value={bodyMarkdown}
                 onChange={(e) => setBodyMarkdown(e.target.value)}
@@ -446,7 +466,7 @@ export function KnowledgeExplorerView() {
               />
             </FormField>
             {bodyMarkdown.trim() ? (
-              <div className="rounded-lg border border-border/60 bg-muted/20 p-2.5">
+              <div className="rounded-xl bg-muted/45 p-2.5">
                 <p className="mb-1 text-[10px] font-semibold uppercase text-muted-foreground">
                   Sanitized Preview
                 </p>

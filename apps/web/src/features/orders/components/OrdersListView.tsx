@@ -16,9 +16,9 @@ import {
   Button,
   DataTable,
   Input,
-  NativeSelect,
   PageHeader,
   PermissionGate,
+  SelectField,
   StatusBadge,
   type DataTableColumn,
 } from '@operix/ui';
@@ -168,21 +168,20 @@ export function OrdersListView({
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {mode === 'staff' && (me?.tenants.length ?? 0) > 0 ? (
-              <NativeSelect
+              <SelectField
                 aria-label="Filter order tenant"
+                size="sm"
                 value={resolvedTenantId}
-                onChange={(e) => {
-                  dispatch(setActiveTenantId(e.target.value || null));
+                onValueChange={(value) => {
+                  dispatch(setActiveTenantId(value || null));
                   setPage(1);
                 }}
+                options={(me?.tenants ?? []).map((t) => ({
+                  value: t.id,
+                  label: t.name,
+                }))}
                 className="w-48"
-              >
-                {me?.tenants.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </NativeSelect>
+              />
             ) : null}
 
             <PermissionGate allowed={canExport && Boolean(resolvedTenantId)}>
@@ -234,42 +233,44 @@ export function OrdersListView({
           />
         </div>
 
-        <NativeSelect
+        <SelectField
           aria-label="Filter by status"
           value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter(e.target.value as OrderStatus | '');
+          onValueChange={(value) => {
+            setStatusFilter(value as OrderStatus | '');
             setPage(1);
           }}
+          options={[
+            { value: '', label: 'All Order Statuses' },
+            { value: 'DRAFT', label: 'Draft' },
+            { value: 'PENDING_VERIFICATION', label: 'Pending Verification' },
+            { value: 'CONFIRMED', label: 'Confirmed' },
+            { value: 'READY_TO_SHIP', label: 'Ready to Ship' },
+            { value: 'COURIER_BOOKED', label: 'Courier Booked' },
+            { value: 'IN_TRANSIT', label: 'In Transit' },
+            { value: 'DELIVERED', label: 'Delivered' },
+            { value: 'ON_HOLD', label: 'On Hold' },
+            { value: 'CANCELLED', label: 'Cancelled' },
+          ]}
           className="w-52"
-        >
-          <option value="">All Order Statuses</option>
-          <option value="DRAFT">Draft</option>
-          <option value="PENDING_VERIFICATION">Pending Verification</option>
-          <option value="CONFIRMED">Confirmed</option>
-          <option value="READY_TO_SHIP">Ready to Ship</option>
-          <option value="COURIER_BOOKED">Courier Booked</option>
-          <option value="IN_TRANSIT">In Transit</option>
-          <option value="DELIVERED">Delivered</option>
-          <option value="ON_HOLD">On Hold</option>
-          <option value="CANCELLED">Cancelled</option>
-        </NativeSelect>
+        />
 
-        <NativeSelect
+        <SelectField
           aria-label="Filter by payment method"
           value={paymentFilter}
-          onChange={(e) => {
-            setPaymentFilter(e.target.value as PaymentMethod | '');
+          onValueChange={(value) => {
+            setPaymentFilter(value as PaymentMethod | '');
             setPage(1);
           }}
+          options={[
+            { value: '', label: 'All Payment Modes' },
+            { value: 'COD', label: 'COD' },
+            { value: 'PREPAID_MFS', label: 'Prepaid MFS' },
+            { value: 'PREPAID_BANK', label: 'Prepaid Bank' },
+            { value: 'PREPAID_CARD', label: 'Prepaid Card' },
+          ]}
           className="w-44"
-        >
-          <option value="">All Payment Modes</option>
-          <option value="COD">COD</option>
-          <option value="PREPAID_MFS">Prepaid MFS</option>
-          <option value="PREPAID_BANK">Prepaid Bank</option>
-          <option value="PREPAID_CARD">Prepaid Card</option>
-        </NativeSelect>
+        />
       </div>
 
       <DataTable

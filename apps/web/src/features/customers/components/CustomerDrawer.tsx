@@ -15,7 +15,7 @@ import {
   Checkbox,
   Input,
   Label,
-  NativeSelect,
+  SelectField,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -182,25 +182,31 @@ export function CustomerDrawer({ tenantId, onCreated }: CustomerDrawerProps) {
             />
           </div>
 
-          <div className="space-y-2 rounded-lg border border-border/60 bg-muted/25 p-3">
-            <label className="flex cursor-pointer items-center justify-between text-xs font-medium text-foreground">
+          <div className="space-y-2 rounded-xl bg-muted/45 p-3">
+            <Label
+              htmlFor="cust-include-identity"
+              className="flex cursor-pointer items-center justify-between"
+            >
               <span>Link Channel Identity (Optional)</span>
               <Checkbox
+                id="cust-include-identity"
                 checked={includeIdentity}
                 onCheckedChange={(checked) => setIncludeIdentity(Boolean(checked))}
               />
-            </label>
+            </Label>
             {includeIdentity ? (
               <div className="grid gap-2 pt-1">
-                <NativeSelect
+                <SelectField
+                  aria-label="Channel type"
                   value={identityChannel}
-                  onChange={(e) => setIdentityChannel(e.target.value as ChannelType)}
-                >
-                  <option value="MESSENGER">Facebook Messenger</option>
-                  <option value="INSTAGRAM">Instagram DM</option>
-                  <option value="WHATSAPP">WhatsApp Business</option>
-                  <option value="WEBSITE_CHAT">Website Live Chat</option>
-                </NativeSelect>
+                  onValueChange={(v) => setIdentityChannel(v as ChannelType)}
+                  options={[
+                    { value: 'MESSENGER', label: 'Facebook Messenger' },
+                    { value: 'INSTAGRAM', label: 'Instagram DM' },
+                    { value: 'WHATSAPP', label: 'WhatsApp Business' },
+                    { value: 'WEBSITE_CHAT', label: 'Website Live Chat' },
+                  ]}
+                />
                 <Input
                   placeholder="External User ID (PSID / IGSID / WA ID)"
                   value={identityExternalId}
@@ -226,7 +232,7 @@ export function CustomerDrawer({ tenantId, onCreated }: CustomerDrawerProps) {
           </div>
 
           {submitError ? (
-            <div className="space-y-1.5 rounded-lg border border-rose-200 bg-rose-50/70 p-2.5 text-xs text-rose-800">
+            <div className="space-y-1.5 rounded-xl bg-rose-50/80 p-2.5 text-xs text-rose-800">
               <div className="flex items-start gap-2">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{submitError}</span>

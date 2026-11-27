@@ -135,12 +135,12 @@ export function PortalBusinessHoursView() {
           />
 
           {notice ? (
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-800">
+            <div className="rounded-xl border-0 bg-emerald-50/80 px-3 py-2 text-xs text-emerald-800">
               {notice}
             </div>
           ) : null}
           {saveErr ? (
-            <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            <div className="rounded-xl border-0 bg-rose-50/80 px-3 py-2 text-xs text-rose-700">
               {saveErr}
             </div>
           ) : null}
@@ -156,7 +156,7 @@ export function PortalBusinessHoursView() {
               {hours.map((h) => (
                 <div
                   key={h.dayOfWeek}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/50 px-3 py-2"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/35 px-3 py-2"
                 >
                   <div className="flex min-w-36 items-center gap-2.5">
                     <Checkbox
@@ -209,7 +209,7 @@ export function PortalBusinessHoursView() {
               {holidays.length === 0 ? (
                 <p className="text-muted-foreground">No custom holiday closures scheduled.</p>
               ) : (
-                <div className="divide-y divide-border/50">
+                <div className="divide-y divide-border/30">
                   {holidays.map((hol) => (
                     <div
                       key={hol.holidayDate}
@@ -238,7 +238,7 @@ export function PortalBusinessHoursView() {
               )}
 
               {canUpdate ? (
-                <div className="flex flex-wrap items-end gap-2 border-t border-border/50 pt-3">
+                <div className="flex flex-wrap items-end gap-2 border-t border-border/30 pt-3">
                   <div className="space-y-1">
                     <Label htmlFor="hol-date" className="text-[11px]">
                       Date

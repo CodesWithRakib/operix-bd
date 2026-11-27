@@ -80,7 +80,7 @@ export function PortalNotificationSettingsView() {
       />
 
       {savedNotice ? (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-800">
+        <div className="rounded-xl border-0 bg-emerald-50/80 px-3 py-2 text-xs text-emerald-800">
           Notification preferences saved on this device for {detail?.tenant.name ?? 'your organization'}.
         </div>
       ) : null}
@@ -92,7 +92,7 @@ export function PortalNotificationSettingsView() {
             <span>Portal Alert Subscriptions</span>
           </CardTitle>
         </CardHeader>
-        <CardContent className="divide-y divide-border/50 text-xs">
+        <CardContent className="divide-y divide-border/30 text-xs">
           <div className="flex items-center justify-between gap-4 py-3">
             <div>
               <p className="font-medium text-foreground">High-Value Cancellation & Refund Approvals</p>

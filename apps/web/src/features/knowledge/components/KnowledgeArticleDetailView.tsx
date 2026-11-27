@@ -19,6 +19,7 @@ import {
   Checkbox,
   FormField,
   Input,
+  Label,
   PageHeader,
   StateBoundary,
   StatusBadge,
@@ -190,10 +191,10 @@ export function KnowledgeArticleDetailView({ articleId }: KnowledgeArticleDetail
 
           {banner ? (
             <div
-              className={`rounded-xl border px-3 py-2 text-xs ${
+              className={`rounded-xl px-3 py-2 text-xs ${
                 banner.tone === 'ok'
-                  ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900'
-                  : 'border-rose-200 bg-rose-50/70 text-rose-900'
+                  ? 'bg-emerald-50/80 text-emerald-900'
+                  : 'bg-rose-50/80 text-rose-900'
               }`}
             >
               {banner.text}
@@ -204,7 +205,7 @@ export function KnowledgeArticleDetailView({ articleId }: KnowledgeArticleDetail
           detail.status === 'PUBLISHED' &&
           detail.requiresAcknowledgment &&
           !detail.userAcknowledgedCurrentVersion ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200/80 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-950">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50/80 px-3.5 py-2.5 text-xs text-amber-950">
               <div className="flex items-center gap-2">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
                 <span>
@@ -223,9 +224,9 @@ export function KnowledgeArticleDetailView({ articleId }: KnowledgeArticleDetail
           ) : null}
 
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-            <Card className="rounded-xl border-border/60">
+            <Card>
               <CardContent className="space-y-4 p-4">
-                <div className="flex flex-wrap items-center gap-2 border-b border-border/60 pb-2.5">
+                <div className="flex flex-wrap items-center gap-2 border-b border-border/35 pb-2.5">
                   <StatusBadge status={detail.status} />
                   <Badge tone="neutral">v{detail.currentVersion}</Badge>
                   {detail.isReviewOverdue ? <Badge tone="danger">Review Overdue</Badge> : null}
@@ -236,24 +237,27 @@ export function KnowledgeArticleDetailView({ articleId }: KnowledgeArticleDetail
 
                 {editing ? (
                   <form onSubmit={handleUpdate} className="space-y-3 text-xs">
-                    <FormField label="Article Title">
+                    <FormField label="Article Title" htmlFor="kb-edit-title">
                       <Input
+                        id="kb-edit-title"
                         value={editTitle}
                         onChange={(e) => setEditTitle(e.target.value)}
                         required
                       />
                     </FormField>
                     {detail.visibility === 'INTERNAL_ONLY' ? (
-                      <label className="flex items-center gap-2 cursor-pointer">
+                      <Label htmlFor="kb-edit-requires-ack" className="cursor-pointer gap-2">
                         <Checkbox
+                          id="kb-edit-requires-ack"
                           checked={editRequiresAck}
                           onCheckedChange={(checked) => setEditRequiresAck(Boolean(checked))}
                         />
                         <span>Require staff re-acknowledgment on this new version</span>
-                      </label>
+                      </Label>
                     ) : null}
-                    <FormField label="Updated Markdown Content">
+                    <FormField label="Updated Markdown Content" htmlFor="kb-edit-markdown">
                       <Textarea
+                        id="kb-edit-markdown"
                         rows={8}
                         value={editMarkdown}
                         onChange={(e) => setEditMarkdown(e.target.value)}
@@ -276,13 +280,13 @@ export function KnowledgeArticleDetailView({ articleId }: KnowledgeArticleDetail
                   </form>
                 ) : showDiff && prevVersion ? (
                   <div className="grid gap-3 md:grid-cols-2">
-                    <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
+                    <div className="rounded-xl bg-muted/45 p-3">
                       <p className="mb-2 text-[11px] font-semibold text-muted-foreground">
                         Previous v{prevVersion.version}
                       </p>
                       <SafeMarkdownPreview markdown={prevVersion.bodyMarkdown} />
                     </div>
-                    <div className="rounded-lg border border-emerald-200/80 bg-emerald-50/20 p-3">
+                    <div className="rounded-xl bg-emerald-50/60 p-3">
                       <p className="mb-2 text-[11px] font-semibold text-emerald-800">
                         Current v{detail.currentVersion}
                       </p>
@@ -297,7 +301,7 @@ export function KnowledgeArticleDetailView({ articleId }: KnowledgeArticleDetail
 
             <div className="space-y-3">
               {isStaff ? (
-                <Card className="rounded-xl border-border/60">
+                <Card>
                   <CardContent className="space-y-1.5 p-3.5 text-xs">
                     <h3 className="font-semibold text-foreground">Team Acknowledgment</h3>
                     <p className="font-mono text-sm font-semibold text-foreground">
@@ -311,7 +315,7 @@ export function KnowledgeArticleDetailView({ articleId }: KnowledgeArticleDetail
                 </Card>
               ) : null}
 
-              <Card className="rounded-xl border-border/60">
+              <Card>
                 <CardContent className="space-y-2 p-3.5 text-xs">
                   <h3 className="font-semibold text-foreground">
                     Version History ({detail.versions.length})
@@ -320,7 +324,7 @@ export function KnowledgeArticleDetailView({ articleId }: KnowledgeArticleDetail
                     {detail.versions.map((ver) => (
                       <div
                         key={ver.id}
-                        className="flex items-center justify-between rounded-lg border border-border/50 px-2.5 py-1.5"
+                        className="flex items-center justify-between rounded-xl bg-muted/45 px-2.5 py-1.5"
                       >
                         <span className="font-medium text-foreground">v{ver.version}</span>
                         <span className="text-[10px] text-muted-foreground">

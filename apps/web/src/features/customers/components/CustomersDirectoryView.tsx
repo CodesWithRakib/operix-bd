@@ -9,9 +9,9 @@ import {
   Card,
   CardContent,
   Input,
-  NativeSelect,
   PageHeader,
   PermissionGate,
+  SelectField,
   StatCard,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
@@ -66,21 +66,16 @@ export function CustomersDirectoryView({ mode }: { mode: 'staff' | 'portal' }) {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {mode === 'staff' && (me?.tenants.length ?? 0) > 0 ? (
-              <NativeSelect
+              <SelectField
                 aria-label="Filter customer tenant"
                 value={resolvedTenantId}
-                onChange={(e) => {
-                  dispatch(setActiveTenantId(e.target.value || null));
+                onValueChange={(v) => {
+                  dispatch(setActiveTenantId(v || null));
                   setPage(1);
                 }}
+                options={(me?.tenants ?? []).map((t) => ({ value: t.id, label: t.name }))}
                 className="w-52"
-              >
-                {me?.tenants.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </NativeSelect>
+              />
             ) : null}
             <PermissionGate allowed={canCreate && Boolean(resolvedTenantId)}>
               <CustomerDrawer
@@ -149,21 +144,22 @@ export function CustomersDirectoryView({ mode }: { mode: 'staff' | 'portal' }) {
               />
             </div>
 
-            <NativeSelect
+            <SelectField
               aria-label="Filter by channel"
               value={channelFilter}
-              onChange={(e) => {
-                setChannelFilter((e.target.value || '') as ChannelType | '');
+              onValueChange={(v) => {
+                setChannelFilter((v || '') as ChannelType | '');
                 setPage(1);
               }}
+              options={[
+                { value: '', label: 'All Channels' },
+                { value: 'MESSENGER', label: 'Facebook Messenger' },
+                { value: 'INSTAGRAM', label: 'Instagram DM' },
+                { value: 'WHATSAPP', label: 'WhatsApp Business' },
+                { value: 'WEBSITE_CHAT', label: 'Website Live Chat' },
+              ]}
               className="w-48"
-            >
-              <option value="">All Channels</option>
-              <option value="MESSENGER">Facebook Messenger</option>
-              <option value="INSTAGRAM">Instagram DM</option>
-              <option value="WHATSAPP">WhatsApp Business</option>
-              <option value="WEBSITE_CHAT">Website Live Chat</option>
-            </NativeSelect>
+            />
           </div>
 
           <CustomerTable

@@ -20,6 +20,7 @@ import {
 import type { PermissionKey } from '@operix/contracts';
 import {
   Badge,
+  Button,
   Card,
   CardContent,
   CardHeader,
@@ -57,13 +58,12 @@ export function StaffDashboardView() {
         description="Real-time KPI summary, operational alerts, and role-scoped queue navigation."
         actions={
           canReadOpsReports ? (
-            <Link
-              href="/app/reports/operations"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border/60 bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted"
-            >
-              <BarChart3 className="h-3.5 w-3.5 text-primary" />
-              Open Full Analytics
-            </Link>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/app/reports/operations">
+                <BarChart3 className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                <span>Open Full Analytics</span>
+              </Link>
+            </Button>
           ) : null
         }
       />
@@ -80,8 +80,8 @@ export function StaffDashboardView() {
           <KpiCardsGrid cards={opsReport.kpis} />
 
           {opsReport.alerts.length > 0 ? (
-            <Card className="border-border/60 shadow-none">
-              <CardHeader className="border-b border-border/50 pb-2.5">
+            <Card>
+              <CardHeader className="border-b border-border/30 pb-2.5">
                 <CardTitle className="flex items-center gap-2 text-sm">
                   <AlertTriangle className="h-4 w-4 text-amber-600" aria-hidden="true" />
                   Operational Attention Rail ({opsReport.alerts.length})
@@ -92,7 +92,7 @@ export function StaffDashboardView() {
                   <Link
                     key={al.title}
                     href={al.href}
-                    className="flex items-start justify-between gap-2 rounded-lg border border-border/60 bg-muted/20 p-2.5 text-xs hover:bg-muted/40"
+                    className="flex items-start justify-between gap-2 rounded-xl bg-muted/45 p-3 text-xs transition-colors hover:bg-muted/70"
                   >
                     <div>
                       <div className="font-semibold text-foreground">{al.title}</div>
@@ -110,8 +110,8 @@ export function StaffDashboardView() {
       ) : null}
 
       {financeReport ? (
-        <Card className="border-border/60 shadow-none">
-          <CardHeader className="border-b border-border/50 pb-2.5">
+        <Card>
+          <CardHeader className="border-b border-border/30 pb-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2 text-sm">
                 <CreditCard className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -125,7 +125,7 @@ export function StaffDashboardView() {
               {financeReport.kpis.map((k) => (
                 <div
                   key={k.key}
-                  className="rounded-lg border border-border/60 bg-muted/20 px-3 py-2 text-xs"
+                  className="rounded-xl bg-muted/45 px-3.5 py-2.5 text-xs"
                 >
                   <span className="text-muted-foreground">{k.label}</span>
                   <div className="mt-1 text-lg font-bold tabular-nums text-foreground">
@@ -140,7 +140,7 @@ export function StaffDashboardView() {
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <PermissionGate allowed={permissions.has('inbox.conversations.read')}>
-          <Card className="border-border/60 shadow-none">
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm">
                 <Inbox className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -159,7 +159,7 @@ export function StaffDashboardView() {
         </PermissionGate>
 
         <PermissionGate allowed={permissions.has('reports.operations.read')}>
-          <Card className="border-border/60 shadow-none">
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm">
                 <Truck className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -181,7 +181,7 @@ export function StaffDashboardView() {
         </PermissionGate>
 
         <PermissionGate allowed={permissions.has('customers.read')}>
-          <Card className="border-border/60 shadow-none">
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm">
                 <UserRound className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -200,7 +200,7 @@ export function StaffDashboardView() {
         </PermissionGate>
 
         <PermissionGate allowed={permissions.has('crm.leads.read')}>
-          <Card className="border-border/60 shadow-none">
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm">
                 <Briefcase className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -220,7 +220,7 @@ export function StaffDashboardView() {
         </PermissionGate>
 
         <PermissionGate allowed={permissions.has('clients.read')}>
-          <Card className="border-border/60 shadow-none">
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm">
                 <Building2 className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -242,7 +242,7 @@ export function StaffDashboardView() {
         </PermissionGate>
 
         <PermissionGate allowed={permissions.has('marketing.campaigns.manage')}>
-          <Card className="border-border/60 shadow-none">
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm">
                 <Megaphone className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -260,7 +260,7 @@ export function StaffDashboardView() {
           </Card>
         </PermissionGate>
 
-        <Card className="border-border/60 shadow-none">
+        <Card>
           <CardHeader>
             <CardTitle className="flex items-center justify-between text-sm">
               <span className="flex items-center gap-2">
@@ -278,7 +278,7 @@ export function StaffDashboardView() {
           </CardContent>
         </Card>
 
-        <Card className="border-border/60 shadow-none">
+        <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-sm">
               <KeyRound className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -287,7 +287,7 @@ export function StaffDashboardView() {
           </CardHeader>
           <CardContent className="space-y-1.5 text-xs">
             {me?.roles.map((r) => (
-              <div key={`${r.roleId}-${r.tenantId ?? 'global'}`} className="flex items-center justify-between rounded border border-border/50 px-2 py-1">
+              <div key={`${r.roleId}-${r.tenantId ?? 'global'}`} className="flex items-center justify-between rounded-xl bg-muted/45 px-2.5 py-1.5">
                 <span className="font-medium text-foreground">{r.roleCode}</span>
                 <span className="text-muted-foreground">{r.tenantId ? 'Tenant Scoped' : 'Global'}</span>
               </div>
@@ -295,7 +295,7 @@ export function StaffDashboardView() {
           </CardContent>
         </Card>
 
-        <Card className="border-border/60 shadow-none">
+        <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-sm">
               <FileSearch className="h-4 w-4 text-primary" aria-hidden="true" />

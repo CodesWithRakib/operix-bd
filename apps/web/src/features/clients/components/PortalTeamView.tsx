@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { Trash2, UserPlus } from 'lucide-react';
 import {
   CLIENT_ROLE_CODES,
@@ -25,8 +25,8 @@ import {
   DialogTrigger,
   Input,
   Label,
-  NativeSelect,
   PageHeader,
+  SelectField,
   StatusBadge,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
@@ -141,7 +141,7 @@ export function PortalTeamView() {
               </DialogHeader>
               <form onSubmit={form.handleSubmit(handleInvite)} className="space-y-3">
                 {errorMsg ? (
-                  <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                  <div className="rounded-xl border-0 bg-rose-50/80 px-3 py-2 text-xs text-rose-700">
                     {errorMsg}
                   </div>
                 ) : null}
@@ -151,13 +151,21 @@ export function PortalTeamView() {
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="pm-role">Organization Role</Label>
-                  <NativeSelect id="pm-role" {...form.register('roleCode')} className="w-full">
-                    {CLIENT_ROLE_CODES.map((rc) => (
-                      <option key={rc} value={rc}>
-                        {rc}
-                      </option>
-                    ))}
-                  </NativeSelect>
+                  <Controller
+                    control={form.control}
+                    name="roleCode"
+                    render={({ field }) => (
+                      <SelectField
+                        id="pm-role"
+                        value={field.value ?? ''}
+                        onValueChange={field.onChange}
+                        options={CLIENT_ROLE_CODES.map((rc) => ({
+                          value: rc,
+                          label: rc,
+                        }))}
+                      />
+                    )}
+                  />
                 </div>
                 <DialogFooter>
                   <Button variant="outline" size="sm" onClick={() => setInviteOpen(false)}>

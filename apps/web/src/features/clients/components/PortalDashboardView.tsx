@@ -137,7 +137,7 @@ export function PortalDashboardView() {
       />
 
       {canDecideApprovals && (approvalsSummary?.pendingCount ?? 0) > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50/70 px-4 py-3 text-xs text-amber-950">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-0 bg-amber-50/80 px-4 py-3 text-xs text-amber-950">
           <div className="flex items-center gap-2.5">
             <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
             <div>
@@ -173,7 +173,7 @@ export function PortalDashboardView() {
             {me?.tenants.map((tenant) => (
               <div
                 key={tenant.id}
-                className="flex items-center justify-between rounded border border-border/60 px-3 py-2"
+                className="flex items-center justify-between rounded-xl border border-border/35 px-3 py-2"
               >
                 <div>
                   <p className="font-medium text-foreground">{tenant.name}</p>
@@ -306,12 +306,12 @@ export function PortalDashboardView() {
               emptyTitle="No support tickets yet"
               emptyDescription="Need help from Operix BD operations? Open a support ticket anytime."
             >
-              <div className="divide-y divide-border/50">
+              <div className="divide-y divide-border/30">
                 {recentTickets.map((ticket) => (
                   <Link
                     key={ticket.id}
                     href={`/portal/tickets/${ticket.id}`}
-                    className="flex flex-wrap items-center justify-between gap-2 py-2.5 transition-colors hover:bg-muted/40 px-1 rounded"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl px-1 py-2.5 transition-colors hover:bg-muted/40"
                   >
                     <div className="min-w-0">
                       <p className="truncate font-medium text-foreground">

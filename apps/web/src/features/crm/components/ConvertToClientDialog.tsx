@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { Rocket } from 'lucide-react';
 import { useLocale } from 'next-intl';
 import type { SupportedLocale } from '@operix/config';
@@ -19,7 +19,7 @@ import {
   DialogTrigger,
   Input,
   Label,
-  NativeSelect,
+  SelectField,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
 import { formatMoney } from '../../../lib/money';
@@ -94,7 +94,7 @@ export function ConvertToClientDialog({ lead }: { lead: LeadDetailDto }) {
 
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
           {errorMsg ? (
-            <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+            <div className="rounded-xl border-0 bg-rose-50/80 px-3 py-2 text-xs text-rose-700">
               {errorMsg}
             </div>
           ) : null}
@@ -124,21 +124,40 @@ export function ConvertToClientDialog({ lead }: { lead: LeadDetailDto }) {
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
               <Label htmlFor="conv-plan">Initial Plan</Label>
-              <NativeSelect id="conv-plan" {...form.register('planId')} className="w-full">
-                <option value="">Select plan...</option>
-                {plans.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} ({formatMoney(p.monthlyPriceMinor, locale)}/mo)
-                  </option>
-                ))}
-              </NativeSelect>
+              <Controller
+                control={form.control}
+                name="planId"
+                render={({ field }) => (
+                  <SelectField
+                    id="conv-plan"
+                    value={field.value ?? ''}
+                    onValueChange={field.onChange}
+                    placeholder="Select plan..."
+                    options={plans.map((p) => ({
+                      value: p.id,
+                      label: `${p.name} (${formatMoney(p.monthlyPriceMinor, locale)}/mo)`,
+                    }))}
+                  />
+                )}
+              />
             </div>
             <div className="space-y-1">
               <Label htmlFor="conv-locale">Default Locale</Label>
-              <NativeSelect id="conv-locale" {...form.register('locale')} className="w-full">
-                <option value="bn">Bangla (bn)</option>
-                <option value="en">English (en)</option>
-              </NativeSelect>
+              <Controller
+                control={form.control}
+                name="locale"
+                render={({ field }) => (
+                  <SelectField
+                    id="conv-locale"
+                    value={field.value ?? 'bn'}
+                    onValueChange={field.onChange}
+                    options={[
+                      { value: 'bn', label: 'Bangla (bn)' },
+                      { value: 'en', label: 'English (en)' },
+                    ]}
+                  />
+                )}
+              />
             </div>
           </div>
 

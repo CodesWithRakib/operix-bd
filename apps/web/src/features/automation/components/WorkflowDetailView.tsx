@@ -11,8 +11,8 @@ import {
   CardContent,
   FormField,
   Input,
-  NativeSelect,
   PageHeader,
+  SelectField,
   StateBoundary,
   StatusBadge,
 } from '@operix/ui';
@@ -158,10 +158,10 @@ export function WorkflowDetailView({ workflowId }: WorkflowDetailViewProps) {
 
           {banner ? (
             <div
-              className={`rounded-xl border px-3 py-2 text-xs ${
+              className={`rounded-xl px-3 py-2 text-xs ${
                 banner.tone === 'ok'
-                  ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900'
-                  : 'border-rose-200 bg-rose-50/70 text-rose-900'
+                  ? 'bg-emerald-50/80 text-emerald-900'
+                  : 'bg-rose-50/80 text-rose-900'
               }`}
             >
               {banner.text}
@@ -169,7 +169,7 @@ export function WorkflowDetailView({ workflowId }: WorkflowDetailViewProps) {
           ) : null}
 
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-            <Card className="rounded-xl border-border/60">
+            <Card>
               <CardContent className="space-y-3 p-4 text-xs">
                 <h3 className="text-sm font-semibold text-foreground">
                   Immutable Versions ({detail.versions.length})
@@ -178,7 +178,7 @@ export function WorkflowDetailView({ workflowId }: WorkflowDetailViewProps) {
                   {detail.versions.map((ver) => (
                     <div
                       key={ver.id}
-                      className="space-y-2 rounded-xl border border-border/60 bg-muted/20 p-3"
+                      className="space-y-2 rounded-xl bg-muted/45 p-3"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
@@ -241,7 +241,7 @@ export function WorkflowDetailView({ workflowId }: WorkflowDetailViewProps) {
 
             <div className="space-y-3">
               {canManage ? (
-                <Card className="rounded-xl border-border/60">
+                <Card>
                   <CardContent className="space-y-3 p-3.5 text-xs">
                     <h3 className="font-semibold text-foreground">
                       Clone / Append Draft Step
@@ -250,24 +250,22 @@ export function WorkflowDetailView({ workflowId }: WorkflowDetailViewProps) {
                       Active versions stay immutable; appending spawns a new DRAFT version.
                     </p>
                     <form onSubmit={handleCloneDraft} className="space-y-2.5">
-                      <FormField label="Next Step Action">
-                        <NativeSelect
+                      <FormField label="Next Step Action" htmlFor="wf-next-action">
+                        <SelectField
+                          id="wf-next-action"
                           value={newActionType}
-                          onChange={(e) =>
-                            setNewActionType(
-                              e.target.value as (typeof ALLOWED_AUTOMATION_ACTIONS)[number],
-                            )
+                          onValueChange={(v) =>
+                            setNewActionType(v as (typeof ALLOWED_AUTOMATION_ACTIONS)[number])
                           }
-                        >
-                          {ALLOWED_AUTOMATION_ACTIONS.map((a) => (
-                            <option key={a} value={a}>
-                              {a}
-                            </option>
-                          ))}
-                        </NativeSelect>
+                          options={ALLOWED_AUTOMATION_ACTIONS.map((a) => ({
+                            value: a,
+                            label: a,
+                          }))}
+                        />
                       </FormField>
-                      <FormField label="Tag / Action Note">
+                      <FormField label="Tag / Action Note" htmlFor="wf-action-note">
                         <Input
+                          id="wf-action-note"
                           value={newActionNote}
                           onChange={(e) => setNewActionNote(e.target.value)}
                           required
@@ -288,11 +286,12 @@ export function WorkflowDetailView({ workflowId }: WorkflowDetailViewProps) {
               ) : null}
 
               {canManage ? (
-                <Card className="rounded-xl border-border/60">
+                <Card>
                   <CardContent className="space-y-2.5 p-3.5 text-xs">
                     <h3 className="font-semibold text-foreground">Trigger Dry-Run</h3>
-                    <FormField label="Sample Message Payload">
+                    <FormField label="Sample Message Payload" htmlFor="wf-dry-run-payload">
                       <Input
+                        id="wf-dry-run-payload"
                         value={testPayloadText}
                         onChange={(e) => setTestPayloadText(e.target.value)}
                       />

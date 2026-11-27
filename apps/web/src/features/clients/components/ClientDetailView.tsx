@@ -13,8 +13,8 @@ import {
   ConfirmDialog,
   Input,
   Label,
-  NativeSelect,
   PageHeader,
+  SelectField,
   StateBoundary,
   StatusBadge,
   Switch,
@@ -193,7 +193,7 @@ export function ClientDetailView({ tenantId }: { tenantId: string }) {
           />
 
           {feedback ? (
-            <div className="flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-800">
+            <div className="flex items-center gap-2 rounded-xl border-0 bg-emerald-50/80 px-3 py-2 text-xs text-emerald-800">
               <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{feedback}</span>
             </div>
@@ -283,7 +283,7 @@ export function ClientDetailView({ tenantId }: { tenantId: string }) {
                 </CardHeader>
                 <CardContent className="space-y-3 text-xs">
                   {detail.settings ? (
-                    <div className="divide-y divide-border/50">
+                    <div className="divide-y divide-border/30">
                       <div className="flex items-center justify-between py-2.5">
                         <div>
                           <p className="font-medium">COD Verification Required</p>
@@ -343,15 +343,18 @@ export function ClientDetailView({ tenantId }: { tenantId: string }) {
                   {detail.businessHours.map((h) => (
                     <div
                       key={h.dayOfWeek}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded border border-border/50 px-3 py-2"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/35 px-3 py-2"
                     >
                       <div className="flex items-center gap-2.5">
                         <Checkbox
+                          id={`client-day-${h.dayOfWeek}`}
                           checked={h.isOpen}
                           disabled={isSavingHours}
                           onCheckedChange={(checked) => void toggleDayOpen(h.dayOfWeek, Boolean(checked))}
                         />
-                        <span className="w-24 font-medium">{DAY_NAMES[h.dayOfWeek]}</span>
+                        <Label htmlFor={`client-day-${h.dayOfWeek}`} className="w-24 cursor-pointer font-medium">
+                          {DAY_NAMES[h.dayOfWeek]}
+                        </Label>
                       </div>
                       <span className="font-mono text-[11px] text-muted-foreground">
                         {h.isOpen ? `${h.openTime} – ${h.closeTime} BST` : 'Closed'}
@@ -369,35 +372,34 @@ export function ClientDetailView({ tenantId }: { tenantId: string }) {
                 </CardHeader>
                 <CardContent className="space-y-4 text-xs">
                   {permSet.has('workforce.employees.manage') ? (
-                    <div className="flex flex-wrap items-end gap-2 rounded-md border border-border/60 bg-muted/25 p-3">
+                    <div className="flex flex-wrap items-end gap-2 rounded-xl border-0 bg-muted/45 p-3">
                       <div className="min-w-[220px] flex-1 space-y-1">
                         <Label htmlFor="assign-staff-user">Operix Staff</Label>
-                        <NativeSelect
+                        <SelectField
                           id="assign-staff-user"
                           value={selectedStaffId}
-                          onChange={(e) => setSelectedStaffId(e.target.value)}
-                          className="w-full"
-                        >
-                          <option value="">Select staff user...</option>
-                          {staffQuery.data?.data.map((s) => (
-                            <option key={s.userId} value={s.userId}>
-                              {s.fullName} ({s.email})
-                            </option>
-                          ))}
-                        </NativeSelect>
+                          onValueChange={setSelectedStaffId}
+                          placeholder="Select staff user..."
+                          options={(staffQuery.data?.data ?? []).map((s) => ({
+                            value: s.userId,
+                            label: `${s.fullName} (${s.email})`,
+                          }))}
+                        />
                       </div>
                       <div className="space-y-1">
                         <Label htmlFor="assign-staff-role">Assignment Role</Label>
-                        <NativeSelect
+                        <SelectField
                           id="assign-staff-role"
                           value={selectedStaffRole}
-                          onChange={(e) => setSelectedStaffRole(e.target.value)}
-                        >
-                          <option value="OPERATIONS_EXECUTIVE">OPERATIONS_EXECUTIVE</option>
-                          <option value="TEAM_LEAD">TEAM_LEAD</option>
-                          <option value="OPERATIONS_MANAGER">OPERATIONS_MANAGER</option>
-                          <option value="SUPPORT_AGENT">SUPPORT_AGENT</option>
-                        </NativeSelect>
+                          onValueChange={setSelectedStaffRole}
+                          className="w-52"
+                          options={[
+                            { value: 'OPERATIONS_EXECUTIVE', label: 'OPERATIONS_EXECUTIVE' },
+                            { value: 'TEAM_LEAD', label: 'TEAM_LEAD' },
+                            { value: 'OPERATIONS_MANAGER', label: 'OPERATIONS_MANAGER' },
+                            { value: 'SUPPORT_AGENT', label: 'SUPPORT_AGENT' },
+                          ]}
+                        />
                       </div>
                       <Button
                         size="sm"
@@ -410,7 +412,7 @@ export function ClientDetailView({ tenantId }: { tenantId: string }) {
                     </div>
                   ) : null}
 
-                  <div className="divide-y divide-border/50 rounded-md border border-border/60">
+                  <div className="divide-y divide-border/30 rounded-xl border border-border/35">
                     {detail.staffAssignments.length === 0 ? (
                       <p className="p-4 text-center text-muted-foreground">
                         No dedicated staff assigned yet.

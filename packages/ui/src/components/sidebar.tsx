@@ -292,7 +292,7 @@ export function SidebarInset({ className, ...props }: ComponentProps<'main'>) {
       data-slot="sidebar-inset"
       className={cn(
         'relative flex min-w-0 flex-1 flex-col bg-background',
-        'md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-lg md:peer-data-[variant=inset]:border md:peer-data-[variant=inset]:border-border/60',
+        'md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-2xl md:peer-data-[variant=inset]:border md:peer-data-[variant=inset]:border-border/35',
         className,
       )}
       {...props}
@@ -305,7 +305,7 @@ export function SidebarInput({ className, ...props }: ComponentProps<typeof Inpu
     <Input
       data-slot="sidebar-input"
       data-sidebar="input"
-      className={cn('h-8 w-full bg-background shadow-none focus-visible:ring-2', className)}
+      className={cn('h-8 w-full bg-background focus-visible:ring-2', className)}
       {...props}
     />
   );
@@ -448,7 +448,7 @@ const sidebarMenuButtonVariants = cva(
     variants: {
       variant: {
         default: '',
-        outline: 'border border-border/60 bg-card hover:bg-sidebar-accent',
+        outline: 'border border-border/45 bg-card hover:bg-sidebar-accent',
       },
       size: {
         default: 'h-8 text-xs',

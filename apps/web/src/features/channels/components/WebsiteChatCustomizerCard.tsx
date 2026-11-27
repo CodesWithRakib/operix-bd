@@ -141,7 +141,7 @@ export function WebsiteChatCustomizerCard({
       </CardHeader>
 
       <CardContent className="space-y-4 text-xs">
-        <div className="rounded-lg border border-border/60 bg-muted/30 p-3 space-y-2">
+        <div className="space-y-2 rounded-xl bg-muted/45 p-3.5">
           <div className="flex items-center justify-between gap-2">
             <span className="font-medium text-foreground">
               {locale === 'bn' ? 'এম্বেড স্ক্রিপ্ট (Copy & Paste)' : 'Embed Script Snippet'}
@@ -163,13 +163,13 @@ export function WebsiteChatCustomizerCard({
               </span>
             </Button>
           </div>
-          <pre className="overflow-x-auto rounded-md border border-border/60 bg-card px-3 py-2 font-mono text-[11px] text-foreground">
+          <pre className="overflow-x-auto rounded-xl border border-border/35 bg-card px-3 py-2 font-mono text-[11px] text-foreground">
             {cfg.embedScript}
           </pre>
         </div>
 
         <form onSubmit={handleSave} className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/60 px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/45 px-3.5 py-2.5">
             <div>
               <p className="font-medium text-foreground">
                 {locale === 'bn' ? 'লাইভ চ্যাট চালু/বন্ধ' : 'Widget Visibility'}
@@ -199,7 +199,7 @@ export function WebsiteChatCustomizerCard({
                   value={/^#[0-9A-Fa-f]{6}$/.test(brandColor) ? brandColor : '#0F172A'}
                   disabled={!canManage}
                   onChange={(e) => setBrandColor(e.target.value.toUpperCase())}
-                  className="h-8.5 w-11 cursor-pointer rounded-md border border-border/60 bg-card p-0.5"
+                  className="h-9 w-11 shrink-0 cursor-pointer rounded-xl border border-border/45 bg-card p-1"
                 />
                 <Input
                   id="widget-brand-color"
@@ -240,22 +240,25 @@ export function WebsiteChatCustomizerCard({
               {allowedOrigins.length > 0 ? (
                 <div className="flex flex-wrap gap-1.5 pt-1.5">
                   {allowedOrigins.map((origin) => (
-                    <span
+                    <Badge
                       key={origin}
-                      className="inline-flex items-center gap-1 rounded-md border border-border/60 bg-muted/40 px-2 py-0.5 font-mono text-[11px]"
+                      tone="neutral"
+                      className="gap-1.5 py-1 pr-1.5 font-mono text-[11px]"
                     >
                       <span>{origin}</span>
                       {canManage ? (
-                        <button
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="icon-sm"
                           aria-label={`Remove ${origin}`}
                           onClick={() => handleRemoveOrigin(origin)}
-                          className="text-muted-foreground hover:text-rose-600 cursor-pointer"
+                          className="h-4 w-4 rounded-full p-0 text-muted-foreground hover:bg-rose-100 hover:text-rose-600"
                         >
                           <X className="h-3 w-3" aria-hidden="true" />
-                        </button>
+                        </Button>
                       ) : null}
-                    </span>
+                    </Badge>
                   ))}
                 </div>
               ) : null}

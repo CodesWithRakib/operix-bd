@@ -15,8 +15,8 @@ import {
   type DataTableColumn,
   FormField,
   Input,
-  NativeSelect,
   PageHeader,
+  SelectField,
   StatusBadge,
   Textarea,
 } from '@operix/ui';
@@ -147,15 +147,15 @@ export function PlatformBackupsView() {
           role="status"
           className={
             banner.tone === 'ok'
-              ? 'rounded-xl border border-emerald-500/40 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200'
-              : 'rounded-xl border border-rose-500/40 bg-rose-50/70 px-3 py-2 text-xs text-rose-900 dark:bg-rose-950/30 dark:text-rose-200'
+              ? 'rounded-xl bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200'
+              : 'rounded-xl bg-rose-50/80 px-3.5 py-2.5 text-xs text-rose-900 dark:bg-rose-950/30 dark:text-rose-200'
           }
         >
           {banner.text}
         </div>
       ) : null}
 
-      <Card className="border-border/60 shadow-none">
+      <Card>
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-sm">
             <Database className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -168,15 +168,16 @@ export function PlatformBackupsView() {
         <CardContent>
           <form onSubmit={(e) => void handleLogDrill(e)} className="grid gap-3 md:grid-cols-3">
             <FormField label="Drill Outcome" htmlFor="drill-status">
-              <NativeSelect
+              <SelectField
                 id="drill-status"
                 value={drillStatus}
-                onChange={(e) => setDrillStatus(e.target.value as BackupStatus)}
-              >
-                <option value="VERIFIED">VERIFIED</option>
-                <option value="SUCCEEDED">SUCCEEDED</option>
-                <option value="FAILED">FAILED</option>
-              </NativeSelect>
+                onValueChange={(v) => setDrillStatus(v as BackupStatus)}
+                options={[
+                  { value: 'VERIFIED', label: 'VERIFIED' },
+                  { value: 'SUCCEEDED', label: 'SUCCEEDED' },
+                  { value: 'FAILED', label: 'FAILED' },
+                ]}
+              />
             </FormField>
 
             <FormField label="Measured RPO (minutes)" htmlFor="drill-rpo">
@@ -226,31 +227,37 @@ export function PlatformBackupsView() {
       </Card>
 
       <div className="flex flex-wrap items-center gap-2">
-        <NativeSelect
+        <SelectField
+          size="sm"
           aria-label="Filter backups by type"
+          className="w-44"
           value={backupType}
-          onChange={(e) => {
-            setBackupType(e.target.value);
+          onValueChange={(v) => {
+            setBackupType(v);
             setPage(1);
           }}
-        >
-          <option value={FILTER_ALL}>All Types</option>
-          <option value="AUTOMATED_PG">AUTOMATED_PG</option>
-          <option value="RESTORE_DRILL">RESTORE_DRILL</option>
-        </NativeSelect>
-        <NativeSelect
+          options={[
+            { value: FILTER_ALL, label: 'All Types' },
+            { value: 'AUTOMATED_PG', label: 'AUTOMATED_PG' },
+            { value: 'RESTORE_DRILL', label: 'RESTORE_DRILL' },
+          ]}
+        />
+        <SelectField
+          size="sm"
           aria-label="Filter backups by status"
+          className="w-40"
           value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter(e.target.value);
+          onValueChange={(v) => {
+            setStatusFilter(v);
             setPage(1);
           }}
-        >
-          <option value={FILTER_ALL}>All Statuses</option>
-          <option value="VERIFIED">VERIFIED</option>
-          <option value="SUCCEEDED">SUCCEEDED</option>
-          <option value="FAILED">FAILED</option>
-        </NativeSelect>
+          options={[
+            { value: FILTER_ALL, label: 'All Statuses' },
+            { value: 'VERIFIED', label: 'VERIFIED' },
+            { value: 'SUCCEEDED', label: 'SUCCEEDED' },
+            { value: 'FAILED', label: 'FAILED' },
+          ]}
+        />
       </div>
 
       <DataTable

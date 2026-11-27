@@ -9,7 +9,7 @@ import { useForm } from 'react-hook-form';
 import { AlertCircle, ArrowLeft, Building2, Loader2, Shield, User, UserPlus } from 'lucide-react';
 import { z } from 'zod';
 import { PasswordStrengthSchema } from '@operix/contracts';
-import { Button, Input, Skeleton } from '@operix/ui';
+import { Button, Input, Label, Skeleton } from '@operix/ui';
 import { AuthTopBar } from '../../../../components/auth-shell';
 import { PasswordField } from '../../../../components/password-field';
 import { PasswordStrengthMeter } from '../../../../components/password-strength-meter';
@@ -149,9 +149,7 @@ function AcceptInviteContent() {
                 ) : null}
 
                 <div className="space-y-1.5">
-                  <label htmlFor="invite-name" className="block text-xs font-medium text-foreground">
-                    {t('fullNameLabel')}
-                  </label>
+                  <Label htmlFor="invite-name">{t('fullNameLabel')}</Label>
                   <div className="relative">
                     <User
                       className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
@@ -170,9 +168,7 @@ function AcceptInviteContent() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="invite-password" className="block text-xs font-medium text-foreground">
-                    {t('newPasswordLabel')}
-                  </label>
+                  <Label htmlFor="invite-password">{t('newPasswordLabel')}</Label>
                   <PasswordField
                     id="invite-password"
                     autoComplete="new-password"

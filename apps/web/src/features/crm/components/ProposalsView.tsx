@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { useLocale } from 'next-intl';
 import { Plus } from 'lucide-react';
 import type { SupportedLocale } from '@operix/config';
@@ -18,8 +18,8 @@ import {
   type DataTableColumn,
   Input,
   Label,
-  NativeSelect,
   PageHeader,
+  SelectField,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -166,26 +166,44 @@ export function ProposalsView() {
               <form onSubmit={form.handleSubmit(handleSubmit)} className="flex flex-1 flex-col gap-3 px-4 py-2">
                 <div className="space-y-1">
                   <Label htmlFor="prop-lead">Lead</Label>
-                  <NativeSelect id="prop-lead" {...form.register('leadId')} className="w-full">
-                    <option value="">Select prospect...</option>
-                    {leadsQuery.data?.data.map((l) => (
-                      <option key={l.id} value={l.id}>
-                        {l.businessName} ({l.stage})
-                      </option>
-                    ))}
-                  </NativeSelect>
+                  <Controller
+                    control={form.control}
+                    name="leadId"
+                    render={({ field }) => (
+                      <SelectField
+                        id="prop-lead"
+                        value={field.value ?? ''}
+                        onValueChange={field.onChange}
+                        placeholder="Select prospect..."
+                        options={(leadsQuery.data?.data ?? []).map((l) => ({
+                          value: l.id,
+                          label: `${l.businessName} (${l.stage})`,
+                        }))}
+                      />
+                    )}
+                  />
                 </div>
 
                 <div className="space-y-1">
                   <Label htmlFor="prop-plan">Reference Plan</Label>
-                  <NativeSelect id="prop-plan" {...form.register('planId')} className="w-full">
-                    <option value="">Custom</option>
-                    {plansQuery.data?.data.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name} ({formatMoney(p.monthlyPriceMinor, locale)})
-                      </option>
-                    ))}
-                  </NativeSelect>
+                  <Controller
+                    control={form.control}
+                    name="planId"
+                    render={({ field }) => (
+                      <SelectField
+                        id="prop-plan"
+                        value={field.value ?? ''}
+                        onValueChange={(v) => field.onChange(v || undefined)}
+                        options={[
+                          { value: '', label: 'Custom' },
+                          ...(plansQuery.data?.data ?? []).map((p) => ({
+                            value: p.id,
+                            label: `${p.name} (${formatMoney(p.monthlyPriceMinor, locale)})`,
+                          })),
+                        ]}
+                      />
+                    )}
+                  />
                 </div>
 
                 <div className="space-y-1">
@@ -223,20 +241,23 @@ export function ProposalsView() {
       />
 
       <div className="flex items-center gap-2">
-        <NativeSelect
+        <SelectField
           aria-label="Filter proposals by status"
+          size="sm"
+          className="w-44"
           value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter((e.target.value || '') as ProposalStatus | '');
+          onValueChange={(v) => {
+            setStatusFilter((v || '') as ProposalStatus | '');
             setPage(1);
           }}
-        >
-          <option value="">All Statuses</option>
-          <option value="DRAFT">DRAFT</option>
-          <option value="SENT">SENT</option>
-          <option value="ACCEPTED">ACCEPTED</option>
-          <option value="REJECTED">REJECTED</option>
-        </NativeSelect>
+          options={[
+            { value: '', label: 'All Statuses' },
+            { value: 'DRAFT', label: 'DRAFT' },
+            { value: 'SENT', label: 'SENT' },
+            { value: 'ACCEPTED', label: 'ACCEPTED' },
+            { value: 'REJECTED', label: 'REJECTED' },
+          ]}
+        />
       </div>
 
       <DataTable

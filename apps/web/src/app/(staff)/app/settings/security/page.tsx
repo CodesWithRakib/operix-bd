@@ -12,6 +12,7 @@ import {
   CardHeader,
   CardTitle,
   Input,
+  Label,
   StateBoundary,
   StatusBadge,
   Tabs,
@@ -110,10 +111,10 @@ export default function SecuritySettingsPage() {
         <TabsContent value="mfa" className="space-y-4">
           {feedback ? (
         <div
-          className={`flex items-center gap-2 rounded-md border px-3 py-2 text-xs ${
+          className={`flex items-center gap-2 rounded-xl px-3 py-2 text-xs ${
             feedback.type === 'ok'
-              ? 'border-emerald-200 bg-emerald-50/70 text-emerald-800'
-              : 'border-rose-200 bg-rose-50/70 text-rose-700'
+              ? 'bg-emerald-50 text-emerald-800'
+              : 'bg-rose-50 text-rose-700'
           }`}
         >
           {feedback.type === 'ok' ? (
@@ -125,7 +126,7 @@ export default function SecuritySettingsPage() {
         </div>
       ) : null}
 
-      <Card className="border-border/70">
+      <Card>
         <CardHeader>
           <CardTitle className="flex items-center justify-between text-sm">
             <span className="flex items-center gap-2">
@@ -152,7 +153,7 @@ export default function SecuritySettingsPage() {
                   width={176}
                   height={176}
                   unoptimized
-                  className="rounded-md border border-border/60 bg-white p-1.5"
+                  className="rounded-xl bg-white p-1.5"
                 />
                 <p className="break-all font-mono text-[11px] text-muted-foreground">
                   Key: {enrollment.manualKey}
@@ -168,7 +169,7 @@ export default function SecuritySettingsPage() {
                       <span>{copiedCodes ? 'Copied' : 'Copy all'}</span>
                     </Button>
                   </div>
-                  <div className="grid grid-cols-2 gap-1.5 rounded-md border border-border/60 bg-muted/40 p-2.5 font-mono text-xs sm:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-muted/50 p-3 font-mono text-xs sm:grid-cols-4">
                     {enrollment.backupCodes.map((code) => (
                       <span key={code}>{code}</span>
                     ))}
@@ -176,10 +177,8 @@ export default function SecuritySettingsPage() {
                 </div>
 
                 <form onSubmit={handleEnableMfa} className="flex flex-wrap items-end gap-2">
-                  <div className="min-w-[180px] flex-1 space-y-1">
-                    <label htmlFor="totp-enable-code" className="text-xs font-medium">
-                      Confirm 6-digit code
-                    </label>
+                  <div className="min-w-[180px] flex-1 space-y-1.5">
+                    <Label htmlFor="totp-enable-code">Confirm 6-digit code</Label>
                     <Input
                       id="totp-enable-code"
                       inputMode="numeric"
@@ -202,7 +201,7 @@ export default function SecuritySettingsPage() {
         </CardContent>
       </Card>
 
-      <Card className="border-border/70">
+      <Card>
         <CardHeader>
           <CardTitle className="text-sm">{tWs('activeSessionsTitle')}</CardTitle>
         </CardHeader>
@@ -214,9 +213,9 @@ export default function SecuritySettingsPage() {
             isEmpty={(sessionsQuery.data?.data.length ?? 0) === 0}
             emptyTitle="No active sessions"
           >
-            <div className="divide-y divide-border/60 rounded-md border border-border/60">
+            <div className="divide-y divide-border/30 rounded-xl bg-muted/30">
               {sessionsQuery.data?.data.map((session) => (
-                <div key={session.id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5 text-xs">
+                <div key={session.id} className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 text-xs">
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-2">
                       <span className="font-medium text-foreground">
@@ -226,9 +225,7 @@ export default function SecuritySettingsPage() {
                         <StatusBadge status="ACTIVE" label={tWs('currentSession')} />
                       ) : null}
                       {session.mfaVerified ? (
-                        <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800">
-                          MFA Verified
-                        </span>
+                        <StatusBadge status="VERIFIED" label="MFA Verified" />
                       ) : null}
                     </div>
                     <p className="text-[11px] text-muted-foreground">

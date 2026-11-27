@@ -18,11 +18,7 @@ import {
   Checkbox,
   Input,
   Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  SelectField,
   StateBoundary,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
@@ -140,7 +136,7 @@ export function ApiKeysPanel({ tenantId }: { tenantId?: string }) {
 
   if (!canManage) {
     return (
-      <Card className="border-border/60 shadow-none">
+      <Card>
         <CardContent className="flex items-center gap-2 py-5 text-xs text-muted-foreground">
           <ShieldAlert className="h-4 w-4 text-amber-600" aria-hidden="true" />
           <span>Requires `security.api_keys.manage` permission to issue or revoke API keys.</span>
@@ -154,7 +150,7 @@ export function ApiKeysPanel({ tenantId }: { tenantId?: string }) {
       {createdKey ? (
         <div
           role="status"
-          className="space-y-2 rounded-xl border border-amber-300 bg-amber-50/80 p-3.5 text-xs text-amber-950"
+          className="space-y-2 rounded-xl bg-amber-50/80 p-3.5 text-xs text-amber-950"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-semibold">
@@ -170,7 +166,7 @@ export function ApiKeysPanel({ tenantId }: { tenantId?: string }) {
               </Button>
             </div>
           </div>
-          <p className="break-all rounded-md border border-amber-200 bg-white px-2.5 py-2 font-mono text-xs text-slate-900">
+          <p className="break-all rounded-xl border border-amber-200/70 bg-white px-3 py-2 font-mono text-xs text-slate-900">
             {createdKey.plaintextKey}
           </p>
           <p className="text-[11px] text-amber-800">
@@ -180,7 +176,7 @@ export function ApiKeysPanel({ tenantId }: { tenantId?: string }) {
         </div>
       ) : null}
 
-      <Card className="border-border/60 shadow-none">
+      <Card>
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-sm">
             <KeyRound className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -190,10 +186,10 @@ export function ApiKeysPanel({ tenantId }: { tenantId?: string }) {
         <CardContent className="space-y-3">
           {feedback ? (
             <div
-              className={`rounded-lg border px-3 py-2 text-xs ${
+              className={`rounded-xl px-3.5 py-2.5 text-xs ${
                 feedback.type === 'ok'
-                  ? 'border-emerald-200 bg-emerald-50/70 text-emerald-800'
-                  : 'border-rose-200 bg-rose-50/70 text-rose-700'
+                  ? 'bg-emerald-50/80 text-emerald-800'
+                  : 'bg-rose-50/80 text-rose-700'
               }`}
             >
               {feedback.text}
@@ -213,20 +209,17 @@ export function ApiKeysPanel({ tenantId }: { tenantId?: string }) {
               </div>
               <div className="space-y-1">
                 <Label htmlFor="api-key-expiry">Expiration</Label>
-                <Select
+                <SelectField
+                  id="api-key-expiry"
                   value={expiryPreset}
                   onValueChange={(v) => setExpiryPreset(v as ExpiryPreset)}
-                >
-                  <SelectTrigger id="api-key-expiry">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="30D">30 days</SelectItem>
-                    <SelectItem value="90D">90 days</SelectItem>
-                    <SelectItem value="365D">1 year</SelectItem>
-                    <SelectItem value="NEVER">No expiry</SelectItem>
-                  </SelectContent>
-                </Select>
+                  options={[
+                    { value: '30D', label: '30 days' },
+                    { value: '90D', label: '90 days' },
+                    { value: '365D', label: '1 year' },
+                    { value: 'NEVER', label: 'No expiry' },
+                  ]}
+                />
               </div>
               <div className="space-y-1">
                 <Label htmlFor="api-key-perm-filter">Filter Permission Keys</Label>
@@ -244,28 +237,30 @@ export function ApiKeysPanel({ tenantId }: { tenantId?: string }) {
                 <span className="font-medium text-foreground">
                   Granted Scopes ({selectedPermissions.length}/30)
                 </span>
-                <button
+                <Button
                   type="button"
+                  variant="link"
+                  size="sm"
                   onClick={() => setSelectedPermissions(['orders.read', 'customers.read'])}
-                  className="text-[11px] text-primary hover:underline"
+                  className="h-auto p-0 text-[11px]"
                 >
                   Reset to read-only defaults
-                </button>
+                </Button>
               </div>
-              <div className="grid max-h-40 grid-cols-1 gap-1.5 overflow-y-auto rounded-lg border border-border/60 bg-muted/20 p-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid max-h-40 grid-cols-1 gap-1.5 overflow-y-auto rounded-xl bg-muted/45 p-3 sm:grid-cols-2 lg:grid-cols-3">
                 {filteredPermissions.map((perm) => {
                   const checked = selectedPermissions.includes(perm);
                   return (
-                    <label
+                    <Label
                       key={perm}
-                      className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-[11px] hover:bg-muted/60"
+                      className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-[11px] font-normal hover:bg-muted/70"
                     >
                       <Checkbox
                         checked={checked}
                         onCheckedChange={(val) => togglePermission(perm, val === true)}
                       />
                       <span className="truncate font-mono text-foreground">{perm}</span>
-                    </label>
+                    </Label>
                   );
                 })}
               </div>
@@ -280,16 +275,16 @@ export function ApiKeysPanel({ tenantId }: { tenantId?: string }) {
         </CardContent>
       </Card>
 
-      <Card className="border-border/60 shadow-none">
+      <Card>
         <CardHeader className="flex flex-wrap items-center justify-between gap-2 pb-3 sm:flex-row">
           <CardTitle className="text-sm">Issued API Keys</CardTitle>
-          <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+          <Label className="flex cursor-pointer items-center gap-2 text-xs font-normal text-muted-foreground">
             <Checkbox
               checked={includeRevoked}
               onCheckedChange={(val) => setIncludeRevoked(val === true)}
             />
             <span>Show revoked keys</span>
-          </label>
+          </Label>
         </CardHeader>
         <CardContent>
           <StateBoundary
@@ -300,7 +295,7 @@ export function ApiKeysPanel({ tenantId }: { tenantId?: string }) {
             emptyTitle="No API keys issued yet"
             emptyDescription="Issue a scoped Bearer API key above for external integrations and webhooks."
           >
-            <div className="divide-y divide-border/60 rounded-lg border border-border/60">
+            <div className="divide-y divide-border/35 rounded-xl border border-border/35">
               {keysQuery.data?.data.map((row) => (
                 <div
                   key={row.id}

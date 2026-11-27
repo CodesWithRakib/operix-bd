@@ -237,7 +237,7 @@ export function PlansCatalogView() {
       >
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {plans.map((plan) => (
-            <Card key={plan.id} className="flex flex-col justify-between border-border/70">
+            <Card key={plan.id} className="flex flex-col justify-between">
               <div>
                 <CardHeader className="pb-3">
                   <div className="flex items-start justify-between gap-2">
@@ -272,7 +272,7 @@ export function PlansCatalogView() {
                     ) : null}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 rounded-md border border-border/60 bg-muted/25 p-2.5">
+                  <div className="grid grid-cols-2 gap-2 rounded-xl border-0 bg-muted/45 p-3">
                     <div>
                       <p className="text-[10px] text-muted-foreground">Included Orders</p>
                       <p className="font-mono font-medium tabular-nums text-foreground">
@@ -326,7 +326,7 @@ export function PlansCatalogView() {
               </div>
 
               <PermissionGate allowed={canManage}>
-                <CardFooter className="border-t border-border/50 pt-3">
+                <CardFooter className="pt-3">
                   <Button
                     size="sm"
                     variant="outline"
@@ -447,13 +447,13 @@ export function PlansCatalogView() {
               </div>
             </div>
 
-            <div className="space-y-2 rounded-md border border-border/60 p-2.5">
+            <div className="space-y-2 rounded-xl border-0 bg-muted/45 p-3">
               <p className="text-xs font-medium text-foreground">Module Feature Entitlements</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 {Object.keys(enabledFeatures).map((featureKey) => (
-                  <label
+                  <Label
                     key={featureKey}
-                    className="flex items-center justify-between gap-2 text-[11px]"
+                    className="flex cursor-pointer items-center justify-between gap-2 text-[11px] font-normal"
                   >
                     <span className="font-mono text-foreground">{featureKey}</span>
                     <Switch
@@ -465,12 +465,12 @@ export function PlansCatalogView() {
                         }))
                       }
                     />
-                  </label>
+                  </Label>
                 ))}
               </div>
             </div>
 
-            <div className="flex items-center justify-between rounded-md border border-border/60 px-3 py-2">
+            <div className="flex items-center justify-between rounded-xl border border-border/35 px-3 py-2">
               <Label htmlFor="plan-active" className="text-xs">
                 Plan Available for New Subscriptions
               </Label>

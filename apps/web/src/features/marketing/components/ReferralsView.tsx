@@ -22,9 +22,9 @@ import {
   DialogTitle,
   Input,
   Label,
-  NativeSelect,
   PageHeader,
   PermissionGate,
+  SelectField,
   StatCard,
   StatusBadge,
   type DataTableColumn,
@@ -202,21 +202,23 @@ export function ReferralsView() {
         <Label htmlFor="referral-status-filter" className="text-xs text-muted-foreground">
           Reward Status:
         </Label>
-        <NativeSelect
+        <SelectField
           id="referral-status-filter"
-          className="h-8 w-44 text-xs"
+          size="sm"
+          className="w-44"
           value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter(e.target.value);
+          onValueChange={(v) => {
+            setStatusFilter(v);
             setPage(1);
           }}
-        >
-          <option value="">All Statuses</option>
-          <option value="PENDING">Pending</option>
-          <option value="ELIGIBLE">Eligible</option>
-          <option value="PAID">Paid</option>
-          <option value="CANCELLED">Cancelled</option>
-        </NativeSelect>
+          options={[
+            { value: '', label: 'All Statuses' },
+            { value: 'PENDING', label: 'Pending' },
+            { value: 'ELIGIBLE', label: 'Eligible' },
+            { value: 'PAID', label: 'Paid' },
+            { value: 'CANCELLED', label: 'Cancelled' },
+          ]}
+        />
       </div>
 
       <DataTable
@@ -253,25 +255,24 @@ export function ReferralsView() {
           <form onSubmit={(e) => void handleCreate(e)} className="space-y-3">
             <div className="space-y-1">
               <Label htmlFor="ref-tenant">Referrer Client Organization (Optional)</Label>
-              <NativeSelect
+              <SelectField
                 id="ref-tenant"
                 value={referrerTenantId}
-                onChange={(e) => {
-                  const id = e.target.value;
+                onValueChange={(id) => {
                   setReferrerTenantId(id);
                   const matched = clients.find((c) => c.id === id);
                   if (matched && !referrerName.trim()) {
                     setReferrerName(matched.name);
                   }
                 }}
-              >
-                <option value="">External Partner / Individual</option>
-                {clients.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </NativeSelect>
+                options={[
+                  { value: '', label: 'External Partner / Individual' },
+                  ...clients.map((c) => ({
+                    value: c.id,
+                    label: c.name,
+                  })),
+                ]}
+              />
             </div>
 
             <div className="space-y-1">
@@ -287,18 +288,16 @@ export function ReferralsView() {
 
             <div className="space-y-1">
               <Label htmlFor="ref-lead">Referred Prospect Lead</Label>
-              <NativeSelect
+              <SelectField
                 id="ref-lead"
                 value={referredLeadId}
-                onChange={(e) => setReferredLeadId(e.target.value)}
-                required
-              >
-                {leads.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.businessName} ({l.stage})
-                  </option>
-                ))}
-              </NativeSelect>
+                onValueChange={setReferredLeadId}
+                placeholder="Select prospect lead..."
+                options={leads.map((l) => ({
+                  value: l.id,
+                  label: `${l.businessName} (${l.stage})`,
+                }))}
+              />
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
@@ -313,16 +312,17 @@ export function ReferralsView() {
               </div>
               <div className="space-y-1">
                 <Label htmlFor="ref-status">Status</Label>
-                <NativeSelect
+                <SelectField
                   id="ref-status"
                   value={rewardStatus}
-                  onChange={(e) => setRewardStatus(e.target.value as ReferralRewardStatus)}
-                >
-                  <option value="PENDING">Pending</option>
-                  <option value="ELIGIBLE">Eligible</option>
-                  <option value="PAID">Paid</option>
-                  <option value="CANCELLED">Cancelled</option>
-                </NativeSelect>
+                  onValueChange={(v) => setRewardStatus(v as ReferralRewardStatus)}
+                  options={[
+                    { value: 'PENDING', label: 'Pending' },
+                    { value: 'ELIGIBLE', label: 'Eligible' },
+                    { value: 'PAID', label: 'Paid' },
+                    { value: 'CANCELLED', label: 'Cancelled' },
+                  ]}
+                />
               </div>
             </div>
 

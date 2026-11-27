@@ -77,17 +77,14 @@ export function FinanceOverviewView() {
                     <span>{runningCycle ? 'Running...' : 'Run Billing Cycle'}</span>
                   </Button>
                 </PermissionGate>
-                <Link
-                  href="/app/finance/invoices"
-                  className="inline-flex h-8 items-center rounded-lg border border-border/60 px-3 text-xs font-medium hover:bg-muted/50"
-                >
-                  Open Invoices →
-                </Link>
+                <Button asChild variant="outline" size="sm">
+                  <Link href="/app/finance/invoices">Open Invoices →</Link>
+                </Button>
               </div>
             }
           />
 
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/60 bg-muted/20 px-4 py-2 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/45 px-4 py-2.5 text-xs">
             <div className="flex items-center gap-2 text-muted-foreground">
               <Badge tone="info">Operix SaaS Billing (BDT)</Badge>
               <span>{overview.scopeNote}</span>
@@ -105,12 +102,12 @@ export function FinanceOverviewView() {
           </div>
 
           {cycleMessage ? (
-            <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
+            <div className="rounded-xl bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200">
               {cycleMessage}
             </div>
           ) : null}
           {bannerError ? (
-            <div className="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+            <div className="rounded-xl bg-rose-50/80 px-3.5 py-2.5 text-xs text-rose-800 dark:bg-rose-950/30 dark:text-rose-200">
               {bannerError}
             </div>
           ) : null}
@@ -142,7 +139,7 @@ export function FinanceOverviewView() {
             />
           </div>
 
-          <Card className="border-border/60 shadow-none">
+          <Card>
             <CardHeader>
               <CardTitle className="text-sm font-semibold">
                 SaaS Receivables Aging Breakdown
@@ -152,7 +149,7 @@ export function FinanceOverviewView() {
               {overview.agingBuckets.map((bucket) => (
                 <div
                   key={bucket.bucket}
-                  className="rounded-lg border border-border/60 bg-background p-3"
+                  className="rounded-xl bg-muted/45 p-3.5"
                 >
                   <p className="text-[11px] font-medium text-muted-foreground">{bucket.label}</p>
                   <p className="mt-1 text-base font-semibold tabular-nums">
@@ -167,7 +164,7 @@ export function FinanceOverviewView() {
           </Card>
 
           <div className="grid gap-3 md:grid-cols-3">
-            <Card className="border-border/60 shadow-none">
+            <Card>
               <CardHeader>
                 <CardTitle className="text-sm">Invoices & Adjustments</CardTitle>
               </CardHeader>
@@ -180,7 +177,7 @@ export function FinanceOverviewView() {
                 </div>
               </CardContent>
             </Card>
-            <Card className="border-border/60 shadow-none">
+            <Card>
               <CardHeader>
                 <CardTitle className="text-sm">Payments & MFS Reconciliation</CardTitle>
               </CardHeader>
@@ -193,7 +190,7 @@ export function FinanceOverviewView() {
                 </div>
               </CardContent>
             </Card>
-            <Card className="border-border/60 shadow-none">
+            <Card>
               <CardHeader>
                 <CardTitle className="text-sm">Client Profitability P&L</CardTitle>
               </CardHeader>

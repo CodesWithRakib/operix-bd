@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Activity, ExternalLink, LogIn } from 'lucide-react';
 import { DEFAULT_TIMEZONE, type SupportedLocale } from '@operix/config';
 import { formatBdtMinor, type HealthReadyResponse, type SuccessEnvelope } from '@operix/contracts';
-import { Card, CardContent, CardHeader, CardTitle, StateBoundary, StatusBadge } from '@operix/ui';
+import { Button, Card, CardContent, CardHeader, CardTitle, StateBoundary, StatusBadge } from '@operix/ui';
 import { useGetApiLiveQuery, useGetApiReadyQuery } from '../store/api-slice';
 import { formatDhakaDateTime } from '../lib/datetime';
 import { BrandIcon } from './brand-logo';
@@ -34,10 +34,10 @@ export function FoundationShell({ locale, renderedAtIso }: FoundationShellProps)
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="border-b border-border/60 bg-card">
+      <header className="bg-card">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
           <div className="flex items-center gap-2.5">
-            <BrandIcon size={30} alt={tCommon('brandName')} className="rounded-md" />
+            <BrandIcon size={30} alt={tCommon('brandName')} className="rounded-lg" />
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-sm font-semibold">{tCommon('brandName')}</span>
@@ -48,13 +48,12 @@ export function FoundationShell({ locale, renderedAtIso }: FoundationShellProps)
           </div>
 
           <div className="flex items-center gap-2">
-            <Link
-              href="/login"
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90"
-            >
-              <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{tCommon('signIn')}</span>
-            </Link>
+            <Button asChild size="sm">
+              <Link href="/login">
+                <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{tCommon('signIn')}</span>
+              </Link>
+            </Button>
             <LocaleToggle className="bg-muted/60 hover:bg-muted" />
           </div>
         </div>
@@ -95,14 +94,14 @@ export function FoundationShell({ locale, renderedAtIso }: FoundationShellProps)
                 }}
               >
                 <div className="space-y-2 text-sm">
-                  <div className="flex items-center justify-between rounded-md border border-border/60 bg-muted/40 px-3 py-2">
+                  <div className="flex items-center justify-between rounded-xl bg-muted/45 px-3 py-2">
                     <span className="text-xs text-muted-foreground">{t('apiLiveLabel')}</span>
                     <StatusBadge
                       status={liveQuery.data?.data.status === 'ok' ? 'ACTIVE' : 'FAILED'}
                       label={liveQuery.data?.data.status?.toUpperCase() ?? 'DOWN'}
                     />
                   </div>
-                  <div className="flex items-center justify-between rounded-md border border-border/60 bg-muted/40 px-3 py-2">
+                  <div className="flex items-center justify-between rounded-xl bg-muted/45 px-3 py-2">
                     <span className="text-xs text-muted-foreground">{t('apiReadyLabel')}</span>
                     <div className="flex items-center gap-2">
                       <StatusBadge
@@ -130,7 +129,7 @@ export function FoundationShell({ locale, renderedAtIso }: FoundationShellProps)
               <CardTitle>{t('statusPreviewTitle')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="space-y-2 rounded-md border border-border/60 bg-muted/40 px-3 py-2 text-xs">
+              <div className="space-y-2 rounded-xl bg-muted/45 px-3 py-2.5 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">{t('sampleMoneyLabel')}</span>
                   <span className="font-semibold tabular-nums">{formatBdtMinor(7000, locale)}</span>

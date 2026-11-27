@@ -7,7 +7,7 @@ import type {
   ReportKpiCardDto,
   ReportTimeBucketDto,
 } from '@operix/contracts';
-import { Card, CardContent, CardHeader, CardTitle, Progress } from '@operix/ui';
+import { Badge, Card, CardContent, CardHeader, CardTitle, Progress } from '@operix/ui';
 
 export function KpiCardsGrid({ cards }: { cards: ReportKpiCardDto[] }) {
   return (
@@ -15,7 +15,7 @@ export function KpiCardsGrid({ cards }: { cards: ReportKpiCardDto[] }) {
       {cards.map((kpi, idx) => {
         const Icon = idx === 0 ? TrendingUp : idx === 1 ? PackageCheck : idx === 2 ? BarChart3 : Clock;
         return (
-          <Card key={kpi.key} className="border-border/60 shadow-none">
+          <Card key={kpi.key}>
             <CardContent className="p-4">
               <div className="flex items-center justify-between text-xs text-muted-foreground">
                 <span>{kpi.label}</span>
@@ -58,13 +58,11 @@ export function ReportSeriesChart({
   );
 
   return (
-    <Card className="border-border/60 shadow-none">
-      <CardHeader className="border-b border-border/50 pb-3">
+    <Card>
+      <CardHeader className="border-b border-border/30 pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="text-sm font-semibold">{title}</CardTitle>
-          <span className="rounded bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-            Bucket TZ: {timezone}
-          </span>
+          <Badge tone="neutral">Bucket TZ: {timezone}</Badge>
         </div>
       </CardHeader>
       <CardContent className="p-4">
@@ -128,8 +126,8 @@ export function ReportBreakdownCard({
   emptyLabel?: string;
 }) {
   return (
-    <Card className="border-border/60 shadow-none">
-      <CardHeader className="border-b border-border/50 pb-3">
+    <Card>
+      <CardHeader className="border-b border-border/30 pb-3">
         <CardTitle className="text-sm font-semibold">{title}</CardTitle>
       </CardHeader>
       <CardContent className="p-4">
@@ -140,7 +138,7 @@ export function ReportBreakdownCard({
             {items.map((item) => (
               <div
                 key={item.key}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/60 bg-card px-3 py-2 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/45 px-3.5 py-2 text-xs"
               >
                 <span className="font-medium text-foreground">{item.label}</span>
                 <div className="flex items-center gap-3 tabular-nums text-muted-foreground">
@@ -154,9 +152,7 @@ export function ReportBreakdownCard({
                     </span>
                   ) : null}
                   {item.ratePercent !== undefined ? (
-                    <span className="rounded bg-muted px-1.5 py-0.5 font-medium text-foreground">
-                      {item.ratePercent}%
-                    </span>
+                    <Badge tone="neutral">{item.ratePercent}%</Badge>
                   ) : null}
                 </div>
               </div>

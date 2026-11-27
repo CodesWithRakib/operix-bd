@@ -10,6 +10,7 @@ import type {
 import {
   Badge,
   Button,
+  Checkbox,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -18,7 +19,8 @@ import {
   DialogTitle,
   FormField,
   Input,
-  NativeSelect,
+  Label,
+  SelectField,
   StatusBadge,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
@@ -122,34 +124,38 @@ export function ChecklistBuilderForm({
   return (
     <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
       {errorMessage ? (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+        <div className="rounded-xl bg-rose-50/80 px-3 py-2 text-xs text-destructive">
           {errorMessage}
         </div>
       ) : null}
 
       {!existingTemplate ? (
         <div className="grid gap-3 sm:grid-cols-2">
-          <FormField label="Template Name">
+          <FormField label="Template Name" htmlFor="checklist-template-name">
             <Input
+              id="checklist-template-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Courier Exception & Tone Audit"
               required
             />
           </FormField>
-          <FormField label="Review Target">
-            <NativeSelect
+          <FormField label="Review Target" htmlFor="checklist-review-target">
+            <SelectField
+              id="checklist-review-target"
+              aria-label="Review Target"
               value={reviewTarget}
-              onChange={(e) => setReviewTarget(e.target.value as QaReviewTarget)}
-            >
-              <option value="CONVERSATION">CONVERSATION</option>
-              <option value="ORDER">ORDER</option>
-              <option value="COD_CALL">COD_CALL</option>
-            </NativeSelect>
+              onValueChange={(v) => setReviewTarget(v as QaReviewTarget)}
+              options={[
+                { value: 'CONVERSATION', label: 'CONVERSATION' },
+                { value: 'ORDER', label: 'ORDER' },
+                { value: 'COD_CALL', label: 'COD_CALL' },
+              ]}
+            />
           </FormField>
         </div>
       ) : (
-        <div className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/20 px-3 py-2 text-xs">
+        <div className="flex items-center justify-between rounded-xl bg-muted/45 px-3 py-2 text-xs">
           <span>
             Publishing revision from{' '}
             <strong className="font-semibold">
@@ -191,7 +197,7 @@ export function ChecklistBuilderForm({
           {criteria.map((c, idx) => (
             <div
               key={`${c.key}-${idx}`}
-              className="grid grid-cols-12 items-center gap-2 rounded-lg border border-border/60 bg-card p-2"
+              className="grid grid-cols-12 items-center gap-2 rounded-xl bg-muted/45 p-2"
             >
               <Input
                 className="col-span-3 text-xs"
@@ -217,14 +223,13 @@ export function ChecklistBuilderForm({
                 required
               />
               <div className="col-span-2 flex items-center justify-end gap-1">
-                <label className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                  <input
-                    type="checkbox"
+                <Label className="flex cursor-pointer items-center gap-1.5 text-[11px] font-normal text-muted-foreground">
+                  <Checkbox
                     checked={c.criticalFail}
-                    onChange={(e) => updateCriterion(idx, { criticalFail: e.target.checked })}
+                    onCheckedChange={(checked) => updateCriterion(idx, { criticalFail: checked === true })}
                   />
-                  Crit
-                </label>
+                  <span>Crit</span>
+                </Label>
                 {criteria.length > 1 ? (
                   <Button
                     type="button"
@@ -296,7 +301,7 @@ export function ChecklistBuilderModal({
         </DialogHeader>
 
         {successMsg ? (
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-800">
+          <div className="rounded-xl bg-emerald-50/80 px-3 py-2 text-xs text-emerald-800">
             {successMsg}
           </div>
         ) : null}
@@ -371,7 +376,7 @@ export function ChecklistBuilderModal({
               {templates.map((tpl) => (
                 <div
                   key={tpl.id}
-                  className="flex items-center justify-between rounded-xl border border-border/60 bg-card p-3"
+                  className="flex items-center justify-between rounded-xl border border-border/35 bg-card p-3"
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">

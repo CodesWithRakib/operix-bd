@@ -10,9 +10,11 @@ import {
 } from '@operix/contracts';
 import {
   Button,
+  Checkbox,
   FormField,
   Input,
-  NativeSelect,
+  Label,
+  SelectField,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -209,7 +211,7 @@ export function ProductFormDrawer({
 
         <form onSubmit={handleSubmit} className="space-y-4 p-4">
           {formError ? (
-            <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            <div className="rounded-xl border-0 bg-rose-50/80 px-3.5 py-2.5 text-xs text-rose-800">
               {formError}
             </div>
           ) : null}
@@ -226,18 +228,15 @@ export function ProductFormDrawer({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <FormField label="Category" htmlFor="prod-cat">
-              <NativeSelect
+              <SelectField
                 id="prod-cat"
                 value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
-              >
-                <option value="">Uncategorized</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </NativeSelect>
+                onValueChange={setCategoryId}
+                options={[
+                  { value: '', label: 'Uncategorized' },
+                  ...categories.map((c) => ({ value: c.id, label: c.name })),
+                ]}
+              />
             </FormField>
 
             <FormField label="Quick Add Category" htmlFor="quick-cat">
@@ -271,14 +270,15 @@ export function ProductFormDrawer({
             />
           </FormField>
 
-          <div className="flex items-center justify-between rounded-lg border border-border/60 px-3 py-2">
-            <span className="text-xs font-medium text-foreground">Product active for orders</span>
-            <input
-              type="checkbox"
+          <div className="flex items-center justify-between rounded-xl border-0 bg-muted/45 px-3 py-2.5">
+            <Label htmlFor="prod-active" className="cursor-pointer">
+              Product active for orders
+            </Label>
+            <Checkbox
+              id="prod-active"
               aria-label="Product active"
               checked={isActive}
-              onChange={(e) => setIsActive(e.target.checked)}
-              className="h-4 w-4 cursor-pointer accent-primary"
+              onCheckedChange={(checked) => setIsActive(checked === true)}
             />
           </div>
 
@@ -299,23 +299,25 @@ export function ProductFormDrawer({
             {variants.map((v, idx) => (
               <div
                 key={v.id ?? `new-${idx}`}
-                className="space-y-2 rounded-lg border border-border/60 bg-muted/20 p-3"
+                className="space-y-2 rounded-xl border-0 bg-muted/45 p-3"
               >
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-medium text-muted-foreground">
                     Variant #{idx + 1}
                   </span>
                   {!v.id && variants.length > 1 ? (
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="icon-sm"
                       aria-label={`Remove variant ${idx + 1}`}
                       onClick={() =>
                         setVariants((prev) => prev.filter((_, rowIdx) => rowIdx !== idx))
                       }
-                      className="text-muted-foreground hover:text-destructive cursor-pointer"
+                      className="h-6 w-6 text-muted-foreground hover:text-destructive"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
+                    </Button>
                   ) : null}
                 </div>
 

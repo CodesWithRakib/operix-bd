@@ -15,8 +15,8 @@ import {
   DataTable,
   Input,
   Label,
-  NativeSelect,
   PageHeader,
+  SelectField,
   StateBoundary,
   StatusBadge,
   Textarea,
@@ -100,63 +100,69 @@ function StaffTicketsQueueView() {
             <Label htmlFor="staff-tkt-status" className="text-[11px]">
               Status
             </Label>
-            <NativeSelect
+            <SelectField
               id="staff-tkt-status"
+              size="sm"
               value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
+              onValueChange={(v) => {
+                setStatusFilter(v);
                 setPage(1);
               }}
-            >
-              <option value="ALL">All Statuses</option>
-              <option value="OPEN">Open</option>
-              <option value="IN_PROGRESS">In Progress</option>
-              <option value="WAITING_ON_CLIENT">Waiting on Client</option>
-              <option value="ESCALATED">Escalated</option>
-              <option value="RESOLVED">Resolved</option>
-              <option value="CLOSED">Closed</option>
-            </NativeSelect>
+              options={[
+                { value: 'ALL', label: 'All Statuses' },
+                { value: 'OPEN', label: 'Open' },
+                { value: 'IN_PROGRESS', label: 'In Progress' },
+                { value: 'WAITING_ON_CLIENT', label: 'Waiting on Client' },
+                { value: 'ESCALATED', label: 'Escalated' },
+                { value: 'RESOLVED', label: 'Resolved' },
+                { value: 'CLOSED', label: 'Closed' },
+              ]}
+            />
           </div>
           <div className="w-36 space-y-1">
             <Label htmlFor="staff-tkt-priority" className="text-[11px]">
               Priority
             </Label>
-            <NativeSelect
+            <SelectField
               id="staff-tkt-priority"
+              size="sm"
               value={priorityFilter}
-              onChange={(e) => {
-                setPriorityFilter(e.target.value);
+              onValueChange={(v) => {
+                setPriorityFilter(v);
                 setPage(1);
               }}
-            >
-              <option value="ALL">All Priorities</option>
-              <option value="URGENT">Urgent</option>
-              <option value="HIGH">High</option>
-              <option value="NORMAL">Normal</option>
-              <option value="LOW">Low</option>
-            </NativeSelect>
+              options={[
+                { value: 'ALL', label: 'All Priorities' },
+                { value: 'URGENT', label: 'Urgent' },
+                { value: 'HIGH', label: 'High' },
+                { value: 'NORMAL', label: 'Normal' },
+                { value: 'LOW', label: 'Low' },
+              ]}
+            />
           </div>
           <div className="w-44 space-y-1">
             <Label htmlFor="staff-tkt-category" className="text-[11px]">
               Category
             </Label>
-            <NativeSelect
+            <SelectField
               id="staff-tkt-category"
+              size="sm"
               value={categoryFilter}
-              onChange={(e) => {
-                setCategoryFilter(e.target.value);
+              onValueChange={(v) => {
+                setCategoryFilter(v);
                 setPage(1);
               }}
-            >
-              <option value="ALL">All Categories</option>
-              <option value="ORDERS_DELIVERY">Orders & Delivery</option>
-              <option value="BILLING_INVOICE">Billing & Invoice</option>
-              <option value="RETURNS_REFUNDS">Returns & Refunds</option>
-              <option value="CHANNELS_INTEGRATION">Channels & Integration</option>
-              <option value="ACCOUNT_POLICY">Account & Policy</option>
-              <option value="TECHNICAL_ESCALATION">Technical Escalation</option>
-              <option value="GENERAL">General</option>
-            </NativeSelect>
+              options={[
+                { value: 'ALL', label: 'All Categories' },
+                { value: 'ORDERS_DELIVERY', label: 'Orders & Delivery' },
+                { value: 'BILLING_INVOICE', label: 'Billing & Invoice' },
+                { value: 'RETURNS_REFUNDS', label: 'Returns & Refunds' },
+                { value: 'CHANNELS_INTEGRATION', label: 'Channels & Integration' },
+                { value: 'ACCOUNT_POLICY', label: 'Account & Policy' },
+                { value: 'TECHNICAL_ESCALATION', label: 'Technical Escalation' },
+                { value: 'GENERAL', label: 'General' },
+              ]}
+            />
           </div>
           <div className="flex items-center gap-2 pb-1.5">
             <Checkbox
@@ -183,72 +189,68 @@ function StaffTicketsQueueView() {
         isEmpty={rows.length === 0}
         emptyTitle="No support tickets matching filter"
       >
-        <Card>
-          <CardContent className="p-0">
-            <DataTable
-              data={rows}
-              getRowKey={(r) => r.id}
-              columns={[
-                {
-                  key: 'ticket',
-                  header: 'Ticket',
-                  render: (row) => (
-                    <Link href={`/app/support/tickets/${row.id}`} className="block hover:underline">
-                      <p className="font-mono text-[11px] font-semibold text-primary">
-                        {row.ticketNumber}
-                      </p>
-                      <p className="text-xs font-medium text-foreground">{row.subject}</p>
-                    </Link>
-                  ),
-                },
-                {
-                  key: 'client',
-                  header: 'Client Org',
-                  render: (row) => (
-                    <span className="text-xs text-muted-foreground">
-                      {row.tenantName ?? row.tenantId.slice(0, 8)}
-                    </span>
-                  ),
-                },
-                {
-                  key: 'assignee',
-                  header: 'Assignee',
-                  render: (row) => (
-                    <span className="text-xs text-foreground">
-                      {row.assignedUserName ?? 'Unassigned'}
-                    </span>
-                  ),
-                },
-                {
-                  key: 'priority',
-                  header: 'Priority',
-                  render: (row) => <StatusBadge status={row.priority} />,
-                },
-                {
-                  key: 'sla',
-                  header: 'SLA',
-                  render: (row) => (
-                    <TicketSlaBadge state={row.slaState} remainingMinutes={row.slaRemainingMinutes} />
-                  ),
-                },
-                {
-                  key: 'status',
-                  header: 'Status',
-                  render: (row) => <StatusBadge status={row.status} />,
-                },
-                {
-                  key: 'updated',
-                  header: 'Updated',
-                  render: (row) => (
-                    <span className="text-xs text-muted-foreground">
-                      {formatDhakaDateTime(row.updatedAt)}
-                    </span>
-                  ),
-                },
-              ]}
-            />
-          </CardContent>
-        </Card>
+        <DataTable
+          data={rows}
+          getRowKey={(r) => r.id}
+          columns={[
+            {
+              key: 'ticket',
+              header: 'Ticket',
+              render: (row) => (
+                <Link href={`/app/support/tickets/${row.id}`} className="block hover:underline">
+                  <p className="font-mono text-[11px] font-semibold text-primary">
+                    {row.ticketNumber}
+                  </p>
+                  <p className="text-xs font-medium text-foreground">{row.subject}</p>
+                </Link>
+              ),
+            },
+            {
+              key: 'client',
+              header: 'Client Org',
+              render: (row) => (
+                <span className="text-xs text-muted-foreground">
+                  {row.tenantName ?? row.tenantId.slice(0, 8)}
+                </span>
+              ),
+            },
+            {
+              key: 'assignee',
+              header: 'Assignee',
+              render: (row) => (
+                <span className="text-xs text-foreground">
+                  {row.assignedUserName ?? 'Unassigned'}
+                </span>
+              ),
+            },
+            {
+              key: 'priority',
+              header: 'Priority',
+              render: (row) => <StatusBadge status={row.priority} />,
+            },
+            {
+              key: 'sla',
+              header: 'SLA',
+              render: (row) => (
+                <TicketSlaBadge state={row.slaState} remainingMinutes={row.slaRemainingMinutes} />
+              ),
+            },
+            {
+              key: 'status',
+              header: 'Status',
+              render: (row) => <StatusBadge status={row.status} />,
+            },
+            {
+              key: 'updated',
+              header: 'Updated',
+              render: (row) => (
+                <span className="text-xs text-muted-foreground">
+                  {formatDhakaDateTime(row.updatedAt)}
+                </span>
+              ),
+            },
+          ]}
+        />
 
         {pagination && pagination.type === 'offset' && pagination.totalPages > 1 ? (
           <div className="flex items-center justify-end gap-2 text-xs">
@@ -413,10 +415,10 @@ function StaffTicketDetailView({ ticketId }: { ticketId: string }) {
                     <form
                       onSubmit={(e) => void handlePost(e)}
                       className={cn(
-                        'space-y-3 rounded-xl border p-3.5 text-xs transition-colors',
+                        'space-y-3 rounded-xl p-3.5 text-xs transition-colors',
                         isInternalNote
-                          ? 'border-amber-300 bg-amber-50/70'
-                          : 'border-border/60 bg-muted/20',
+                          ? 'border border-amber-300/70 bg-amber-50/75'
+                          : 'bg-muted/45',
                       )}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -435,9 +437,7 @@ function StaffTicketDetailView({ ticketId }: { ticketId: string }) {
                           </Label>
                         </div>
                         {isInternalNote ? (
-                          <Badge tone="warning" className="border-amber-300 text-amber-900">
-                            Staff Only
-                          </Badge>
+                          <Badge tone="warning">Staff Only</Badge>
                         ) : (
                           <Badge tone="info">Public Reply (Visible to Seller)</Badge>
                         )}
@@ -454,9 +454,10 @@ function StaffTicketDetailView({ ticketId }: { ticketId: string }) {
                         onChange={(e) => setReplyBody(e.target.value)}
                       />
 
-                      <input
+                      <Input
                         ref={fileInputRef}
                         type="file"
+                        aria-label="Attach reply file"
                         className="hidden"
                         onChange={(e) => {
                           const file = e.target.files?.[0];
@@ -514,7 +515,7 @@ function StaffTicketDetailView({ ticketId }: { ticketId: string }) {
                   <CardTitle>SLA & Workflow Controls</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3 text-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/60 p-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/45 p-3">
                     <span className="text-muted-foreground">SLA Clock</span>
                     <TicketSlaBadge
                       state={ticket.sla.state}
@@ -522,13 +523,13 @@ function StaffTicketDetailView({ ticketId }: { ticketId: string }) {
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-[11px] text-muted-foreground">
-                    <div className="rounded border border-border/50 p-2">
+                    <div className="rounded-xl bg-muted/45 p-2.5">
                       <p>Elapsed</p>
                       <p className="font-mono text-xs font-semibold text-foreground">
                         {formatMinutesCompact(ticket.sla.elapsedBusinessMinutes)}
                       </p>
                     </div>
-                    <div className="rounded border border-border/50 p-2">
+                    <div className="rounded-xl bg-muted/45 p-2.5">
                       <p>Target</p>
                       <p className="font-mono text-xs font-semibold text-foreground">
                         {formatMinutesCompact(ticket.sla.targetMinutes)}
@@ -537,7 +538,7 @@ function StaffTicketDetailView({ ticketId }: { ticketId: string }) {
                   </div>
 
                   {ticket.relatedEntityLabel ? (
-                    <div className="rounded border border-border/50 p-2 text-[11px]">
+                    <div className="rounded-xl bg-muted/45 p-2.5 text-[11px]">
                       <span className="text-muted-foreground">Linked Entity: </span>
                       <span className="font-medium text-foreground">{ticket.relatedEntityLabel}</span>
                     </div>
@@ -549,20 +550,20 @@ function StaffTicketDetailView({ ticketId }: { ticketId: string }) {
                         <Label htmlFor="staff-tkt-assignee" className="text-[11px]">
                           Assigned Agent
                         </Label>
-                        <NativeSelect
+                        <SelectField
                           id="staff-tkt-assignee"
+                          size="sm"
                           disabled={isAssigning}
                           value={ticket.assignedUserId ?? 'UNASSIGNED'}
-                          onChange={(e) => void handleAssign(e.target.value)}
-                        >
-                          <option value="UNASSIGNED">Unassigned</option>
-                          {(assigneesQuery.data?.data ?? []).map((u) => (
-                            <option key={u.userId} value={u.userId}>
-                              {u.fullName}
-                              {u.roleCodes.length > 0 ? ` (${u.roleCodes.join(', ')})` : ''}
-                            </option>
-                          ))}
-                        </NativeSelect>
+                          onValueChange={(v) => void handleAssign(v)}
+                          options={[
+                            { value: 'UNASSIGNED', label: 'Unassigned' },
+                            ...(assigneesQuery.data?.data ?? []).map((u) => ({
+                              value: u.userId,
+                              label: `${u.fullName}${u.roleCodes.length > 0 ? ` (${u.roleCodes.join(', ')})` : ''}`,
+                            })),
+                          ]}
+                        />
                       </div>
 
                       <div className="grid gap-2 sm:grid-cols-2">
@@ -570,33 +571,37 @@ function StaffTicketDetailView({ ticketId }: { ticketId: string }) {
                           <Label htmlFor="staff-tkt-set-status" className="text-[11px]">
                             Status
                           </Label>
-                          <NativeSelect
+                          <SelectField
                             id="staff-tkt-set-status"
+                            size="sm"
                             value={nextStatus || ticket.status}
-                            onChange={(e) => setNextStatus(e.target.value)}
-                          >
-                            <option value="OPEN">Open</option>
-                            <option value="IN_PROGRESS">In Progress</option>
-                            <option value="WAITING_ON_CLIENT">Waiting on Client (Pause SLA)</option>
-                            <option value="ESCALATED">Escalated</option>
-                            <option value="RESOLVED">Resolved</option>
-                            <option value="CLOSED">Closed</option>
-                          </NativeSelect>
+                            onValueChange={setNextStatus}
+                            options={[
+                              { value: 'OPEN', label: 'Open' },
+                              { value: 'IN_PROGRESS', label: 'In Progress' },
+                              { value: 'WAITING_ON_CLIENT', label: 'Waiting on Client (Pause SLA)' },
+                              { value: 'ESCALATED', label: 'Escalated' },
+                              { value: 'RESOLVED', label: 'Resolved' },
+                              { value: 'CLOSED', label: 'Closed' },
+                            ]}
+                          />
                         </div>
                         <div className="space-y-1">
                           <Label htmlFor="staff-tkt-set-pri" className="text-[11px]">
                             Priority
                           </Label>
-                          <NativeSelect
+                          <SelectField
                             id="staff-tkt-set-pri"
+                            size="sm"
                             value={nextPriority || ticket.priority}
-                            onChange={(e) => setNextPriority(e.target.value)}
-                          >
-                            <option value="LOW">Low</option>
-                            <option value="NORMAL">Normal</option>
-                            <option value="HIGH">High</option>
-                            <option value="URGENT">Urgent</option>
-                          </NativeSelect>
+                            onValueChange={setNextPriority}
+                            options={[
+                              { value: 'LOW', label: 'Low' },
+                              { value: 'NORMAL', label: 'Normal' },
+                              { value: 'HIGH', label: 'High' },
+                              { value: 'URGENT', label: 'Urgent' },
+                            ]}
+                          />
                         </div>
                       </div>
 

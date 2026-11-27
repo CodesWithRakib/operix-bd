@@ -97,7 +97,7 @@ export function MergeCustomerDialog({
             />
           </div>
 
-          <div className="max-h-56 divide-y divide-border/50 overflow-y-auto rounded-lg border border-border/60 bg-muted/20">
+          <div className="max-h-56 divide-y divide-border/35 overflow-y-auto rounded-xl border border-border/35 bg-muted/25">
             {candidatesQuery.isLoading ? (
               <p className="p-3 text-xs text-muted-foreground">Loading candidate profiles...</p>
             ) : candidates.length === 0 ? (
@@ -108,12 +108,13 @@ export function MergeCustomerDialog({
               candidates.map((candidate) => {
                 const isSelected = selectedSourceId === candidate.id;
                 return (
-                  <button
+                  <Button
                     key={candidate.id}
                     type="button"
+                    variant="ghost"
                     onClick={() => setSelectedSourceId(candidate.id)}
-                    className={`flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-2 text-left text-xs transition-colors ${
-                      isSelected ? 'bg-primary/10' : 'hover:bg-muted/50'
+                    className={`h-auto w-full justify-between gap-3 rounded-none px-3 py-2 text-left text-xs font-normal whitespace-normal ${
+                      isSelected ? 'bg-primary/10 hover:bg-primary/15' : 'hover:bg-muted/50'
                     }`}
                   >
                     <div className="min-w-0 space-y-0.5">
@@ -129,14 +130,14 @@ export function MergeCustomerDialog({
                         </Badge>
                       ))}
                     </div>
-                  </button>
+                  </Button>
                 );
               })
             )}
           </div>
 
           {selectedCandidate ? (
-            <div className="rounded-lg border border-amber-200/80 bg-amber-50/50 px-3 py-2 text-xs text-amber-900">
+            <div className="rounded-xl bg-amber-50/80 px-3 py-2 text-xs text-amber-900">
               Merging <strong>{selectedCandidate.displayName}</strong> into{' '}
               <strong>{targetCustomer.displayName}</strong> will deactivate the duplicate record
               permanently and record an audit trail entry.

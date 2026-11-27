@@ -18,7 +18,7 @@ export function ClientScriptCard({ task }: { task: VerificationTaskDto }) {
   const enScript = `Assalamu alaikum ${task.customerDisplayName}, calling from ${brand} regarding order ${task.orderNumber} (${itemsText}). Please confirm your delivery location in ${task.area}, ${task.district} and total COD payable amount ${amount} so we can hand it over for dispatch.`;
 
   return (
-    <div className="space-y-2 rounded-xl border border-border/60 bg-muted/20 p-3 text-xs">
+    <div className="space-y-2 rounded-xl border-0 bg-muted/45 p-3 text-xs">
       <div className="flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
           <FileText className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
@@ -49,7 +49,7 @@ export function ClientScriptCard({ task }: { task: VerificationTaskDto }) {
       <p className="leading-relaxed text-foreground">{lang === 'bn' ? bnScript : enScript}</p>
 
       {task.deliveryPolicyText ? (
-        <p className="border-t border-border/50 pt-1.5 text-[11px] text-muted-foreground">
+        <p className="border-t border-border/35 pt-1.5 text-[11px] text-muted-foreground">
           Policy: {task.deliveryPolicyText}
         </p>
       ) : null}

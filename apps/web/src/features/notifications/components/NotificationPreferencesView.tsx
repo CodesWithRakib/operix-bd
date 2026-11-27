@@ -21,6 +21,12 @@ import {
   PageHeader,
   StateBoundary,
   Switch,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
 import { useGetMeQuery } from '../../../store/api-slice';
@@ -199,12 +205,12 @@ export function NotificationPreferencesView({ isPortal = false }: { isPortal?: b
       />
 
       {statusMsg ? (
-        <div className="rounded-lg border border-emerald-500/40 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-800">
+        <div className="rounded-xl bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-800">
           {statusMsg}
         </div>
       ) : null}
       {errorMsg ? (
-        <div className="rounded-lg border border-rose-500/40 bg-rose-50/70 px-3 py-2 text-xs text-rose-800">
+        <div className="rounded-xl bg-rose-50/80 px-3.5 py-2.5 text-xs text-rose-800">
           {errorMsg}
         </div>
       ) : null}
@@ -267,17 +273,17 @@ export function NotificationPreferencesView({ isPortal = false }: { isPortal?: b
               <span>{t('channelsMatrixTitle')}</span>
             </CardTitle>
           </CardHeader>
-          <CardContent className="overflow-x-auto p-0">
-            <table className="w-full text-left text-xs">
-              <thead className="border-y border-border/60 bg-muted/40 text-[11px] text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-2 font-medium">{t('colCategory')}</th>
-                  <th className="px-4 py-2 font-medium">{t('colInApp')}</th>
-                  <th className="px-4 py-2 font-medium">{t('colEmail')}</th>
-                  <th className="px-4 py-2 font-medium">{t('colWebPush')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/50">
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>{t('colCategory')}</TableHead>
+                  <TableHead>{t('colInApp')}</TableHead>
+                  <TableHead>{t('colEmail')}</TableHead>
+                  <TableHead>{t('colWebPush')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {MANAGED_CATEGORIES.map((cat) => {
                   const row = rows[cat] ?? {
                     category: cat,
@@ -286,31 +292,34 @@ export function NotificationPreferencesView({ isPortal = false }: { isPortal?: b
                     pushEnabled: false,
                   };
                   return (
-                    <tr key={cat}>
-                      <td className="px-4 py-2.5 font-medium text-foreground">{cat}</td>
-                      <td className="px-4 py-2.5">
+                    <TableRow key={cat}>
+                      <TableCell className="font-medium text-foreground">{cat}</TableCell>
+                      <TableCell>
                         <Switch
+                          aria-label={`${cat} ${t('colInApp')}`}
                           checked={row.inAppEnabled}
                           onCheckedChange={(v) => handleToggle(cat, 'inAppEnabled', v)}
                         />
-                      </td>
-                      <td className="px-4 py-2.5">
+                      </TableCell>
+                      <TableCell>
                         <Switch
+                          aria-label={`${cat} ${t('colEmail')}`}
                           checked={row.emailEnabled}
                           onCheckedChange={(v) => handleToggle(cat, 'emailEnabled', v)}
                         />
-                      </td>
-                      <td className="px-4 py-2.5">
+                      </TableCell>
+                      <TableCell>
                         <Switch
+                          aria-label={`${cat} ${t('colWebPush')}`}
                           checked={row.pushEnabled}
                           onCheckedChange={(v) => handleToggle(cat, 'pushEnabled', v)}
                         />
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </CardContent>
         </Card>
       </StateBoundary>

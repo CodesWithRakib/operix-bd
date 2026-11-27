@@ -82,7 +82,7 @@ export function StockAdjustModal({
 
         <form onSubmit={handleSubmit} className="space-y-3">
           {errorMsg ? (
-            <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            <div className="rounded-xl border-0 bg-rose-50/80 px-3.5 py-2.5 text-xs text-rose-800">
               {errorMsg}
             </div>
           ) : null}

@@ -17,4 +17,5 @@ export * from './components/state-boundary';
 export * from './components/status-badge';
 export * from './components/table';
 export * from './components/tabs';
+export * from './components/toggle-group';
 export * from './components/tooltip';

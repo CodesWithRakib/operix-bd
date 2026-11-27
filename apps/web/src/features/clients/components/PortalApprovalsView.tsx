@@ -14,8 +14,8 @@ import {
   DialogHeader,
   DialogTitle,
   Label,
-  NativeSelect,
   PageHeader,
+  SelectField,
   StatCard,
   StateBoundary,
   StatusBadge,
@@ -133,7 +133,7 @@ export function PortalApprovalsView() {
       </div>
 
       {notice ? (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-800">
+        <div className="rounded-xl border-0 bg-emerald-50/80 px-3 py-2 text-xs text-emerald-800">
           {notice}
         </div>
       ) : null}
@@ -144,41 +144,45 @@ export function PortalApprovalsView() {
             <Label htmlFor="approval-status-filter" className="text-[11px]">
               Status
             </Label>
-            <NativeSelect
+            <SelectField
               id="approval-status-filter"
+              size="sm"
               value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
+              onValueChange={(v) => {
+                setStatusFilter(v);
                 setPage(1);
               }}
-            >
-              <option value="ALL">All Statuses</option>
-              <option value="PENDING">Pending</option>
-              <option value="APPROVED">Approved</option>
-              <option value="REJECTED">Rejected</option>
-              <option value="EXPIRED">Expired</option>
-              <option value="CANCELLED">Cancelled</option>
-            </NativeSelect>
+              options={[
+                { value: 'ALL', label: 'All Statuses' },
+                { value: 'PENDING', label: 'Pending' },
+                { value: 'APPROVED', label: 'Approved' },
+                { value: 'REJECTED', label: 'Rejected' },
+                { value: 'EXPIRED', label: 'Expired' },
+                { value: 'CANCELLED', label: 'Cancelled' },
+              ]}
+            />
           </div>
           <div className="w-52 space-y-1">
             <Label htmlFor="approval-type-filter" className="text-[11px]">
               Approval Type
             </Label>
-            <NativeSelect
+            <SelectField
               id="approval-type-filter"
+              size="sm"
               value={typeFilter}
-              onChange={(e) => {
-                setTypeFilter(e.target.value);
+              onValueChange={(v) => {
+                setTypeFilter(v);
                 setPage(1);
               }}
-            >
-              <option value="ALL">All Types</option>
-              <option value="HIGH_VALUE_CANCEL">High-Value Cancellation</option>
-              <option value="RETURN_REVIEW">Return Review</option>
-              <option value="REFUND_EXECUTION">Refund Execution</option>
-              <option value="AI_ENABLE">AI Enablement</option>
-              <option value="POLICY_CHANGE">Policy Change</option>
-            </NativeSelect>
+              options={[
+                { value: 'ALL', label: 'All Types' },
+                { value: 'HIGH_VALUE_CANCEL', label: 'High-Value Cancellation' },
+                { value: 'RETURN_REVIEW', label: 'Return Review' },
+                { value: 'REFUND_EXECUTION', label: 'Refund Execution' },
+                { value: 'AI_ENABLE', label: 'AI Enablement' },
+                { value: 'POLICY_CHANGE', label: 'Policy Change' },
+              ]}
+            />
           </div>
         </CardContent>
       </Card>
@@ -193,78 +197,74 @@ export function PortalApprovalsView() {
         emptyTitle="No approval requests found"
         emptyDescription="When Operix operations staff request approval above your thresholds, items appear here."
       >
-        <Card>
-          <CardContent className="p-0">
-            <DataTable
-              data={rows}
-              getRowKey={(row) => row.id}
-              columns={[
-                {
-                  key: 'type',
-                  header: 'Type',
-                  render: (row) => (
-                    <div>
-                      <p className="font-medium text-foreground">{row.approvalType.replaceAll('_', ' ')}</p>
-                      <p className="font-mono text-[11px] text-muted-foreground">
-                        {row.entityType} · {row.entityId.slice(0, 8)}
-                      </p>
-                    </div>
-                  ),
-                },
-                {
-                  key: 'snapshot',
-                  header: 'Details',
-                  render: (row) => (
-                    <span className="text-xs text-muted-foreground">
-                      {formatSnapshotSummary(row.payloadSnapshot)}
-                    </span>
-                  ),
-                },
-                {
-                  key: 'requested',
-                  header: 'Requested',
-                  render: (row) => (
-                    <div className="text-xs">
-                      <p className="text-foreground">{row.requestedByName ?? 'Operations Staff'}</p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {formatDhakaDateTime(row.createdAt)}
-                      </p>
-                    </div>
-                  ),
-                },
-                {
-                  key: 'status',
-                  header: 'Status',
-                  render: (row) => <StatusBadge status={row.status} />,
-                },
-                {
-                  key: 'actions',
-                  header: 'Decision',
-                  className: 'text-right',
-                  render: (row) =>
-                    row.status === 'PENDING' ? (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          setSelected(row);
-                          setReason('');
-                          setDecisionErr(null);
-                        }}
-                      >
-                        <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Decide</span>
-                      </Button>
-                    ) : (
-                      <span className="text-[11px] text-muted-foreground">
-                        {row.decisionReason ? `"${row.decisionReason}"` : 'Processed'}
-                      </span>
-                    ),
-                },
-              ]}
-            />
-          </CardContent>
-        </Card>
+        <DataTable
+          data={rows}
+          getRowKey={(row) => row.id}
+          columns={[
+            {
+              key: 'type',
+              header: 'Type',
+              render: (row) => (
+                <div>
+                  <p className="font-medium text-foreground">{row.approvalType.replaceAll('_', ' ')}</p>
+                  <p className="font-mono text-[11px] text-muted-foreground">
+                    {row.entityType} · {row.entityId.slice(0, 8)}
+                  </p>
+                </div>
+              ),
+            },
+            {
+              key: 'snapshot',
+              header: 'Details',
+              render: (row) => (
+                <span className="text-xs text-muted-foreground">
+                  {formatSnapshotSummary(row.payloadSnapshot)}
+                </span>
+              ),
+            },
+            {
+              key: 'requested',
+              header: 'Requested',
+              render: (row) => (
+                <div className="text-xs">
+                  <p className="text-foreground">{row.requestedByName ?? 'Operations Staff'}</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {formatDhakaDateTime(row.createdAt)}
+                  </p>
+                </div>
+              ),
+            },
+            {
+              key: 'status',
+              header: 'Status',
+              render: (row) => <StatusBadge status={row.status} />,
+            },
+            {
+              key: 'actions',
+              header: 'Decision',
+              className: 'text-right',
+              render: (row) =>
+                row.status === 'PENDING' ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setSelected(row);
+                      setReason('');
+                      setDecisionErr(null);
+                    }}
+                  >
+                    <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Decide</span>
+                  </Button>
+                ) : (
+                  <span className="text-[11px] text-muted-foreground">
+                    {row.decisionReason ? `"${row.decisionReason}"` : 'Processed'}
+                  </span>
+                ),
+            },
+          ]}
+        />
 
         {pagination && pagination.type === 'offset' && pagination.totalPages > 1 ? (
           <div className="flex items-center justify-end gap-2 text-xs">
@@ -300,7 +300,7 @@ export function PortalApprovalsView() {
           </DialogHeader>
           {selected ? (
             <div className="space-y-3 text-xs">
-              <div className="rounded-lg border border-border/60 bg-muted/30 p-3 space-y-1">
+              <div className="space-y-1 rounded-xl border-0 bg-muted/45 p-3">
                 <p className="font-medium text-foreground">
                   {formatSnapshotSummary(selected.payloadSnapshot)}
                 </p>

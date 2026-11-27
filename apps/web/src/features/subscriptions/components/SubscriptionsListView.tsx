@@ -25,9 +25,9 @@ import {
   DialogHeader,
   DialogTitle,
   Label,
-  NativeSelect,
   PageHeader,
   PermissionGate,
+  SelectField,
   StatCard,
   StatusBadge,
   type DataTableColumn,
@@ -316,7 +316,7 @@ export function SubscriptionsListView() {
       </div>
 
       {bannerError ? (
-        <div className="rounded-md border border-rose-500/40 bg-rose-50/70 px-3 py-2 text-xs text-rose-800">
+        <div className="rounded-xl border-0 bg-rose-50/80 px-3 py-2 text-xs text-rose-800">
           {bannerError}
         </div>
       ) : null}
@@ -325,26 +325,28 @@ export function SubscriptionsListView() {
         <Label htmlFor="sub-status-filter" className="text-xs text-muted-foreground">
           Status:
         </Label>
-        <NativeSelect
+        <SelectField
           id="sub-status-filter"
-          className="h-8 w-44 text-xs"
+          size="sm"
+          className="w-44"
           value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter(e.target.value);
+          onValueChange={(v) => {
+            setStatusFilter(v);
             setPage(1);
           }}
-        >
-          <option value="">All Statuses</option>
-          <option value="DRAFT">Draft</option>
-          <option value="PENDING_PAYMENT">Pending Payment</option>
-          <option value="TRIAL">Trial</option>
-          <option value="ACTIVE">Active</option>
-          <option value="PAST_DUE">Past Due</option>
-          <option value="GRACE">Grace</option>
-          <option value="SUSPENDED">Suspended</option>
-          <option value="CANCELLED">Cancelled</option>
-          <option value="EXPIRED">Expired</option>
-        </NativeSelect>
+          options={[
+            { value: '', label: 'All Statuses' },
+            { value: 'DRAFT', label: 'Draft' },
+            { value: 'PENDING_PAYMENT', label: 'Pending Payment' },
+            { value: 'TRIAL', label: 'Trial' },
+            { value: 'ACTIVE', label: 'Active' },
+            { value: 'PAST_DUE', label: 'Past Due' },
+            { value: 'GRACE', label: 'Grace' },
+            { value: 'SUSPENDED', label: 'Suspended' },
+            { value: 'CANCELLED', label: 'Cancelled' },
+            { value: 'EXPIRED', label: 'Expired' },
+          ]}
+        />
       </div>
 
       <DataTable
@@ -381,60 +383,58 @@ export function SubscriptionsListView() {
           <form onSubmit={(e) => void handleAssignSubmit(e)} className="space-y-3">
             <div className="space-y-1">
               <Label htmlFor="sub-client">Client Organization</Label>
-              <NativeSelect
+              <SelectField
                 id="sub-client"
                 value={selectedTenantId}
-                onChange={(e) => setSelectedTenantId(e.target.value)}
-                required
-              >
-                {clients.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ({c.status})
-                  </option>
-                ))}
-              </NativeSelect>
+                onValueChange={setSelectedTenantId}
+                placeholder="Select client..."
+                options={clients.map((c) => ({
+                  value: c.id,
+                  label: `${c.name} (${c.status})`,
+                }))}
+              />
             </div>
 
             <div className="space-y-1">
               <Label htmlFor="sub-plan">Target Plan</Label>
-              <NativeSelect
+              <SelectField
                 id="sub-plan"
                 value={selectedPlanId}
-                onChange={(e) => setSelectedPlanId(e.target.value)}
-                required
-              >
-                {activePlans.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} — {formatMoney(p.monthlyPriceMinor, locale)} / mo
-                  </option>
-                ))}
-              </NativeSelect>
+                onValueChange={setSelectedPlanId}
+                placeholder="Select plan..."
+                options={activePlans.map((p) => ({
+                  value: p.id,
+                  label: `${p.name} — ${formatMoney(p.monthlyPriceMinor, locale)} / mo`,
+                }))}
+              />
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1">
                 <Label htmlFor="sub-cycle">Billing Cycle</Label>
-                <NativeSelect
+                <SelectField
                   id="sub-cycle"
                   value={billingCycle}
-                  onChange={(e) => setBillingCycle(e.target.value as BillingCycle)}
-                >
-                  <option value="MONTHLY">Monthly</option>
-                  <option value="QUARTERLY">Quarterly</option>
-                  <option value="YEARLY">Yearly</option>
-                </NativeSelect>
+                  onValueChange={(v) => setBillingCycle(v as BillingCycle)}
+                  options={[
+                    { value: 'MONTHLY', label: 'Monthly' },
+                    { value: 'QUARTERLY', label: 'Quarterly' },
+                    { value: 'YEARLY', label: 'Yearly' },
+                  ]}
+                />
               </div>
               <div className="space-y-1">
                 <Label htmlFor="sub-status">Initial State</Label>
-                <NativeSelect
+                <SelectField
                   id="sub-status"
                   value={initialStatus}
-                  onChange={(e) => setInitialStatus(e.target.value as SubscriptionStatus)}
-                >
-                  <option value="ACTIVE">Active</option>
-                  <option value="TRIAL">Trial</option>
-                  <option value="PENDING_PAYMENT">Pending Payment</option>
-                </NativeSelect>
+                  onValueChange={(v) => setInitialStatus(v as SubscriptionStatus)}
+                  options={[
+                    { value: 'ACTIVE', label: 'Active' },
+                    { value: 'TRIAL', label: 'Trial' },
+                    { value: 'PENDING_PAYMENT', label: 'Pending Payment' },
+                  ]}
+                />
               </div>
             </div>
 

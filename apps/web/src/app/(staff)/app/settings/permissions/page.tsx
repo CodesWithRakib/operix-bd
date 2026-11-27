@@ -2,7 +2,20 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Card, CardContent, CardHeader, CardTitle, Input, StateBoundary } from '@operix/ui';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Input,
+  StateBoundary,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@operix/ui';
 import { parseRtkError } from '../../../../../lib/auth-routing';
 import { useGetPermissionsCatalogQuery } from '../../../../../store/api-slice';
 
@@ -55,39 +68,37 @@ export default function PermissionsCatalogPage() {
         isEmpty={filtered.length === 0}
         emptyTitle="No matching permissions"
       >
-        <Card className="border-border/70">
+        <Card className="overflow-hidden">
           <CardHeader>
             <CardTitle className="text-sm">Showing {filtered.length} permission keys</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="border-y border-border/60 bg-muted/40 text-muted-foreground">
-                  <tr>
-                    <th className="px-4 py-2 font-medium">ID</th>
-                    <th className="px-4 py-2 font-medium">Permission Key</th>
-                    <th className="px-4 py-2 font-medium">Module</th>
-                    <th className="px-4 py-2 font-medium">Description</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/50">
-                  {filtered.map((perm) => (
-                    <tr key={perm.id}>
-                      <td className="whitespace-nowrap px-4 py-2 font-mono text-[11px] font-medium">
-                        {perm.permId}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-2 font-mono text-[11px] text-primary">
-                        {perm.key}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-2 text-muted-foreground">
-                        {perm.moduleCode}
-                      </td>
-                      <td className="px-4 py-2 text-muted-foreground">{perm.description}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>ID</TableHead>
+                  <TableHead>Permission Key</TableHead>
+                  <TableHead>Module</TableHead>
+                  <TableHead>Description</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filtered.map((perm) => (
+                  <TableRow key={perm.id}>
+                    <TableCell className="whitespace-nowrap font-mono text-[11px] font-medium">
+                      {perm.permId}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap font-mono text-[11px] text-primary">
+                      {perm.key}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-muted-foreground">
+                      {perm.moduleCode}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{perm.description}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </CardContent>
         </Card>
       </StateBoundary>

@@ -23,6 +23,7 @@ import {
   Button,
   Card,
   CardContent,
+  Checkbox,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -31,10 +32,17 @@ import {
   DialogTitle,
   FormField,
   Input,
-  NativeSelect,
+  Label,
   PageHeader,
+  SelectField,
   StateBoundary,
   StatusBadge,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
   Textarea,
   cn,
 } from '@operix/ui';
@@ -238,12 +246,12 @@ export function ReturnDetailView({
             description={`Order ${detail.orderNumber} (${detail.paymentMethod}) · Reason ${detail.reasonCode}`}
             actions={
               <div className="flex flex-wrap items-center gap-2">
-                <Link href={mode === 'staff' ? '/app/operations/returns' : '/portal/returns'}>
-                  <Button variant="outline" size="sm">
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={mode === 'staff' ? '/app/operations/returns' : '/portal/returns'}>
                     <ArrowLeft className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
                     Returns Queue
-                  </Button>
-                </Link>
+                  </Link>
+                </Button>
                 <StatusBadge status={detail.status} />
                 <Badge tone="neutral">{detail.requestType}</Badge>
               </div>
@@ -253,10 +261,10 @@ export function ReturnDetailView({
           {banner ? (
             <div
               className={cn(
-                'rounded-xl border px-3.5 py-2.5 text-xs',
+                'rounded-xl border-0 px-3.5 py-2.5 text-xs',
                 banner.tone === 'ok'
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                  : 'border-destructive/30 bg-destructive/10 text-destructive',
+                  ? 'bg-emerald-50/80 text-emerald-900'
+                  : 'bg-rose-50/80 text-rose-800',
               )}
             >
               {banner.text}
@@ -270,45 +278,45 @@ export function ReturnDetailView({
                   <h3 className="text-sm font-semibold text-foreground">
                     Returned Items ({detail.items.length})
                   </h3>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left">
-                      <thead className="border-b border-border/60 text-[11px] text-muted-foreground">
-                        <tr>
-                          <th className="pb-2 font-medium">Product</th>
-                          <th className="pb-2 font-medium">SKU</th>
-                          <th className="pb-2 font-medium">Req / Ord</th>
-                          <th className="pb-2 font-medium">Received</th>
-                          <th className="pb-2 font-medium">Value</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-border/50">
+                  <div className="overflow-hidden rounded-xl border border-border/35">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="hover:bg-transparent">
+                          <TableHead>Product</TableHead>
+                          <TableHead>SKU</TableHead>
+                          <TableHead>Req / Ord</TableHead>
+                          <TableHead>Received</TableHead>
+                          <TableHead>Value</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
                         {detail.items.map((item) => (
-                          <tr key={item.id}>
-                            <td className="py-2 font-medium text-foreground">
+                          <TableRow key={item.id}>
+                            <TableCell className="font-medium text-foreground">
                               {item.productNameSnapshot}{' '}
                               <span className="font-normal text-muted-foreground">
                                 ({item.variantNameSnapshot})
                               </span>
-                            </td>
-                            <td className="py-2 font-mono text-[11px]">{item.skuSnapshot}</td>
-                            <td className="py-2">
+                            </TableCell>
+                            <TableCell className="font-mono text-[11px]">{item.skuSnapshot}</TableCell>
+                            <TableCell>
                               {item.quantityRequested} / {item.orderedQuantity}
-                            </td>
-                            <td className="py-2">
+                            </TableCell>
+                            <TableCell>
                               {item.quantityReceived !== null
                                 ? `${item.quantityReceived} (${item.restockApproved ? 'Restocked' : 'Damaged/Hold'})`
                                 : 'Pending'}
-                            </td>
-                            <td className="py-2 font-mono">
+                            </TableCell>
+                            <TableCell className="font-mono">
                               {formatBdtMinor(item.lineTotalMinor, 'en')}
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         ))}
-                      </tbody>
-                    </table>
+                      </TableBody>
+                    </Table>
                   </div>
                   {detail.reasonDetails ? (
-                    <p className="rounded-lg bg-muted/30 p-2.5 text-muted-foreground">
+                    <p className="rounded-xl bg-muted/45 p-2.5 text-muted-foreground">
                       {detail.reasonDetails}
                     </p>
                   ) : null}
@@ -327,13 +335,13 @@ export function ReturnDetailView({
                       {detail.evidences.map((ev) => (
                         <div
                           key={ev.id}
-                          className="overflow-hidden rounded-lg border border-border/60 bg-muted/20 p-2"
+                          className="overflow-hidden rounded-xl border-0 bg-muted/45 p-2"
                         >
                           {ev.mimeType.startsWith('image/') ? (
                             <button
                               type="button"
                               onClick={() => setPreviewUrl(ev.signedUrl)}
-                              className="block w-full text-left"
+                              className="block w-full cursor-pointer overflow-hidden rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/25"
                             >
                               {/* Signed short-lived internal API image URL */}
                               <img
@@ -372,15 +380,17 @@ export function ReturnDetailView({
                       <span>Receive & Atomic Restock Inspection</span>
                     </h3>
                     <form onSubmit={handleReceive} className="space-y-3">
-                      <FormField label="Received Condition">
-                        <NativeSelect
+                      <FormField label="Received Condition" htmlFor="ret-condition">
+                        <SelectField
+                          id="ret-condition"
                           value={receivedCondition}
-                          onChange={(e) => setReceivedCondition(e.target.value as ReceivedCondition)}
-                        >
-                          <option value="GOOD">GOOD (Resalable condition)</option>
-                          <option value="DAMAGED">DAMAGED (Quarantine / Write-off)</option>
-                          <option value="WRONG_ITEM">WRONG ITEM</option>
-                        </NativeSelect>
+                          onValueChange={(value) => setReceivedCondition(value as ReceivedCondition)}
+                          options={[
+                            { value: 'GOOD', label: 'GOOD (Resalable condition)' },
+                            { value: 'DAMAGED', label: 'DAMAGED (Quarantine / Write-off)' },
+                            { value: 'WRONG_ITEM', label: 'WRONG ITEM' },
+                          ]}
+                        />
                       </FormField>
                       <div className="space-y-2">
                         {detail.items.map((item) => {
@@ -389,7 +399,7 @@ export function ReturnDetailView({
                           return (
                             <div
                               key={item.id}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/50 p-2"
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-0 bg-muted/45 p-2.5"
                             >
                               <span className="font-medium">
                                 {item.productNameSnapshot} ({item.skuSnapshot})
@@ -408,16 +418,15 @@ export function ReturnDetailView({
                                   }
                                   className="w-20"
                                 />
-                                <label className="flex items-center gap-1.5 text-[11px]">
-                                  <input
-                                    type="checkbox"
+                                <Label className="flex cursor-pointer items-center gap-1.5 text-[11px] font-normal">
+                                  <Checkbox
                                     checked={restock}
-                                    onChange={(e) =>
-                                      setRestockMap((p) => ({ ...p, [item.id]: e.target.checked }))
+                                    onCheckedChange={(checked) =>
+                                      setRestockMap((p) => ({ ...p, [item.id]: checked === true }))
                                     }
                                   />
                                   <span>Restock SKU</span>
-                                </label>
+                                </Label>
                               </div>
                             </div>
                           );
@@ -491,28 +500,29 @@ export function ReturnDetailView({
                   {detail.refunds.length === 0 &&
                   canCreateRefund &&
                   (detail.status === 'APPROVED' || detail.status === 'INSPECTED') ? (
-                    <form onSubmit={handleRequestRefund} className="space-y-2 border-t border-border/60 pt-2.5">
-                      <FormField label="Refund Payout Method">
-                        <NativeSelect
+                    <form onSubmit={handleRequestRefund} className="space-y-2 border-t border-border/35 pt-2.5">
+                      <FormField label="Refund Payout Method" htmlFor="refund-method">
+                        <SelectField
+                          id="refund-method"
                           value={refundMethod}
-                          onChange={(e) => setRefundMethod(e.target.value as RefundMethod)}
-                        >
-                          <option value="BKASH">bKash</option>
-                          <option value="NAGAD">Nagad</option>
-                          <option value="BANK">Bank Transfer</option>
-                          <option value="STORE_CREDIT">Store Credit</option>
-                        </NativeSelect>
+                          onValueChange={(value) => setRefundMethod(value as RefundMethod)}
+                          options={[
+                            { value: 'BKASH', label: 'bKash' },
+                            { value: 'NAGAD', label: 'Nagad' },
+                            { value: 'BANK', label: 'Bank Transfer' },
+                            { value: 'STORE_CREDIT', label: 'Store Credit' },
+                          ]}
+                        />
                       </FormField>
-                      <label className="flex items-center gap-2 text-[11px]">
-                        <input
-                          type="checkbox"
+                      <Label className="flex cursor-pointer items-center gap-2 text-[11px] font-normal">
+                        <Checkbox
                           checked={includeDeliveryFee}
-                          onChange={(e) => setIncludeDeliveryFee(e.target.checked)}
+                          onCheckedChange={(checked) => setIncludeDeliveryFee(checked === true)}
                         />
                         <span>Include delivery fee refund</span>
-                      </label>
+                      </Label>
                       {canApproveRefund ? (
-                        <div className="space-y-1.5 rounded-lg bg-muted/20 p-2">
+                        <div className="space-y-1.5 rounded-xl bg-muted/45 p-2.5">
                           <FormField label="Optional Override Amount (BDT)">
                             <Input
                               value={overrideAmountBdt}
@@ -543,7 +553,7 @@ export function ReturnDetailView({
                     return (
                       <div
                         key={rf.id}
-                        className="space-y-2 rounded-lg border border-border/60 bg-muted/20 p-2.5"
+                        className="space-y-2 rounded-xl border-0 bg-muted/45 p-3"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <StatusBadge status={rf.status} />
@@ -640,7 +650,7 @@ export function ReturnDetailView({
                   {detail.exchangeOrders.map((ex) => (
                     <div
                       key={ex.id}
-                      className="flex items-center justify-between rounded-lg border border-border/60 p-2"
+                      className="flex items-center justify-between rounded-xl border-0 bg-muted/45 p-2.5"
                     >
                       <Link
                         href={
@@ -697,17 +707,14 @@ export function ReturnDetailView({
                 </DialogDescription>
               </DialogHeader>
               <form onSubmit={handleCreateExchange} className="space-y-3 text-xs">
-                <FormField label="Replacement Variant">
-                  <NativeSelect
+                <FormField label="Replacement Variant" htmlFor="exchange-variant">
+                  <SelectField
+                    id="exchange-variant"
                     value={exchangeVariantId || variants[0]?.id || ''}
-                    onChange={(e) => setExchangeVariantId(e.target.value)}
-                  >
-                    {variants.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {v.label}
-                      </option>
-                    ))}
-                  </NativeSelect>
+                    placeholder="Select replacement variant..."
+                    onValueChange={setExchangeVariantId}
+                    options={variants.map((v) => ({ value: v.id, label: v.label }))}
+                  />
                 </FormField>
                 <FormField label="Quantity">
                   <Input

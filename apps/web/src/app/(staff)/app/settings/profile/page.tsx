@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Card, CardContent, CardHeader, CardTitle, StatusBadge } from '@operix/ui';
+import { Badge, Card, CardContent, CardHeader, CardTitle, StatusBadge } from '@operix/ui';
 import { useGetMeQuery } from '../../../../../store/api-slice';
 
 export default function ProfileSettingsPage() {
@@ -17,7 +17,7 @@ export default function ProfileSettingsPage() {
         </p>
       </div>
 
-      <Card className="border-border/70">
+      <Card>
         <CardHeader>
           <CardTitle className="text-sm">Identity Details</CardTitle>
         </CardHeader>
@@ -48,7 +48,7 @@ export default function ProfileSettingsPage() {
         </CardContent>
       </Card>
 
-      <Card className="border-border/70">
+      <Card>
         <CardHeader>
           <CardTitle className="text-sm">
             Effective Permissions ({me?.permissions.length ?? 0})
@@ -59,12 +59,12 @@ export default function ProfileSettingsPage() {
             {me?.permissions.map((perm) => (
               <div
                 key={perm.key}
-                className="flex items-center justify-between rounded border border-border/50 bg-muted/30 px-2.5 py-1.5 text-xs"
+                className="flex items-center justify-between rounded-xl bg-muted/45 px-3 py-2 text-xs"
               >
                 <span className="truncate font-mono text-[11px]">{perm.key}</span>
-                <span className="ml-2 shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                <Badge tone="info" className="ml-2 shrink-0 px-2 py-0.5 text-[10px]">
                   {perm.scope}
-                </span>
+                </Badge>
               </div>
             ))}
           </div>

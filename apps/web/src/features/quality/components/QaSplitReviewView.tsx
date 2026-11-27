@@ -58,20 +58,20 @@ export function QaSplitReviewPanel({
   return (
     <div className="space-y-4">
       {ackFeedback ? (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-800">
+        <div className="rounded-xl bg-emerald-50/80 px-3 py-2 text-xs text-emerald-800">
           {ackFeedback}
         </div>
       ) : null}
       {ackError ? (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+        <div className="rounded-xl bg-rose-50/80 px-3 py-2 text-xs text-destructive">
           {ackError}
         </div>
       ) : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Left Pane: Read-Only Immutable Source Snapshot */}
-        <Card className="border-border/60 shadow-none">
-          <CardHeader className="border-b border-border/50 pb-3">
+        <Card>
+          <CardHeader className="border-b border-border/35 pb-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <CardTitle className="text-sm font-semibold">{sourceSnapshot.title}</CardTitle>
@@ -84,7 +84,7 @@ export function QaSplitReviewPanel({
             </div>
           </CardHeader>
           <CardContent className="space-y-3 p-4">
-            <div className="grid grid-cols-2 gap-2 rounded-lg border border-border/50 bg-muted/20 p-2.5 text-xs">
+            <div className="grid grid-cols-2 gap-2 rounded-xl bg-muted/45 p-3 text-xs">
               <div>
                 <span className="text-muted-foreground">Status:</span>{' '}
                 <strong className="font-medium">{sourceSnapshot.status}</strong>
@@ -110,7 +110,7 @@ export function QaSplitReviewPanel({
                   {sourceSnapshot.timeline.map((entry) => (
                     <div
                       key={entry.id}
-                      className="rounded-lg border border-border/60 bg-background p-2.5 text-xs"
+                      className="rounded-xl border border-border/35 bg-card p-2.5 text-xs"
                     >
                       <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
                         <span>
@@ -128,8 +128,8 @@ export function QaSplitReviewPanel({
         </Card>
 
         {/* Right Pane: Pinned Checklist Scorecard, Coaching Task & Employee Ack */}
-        <Card className="border-border/60 shadow-none">
-          <CardHeader className="border-b border-border/50 pb-3">
+        <Card>
+          <CardHeader className="border-b border-border/35 pb-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <CardTitle className="text-sm font-semibold">
@@ -153,7 +153,7 @@ export function QaSplitReviewPanel({
               {items.map((item) => (
                 <div
                   key={item.id}
-                  className="rounded-lg border border-border/60 bg-background p-3 text-xs"
+                  className="rounded-xl border border-border/35 bg-card p-3 text-xs"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium text-foreground">
@@ -171,13 +171,13 @@ export function QaSplitReviewPanel({
             </div>
 
             {review.feedback ? (
-              <div className="rounded-lg border border-border/60 bg-muted/20 p-3 text-xs">
+              <div className="rounded-xl bg-muted/45 p-3 text-xs">
                 <div className="font-semibold text-foreground">QA Feedback Summary</div>
                 <p className="mt-1 text-muted-foreground">{review.feedback}</p>
               </div>
             ) : null}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/60 p-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/35 p-3 text-xs">
               <div className="flex items-center gap-2">
                 <StatusBadge status={review.severity} />
                 {review.reworkTaskId ? (
@@ -205,7 +205,7 @@ export function QaSplitReviewPanel({
             {canAcknowledge ? (
               <form
                 onSubmit={(e) => void handleAckSubmit(e)}
-                className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-3"
+                className="space-y-3 rounded-xl bg-emerald-50/70 p-3.5"
               >
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-900">
                   <ShieldCheck className="h-4 w-4 text-emerald-700" />
@@ -251,13 +251,12 @@ export function QaSplitReviewView({ reviewId }: { reviewId: string }) {
         title="Split-Screen QA Audit Review"
         description="Immutable source snapshot alongside pinned checklist version scoring."
         actions={
-          <Link
-            href="/app/quality/reviews"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border/60 bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Back to QA Queue
-          </Link>
+          <Button variant="outline" size="sm" asChild>
+            <Link href="/app/quality/reviews">
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Back to QA Queue
+            </Link>
+          </Button>
         }
       />
 

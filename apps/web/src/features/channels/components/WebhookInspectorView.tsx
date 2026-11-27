@@ -16,8 +16,8 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  NativeSelect,
   PageHeader,
+  SelectField,
   StateBoundary,
   StatusBadge,
   Table,
@@ -82,38 +82,44 @@ export function WebhookInspectorView() {
         description="Inspect sanitized webhook ingestion payloads across all tenants and safely replay verified failed deliveries."
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <NativeSelect
+            <SelectField
               aria-label="Filter by provider"
+              size="sm"
+              className="w-44"
               value={providerFilter}
-              onChange={(e) => {
-                setProviderFilter(e.target.value);
+              onValueChange={(v) => {
+                setProviderFilter(v);
                 setPage(1);
               }}
-            >
-              <option value={FILTER_ALL}>All Providers</option>
-              <option value="META_MESSENGER">META_MESSENGER</option>
-              <option value="META_INSTAGRAM">META_INSTAGRAM</option>
-              <option value="WHATSAPP_CLOUD">WHATSAPP_CLOUD</option>
-              <option value="STEADFAST">STEADFAST</option>
-              <option value="PATHAO">PATHAO</option>
-              <option value="REDX">REDX</option>
-              <option value="PAPERFLY">PAPERFLY</option>
-              <option value="SSLCOMMERZ">SSLCOMMERZ</option>
-            </NativeSelect>
-            <NativeSelect
+              options={[
+                { value: FILTER_ALL, label: 'All Providers' },
+                { value: 'META_MESSENGER', label: 'META_MESSENGER' },
+                { value: 'META_INSTAGRAM', label: 'META_INSTAGRAM' },
+                { value: 'WHATSAPP_CLOUD', label: 'WHATSAPP_CLOUD' },
+                { value: 'STEADFAST', label: 'STEADFAST' },
+                { value: 'PATHAO', label: 'PATHAO' },
+                { value: 'REDX', label: 'REDX' },
+                { value: 'PAPERFLY', label: 'PAPERFLY' },
+                { value: 'SSLCOMMERZ', label: 'SSLCOMMERZ' },
+              ]}
+            />
+            <SelectField
               aria-label="Filter by status"
+              size="sm"
+              className="w-40"
               value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
+              onValueChange={(v) => {
+                setStatusFilter(v);
                 setPage(1);
               }}
-            >
-              <option value={FILTER_ALL}>All Statuses</option>
-              <option value="QUEUED">QUEUED</option>
-              <option value="PROCESSED">PROCESSED</option>
-              <option value="FAILED">FAILED</option>
-              <option value="IGNORED_DUPLICATE">IGNORED_DUPLICATE</option>
-            </NativeSelect>
+              options={[
+                { value: FILTER_ALL, label: 'All Statuses' },
+                { value: 'QUEUED', label: 'QUEUED' },
+                { value: 'PROCESSED', label: 'PROCESSED' },
+                { value: 'FAILED', label: 'FAILED' },
+                { value: 'IGNORED_DUPLICATE', label: 'IGNORED_DUPLICATE' },
+              ]}
+            />
             <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Refresh</span>
@@ -127,8 +133,8 @@ export function WebhookInspectorView() {
           role="status"
           className={
             actionBanner.tone === 'ok'
-              ? 'rounded-xl border border-emerald-500/40 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200'
-              : 'rounded-xl border border-rose-500/40 bg-rose-50/70 px-3 py-2 text-xs text-rose-900 dark:bg-rose-950/30 dark:text-rose-200'
+              ? 'rounded-xl bg-emerald-50/80 px-3 py-2 text-xs text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200'
+              : 'rounded-xl bg-rose-50/80 px-3 py-2 text-xs text-rose-900 dark:bg-rose-950/30 dark:text-rose-200'
           }
         >
           {actionBanner.text}
@@ -145,7 +151,7 @@ export function WebhookInspectorView() {
         emptyTitle="No webhook events recorded yet"
         emptyDescription="Inbound verified events from Meta, couriers, and SSLCommerz appear here."
       >
-        <Card className="border-border/60 shadow-none">
+        <Card className="overflow-hidden">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Webhook className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -264,7 +270,7 @@ export function WebhookInspectorView() {
               {selectedEvent?.provider} · {selectedEvent?.externalEventId}
             </DialogDescription>
           </DialogHeader>
-          <pre className="max-h-96 overflow-auto rounded-lg border border-border/60 bg-muted/40 p-3 font-mono text-[11px] text-foreground">
+          <pre className="max-h-96 overflow-auto rounded-xl bg-muted/45 p-3 font-mono text-[11px] text-foreground">
             {JSON.stringify(selectedEvent?.payloadSanitized ?? {}, null, 2)}
           </pre>
         </DialogContent>

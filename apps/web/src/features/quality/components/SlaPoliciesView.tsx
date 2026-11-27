@@ -14,6 +14,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  Checkbox,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -22,10 +23,17 @@ import {
   DialogTitle,
   FormField,
   Input,
-  NativeSelect,
+  Label,
   PageHeader,
+  SelectField,
   StateBoundary,
   StatusBadge,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
   Tabs,
   TabsContent,
   TabsList,
@@ -76,32 +84,39 @@ export function SlaPolicyForm({
 
   return (
     <form onSubmit={(e) => void handleSubmit(e)} className="grid gap-3 md:grid-cols-6">
-      <FormField label="Target Type">
-        <NativeSelect
+      <FormField label="Target Type" htmlFor="sla-target-type">
+        <SelectField
+          id="sla-target-type"
+          aria-label="Target Type"
           value={targetType}
-          onChange={(e) => setTargetType(e.target.value as SlaTargetType)}
-        >
-          <option value="INBOX_FRT">INBOX_FRT</option>
-          <option value="INBOX_RT">INBOX_RT</option>
-          <option value="COD_VERIFY">COD_VERIFY</option>
-          <option value="SUPPORT_TICKET">SUPPORT_TICKET</option>
-        </NativeSelect>
+          onValueChange={(v) => setTargetType(v as SlaTargetType)}
+          options={[
+            { value: 'INBOX_FRT', label: 'INBOX_FRT' },
+            { value: 'INBOX_RT', label: 'INBOX_RT' },
+            { value: 'COD_VERIFY', label: 'COD_VERIFY' },
+            { value: 'SUPPORT_TICKET', label: 'SUPPORT_TICKET' },
+          ]}
+        />
       </FormField>
 
-      <FormField label="Priority">
-        <NativeSelect
+      <FormField label="Priority" htmlFor="sla-priority">
+        <SelectField
+          id="sla-priority"
+          aria-label="Priority"
           value={priority}
-          onChange={(e) => setPriority(e.target.value as PriorityLevel)}
-        >
-          <option value="LOW">LOW</option>
-          <option value="NORMAL">NORMAL</option>
-          <option value="HIGH">HIGH</option>
-          <option value="URGENT">URGENT</option>
-        </NativeSelect>
+          onValueChange={(v) => setPriority(v as PriorityLevel)}
+          options={[
+            { value: 'LOW', label: 'LOW' },
+            { value: 'NORMAL', label: 'NORMAL' },
+            { value: 'HIGH', label: 'HIGH' },
+            { value: 'URGENT', label: 'URGENT' },
+          ]}
+        />
       </FormField>
 
-      <FormField label="First Response (min)">
+      <FormField label="First Response (min)" htmlFor="sla-frt">
         <Input
+          id="sla-frt"
           type="number"
           min={1}
           value={frt}
@@ -110,8 +125,9 @@ export function SlaPolicyForm({
         />
       </FormField>
 
-      <FormField label="Resolution (min)">
+      <FormField label="Resolution (min)" htmlFor="sla-rt">
         <Input
+          id="sla-rt"
           type="number"
           min={1}
           value={rt}
@@ -121,14 +137,13 @@ export function SlaPolicyForm({
       </FormField>
 
       <div className="flex items-end pb-2">
-        <label className="flex items-center gap-2 text-xs text-foreground">
-          <input
-            type="checkbox"
+        <Label className="flex cursor-pointer items-center gap-2 text-xs font-normal text-foreground">
+          <Checkbox
             checked={useBusinessHours}
-            onChange={(e) => setUseBusinessHours(e.target.checked)}
+            onCheckedChange={(checked) => setUseBusinessHours(checked === true)}
           />
-          BD Business Hours
-        </label>
+          <span>BD Business Hours</span>
+        </Label>
       </div>
 
       <div className="flex items-end justify-end">
@@ -202,12 +217,12 @@ export function SlaPoliciesView() {
       />
 
       {banner ? (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-800">
+        <div className="rounded-xl bg-emerald-50/80 px-3 py-2 text-xs text-emerald-800">
           {banner}
         </div>
       ) : null}
       {errMsg ? (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+        <div className="rounded-xl bg-rose-50/80 px-3 py-2 text-xs text-destructive">
           {errMsg}
         </div>
       ) : null}
@@ -219,8 +234,8 @@ export function SlaPoliciesView() {
         requestId={errInfo?.requestId}
         onRetry={() => void policiesQuery.refetch()}
       >
-        <Card className="border-border/60 shadow-none">
-          <CardHeader className="border-b border-border/50 pb-3">
+        <Card>
+          <CardHeader className="border-b border-border/35 pb-3">
             <CardTitle className="text-sm font-semibold">Configure SLA Policy Target</CardTitle>
           </CardHeader>
           <CardContent className="p-4">
@@ -244,7 +259,7 @@ export function SlaPoliciesView() {
                 {policies.map((p) => (
                   <div
                     key={p.id}
-                    className="rounded-lg border border-border/60 bg-muted/20 p-2.5 text-xs"
+                    className="rounded-xl bg-muted/45 p-3 text-xs"
                   >
                     <div className="flex items-center justify-between">
                       <strong className="font-semibold">{p.targetType}</strong>
@@ -276,103 +291,99 @@ export function SlaPoliciesView() {
               emptyTitle="No SLA clocks tracked yet"
               emptyDescription="SLA timers automatically start when customer conversations or verification tickets arrive under an active policy."
             >
-              <Card className="border-border/60 shadow-none">
+              <Card className="overflow-hidden">
                 <CardContent className="p-0">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead className="border-b border-border/60 bg-muted/30 text-[11px] uppercase tracking-wide text-muted-foreground">
-                        <tr>
-                          <th className="px-4 py-2.5 font-medium">Entity</th>
-                          <th className="px-4 py-2.5 font-medium">Policy</th>
-                          <th className="px-4 py-2.5 font-medium">Elapsed / Target</th>
-                          <th className="px-4 py-2.5 font-medium">Countdown & State</th>
-                          <th className="px-4 py-2.5 text-right font-medium">Action</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-border/50">
-                        {monitors.map((item) => (
-                          <tr key={`${item.entityType}:${item.entityId}`} className="hover:bg-muted/20">
-                            <td className="px-4 py-2.5 font-medium text-foreground">
-                              {item.entityLabel}
-                              {item.overrideReason ? (
-                                <div className="text-[11px] font-normal text-muted-foreground">
-                                  Note: {item.overrideReason}
-                                </div>
-                              ) : null}
-                            </td>
-                            <td className="px-4 py-2.5">
-                              {item.targetType} · {item.priority}
-                            </td>
-                            <td className="px-4 py-2.5">
-                              {item.elapsedBusinessMinutes}m / {item.targetMinutes}m ({item.percentUsed}%)
-                            </td>
-                            <td className="px-4 py-2.5">
-                              <div className="flex items-center gap-2">
-                                <StatusBadge status={item.currentState} />
-                                <span className="font-medium">{formatCountdown(item)}</span>
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="hover:bg-transparent">
+                        <TableHead>Entity</TableHead>
+                        <TableHead>Policy</TableHead>
+                        <TableHead>Elapsed / Target</TableHead>
+                        <TableHead>Countdown & State</TableHead>
+                        <TableHead className="text-right">Action</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {monitors.map((item) => (
+                        <TableRow key={`${item.entityType}:${item.entityId}`}>
+                          <TableCell className="font-medium text-foreground">
+                            {item.entityLabel}
+                            {item.overrideReason ? (
+                              <div className="text-[11px] font-normal text-muted-foreground">
+                                Note: {item.overrideReason}
                               </div>
-                            </td>
-                            <td className="px-4 py-2.5 text-right">
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => {
-                                  setOverrideTarget(item);
-                                  setOverrideAction(
-                                    item.currentState === 'PAUSED' ? 'RESUME' : 'OVERRIDE',
-                                  );
-                                }}
-                              >
-                                <PauseCircle className="mr-1 h-3.5 w-3.5" />
-                                Pause / Override
-                              </Button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                            ) : null}
+                          </TableCell>
+                          <TableCell>
+                            {item.targetType} · {item.priority}
+                          </TableCell>
+                          <TableCell>
+                            {item.elapsedBusinessMinutes}m / {item.targetMinutes}m ({item.percentUsed}%)
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <StatusBadge status={item.currentState} />
+                              <span className="font-medium">{formatCountdown(item)}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                setOverrideTarget(item);
+                                setOverrideAction(
+                                  item.currentState === 'PAUSED' ? 'RESUME' : 'OVERRIDE',
+                                );
+                              }}
+                            >
+                              <PauseCircle className="mr-1 h-3.5 w-3.5" />
+                              Pause / Override
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
                 </CardContent>
               </Card>
             </StateBoundary>
           </TabsContent>
 
           <TabsContent value="events" className="pt-3">
-            <Card className="border-border/60 shadow-none">
+            <Card className="overflow-hidden">
               <CardContent className="p-0">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="border-b border-border/60 bg-muted/30 text-[11px] uppercase tracking-wide text-muted-foreground">
-                      <tr>
-                        <th className="px-4 py-2.5 font-medium">Occurred At</th>
-                        <th className="px-4 py-2.5 font-medium">Event</th>
-                        <th className="px-4 py-2.5 font-medium">Entity</th>
-                        <th className="px-4 py-2.5 font-medium">Elapsed</th>
-                        <th className="px-4 py-2.5 font-medium">Reason / Actor</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border/50">
-                      {events.map((ev) => (
-                        <tr key={ev.id}>
-                          <td className="px-4 py-2.5 text-muted-foreground">
-                            <Clock className="mr-1 inline h-3 w-3" />
-                            {new Date(ev.occurredAt).toLocaleString()}
-                          </td>
-                          <td className="px-4 py-2.5">
-                            <StatusBadge status={ev.eventType} />
-                          </td>
-                          <td className="px-4 py-2.5 font-mono text-[11px]">
-                            {ev.entityType}:{ev.entityId.slice(0, 8)}
-                          </td>
-                          <td className="px-4 py-2.5">{ev.elapsedBusinessMinutes}m</td>
-                          <td className="px-4 py-2.5 text-muted-foreground">
-                            {ev.overrideReason ?? ev.actorUserName ?? 'System'}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead>Occurred At</TableHead>
+                      <TableHead>Event</TableHead>
+                      <TableHead>Entity</TableHead>
+                      <TableHead>Elapsed</TableHead>
+                      <TableHead>Reason / Actor</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {events.map((ev) => (
+                      <TableRow key={ev.id}>
+                        <TableCell className="text-muted-foreground">
+                          <Clock className="mr-1 inline h-3 w-3" />
+                          {new Date(ev.occurredAt).toLocaleString()}
+                        </TableCell>
+                        <TableCell>
+                          <StatusBadge status={ev.eventType} />
+                        </TableCell>
+                        <TableCell className="font-mono text-[11px]">
+                          {ev.entityType}:{ev.entityId.slice(0, 8)}
+                        </TableCell>
+                        <TableCell>{ev.elapsedBusinessMinutes}m</TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {ev.overrideReason ?? ev.actorUserName ?? 'System'}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
               </CardContent>
             </Card>
           </TabsContent>
@@ -394,15 +405,18 @@ export function SlaPoliciesView() {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={(e) => void handleOverrideSubmit(e)} className="space-y-3">
-            <FormField label="SLA Action">
-              <NativeSelect
+            <FormField label="SLA Action" htmlFor="sla-override-action">
+              <SelectField
+                id="sla-override-action"
+                aria-label="SLA Action"
                 value={overrideAction}
-                onChange={(e) => setOverrideAction(e.target.value as SlaOverrideAction)}
-              >
-                <option value="PAUSE">PAUSE (Freeze clock)</option>
-                <option value="RESUME">RESUME (Restart paused clock)</option>
-                <option value="OVERRIDE">OVERRIDE (Exception close)</option>
-              </NativeSelect>
+                onValueChange={(v) => setOverrideAction(v as SlaOverrideAction)}
+                options={[
+                  { value: 'PAUSE', label: 'PAUSE (Freeze clock)' },
+                  { value: 'RESUME', label: 'RESUME (Restart paused clock)' },
+                  { value: 'OVERRIDE', label: 'OVERRIDE (Exception close)' },
+                ]}
+              />
             </FormField>
             <FormField label="Reason (min 10 chars)">
               <Textarea

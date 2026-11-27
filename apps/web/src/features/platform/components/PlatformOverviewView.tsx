@@ -63,7 +63,7 @@ export function PlatformOverviewView() {
       />
 
       {settings?.maintenanceMode ? (
-        <Card className="border-amber-500/50 bg-amber-50/70 shadow-none dark:bg-amber-950/20">
+        <Card className="border-0 bg-amber-50/80 dark:bg-amber-950/20">
           <CardContent className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
             <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200">
               <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -110,7 +110,7 @@ export function PlatformOverviewView() {
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <Card className="border-border/60 shadow-none">
+                <Card>
                   <CardHeader className="pb-1.5">
                     <CardTitle className="flex items-center justify-between text-xs font-medium text-muted-foreground">
                       <span className="flex items-center gap-1.5">
@@ -125,7 +125,7 @@ export function PlatformOverviewView() {
                   </CardContent>
                 </Card>
 
-                <Card className="border-border/60 shadow-none">
+                <Card>
                   <CardHeader className="pb-1.5">
                     <CardTitle className="flex items-center justify-between text-xs font-medium text-muted-foreground">
                       <span className="flex items-center gap-1.5">
@@ -140,7 +140,7 @@ export function PlatformOverviewView() {
                   </CardContent>
                 </Card>
 
-                <Card className="border-border/60 shadow-none">
+                <Card>
                   <CardHeader className="pb-1.5">
                     <CardTitle className="flex items-center justify-between text-xs font-medium text-muted-foreground">
                       <span className="flex items-center gap-1.5">
@@ -155,7 +155,7 @@ export function PlatformOverviewView() {
                   </CardContent>
                 </Card>
 
-                <Card className="border-border/60 shadow-none">
+                <Card>
                   <CardHeader className="pb-1.5">
                     <CardTitle className="flex items-center justify-between text-xs font-medium text-muted-foreground">
                       <span className="flex items-center gap-1.5">
@@ -203,7 +203,7 @@ export function PlatformOverviewView() {
 
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {health.providers.map((provider) => (
-                  <Card key={provider.provider} className="border-border/60 shadow-none">
+                  <Card key={provider.provider}>
                     <CardHeader className="pb-1.5">
                       <CardTitle className="flex items-center justify-between text-xs font-semibold">
                         <span>{provider.provider}</span>
@@ -231,7 +231,7 @@ export function PlatformOverviewView() {
       </StateBoundary>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="border-border/60 shadow-none">
+        <Card>
           <CardHeader className="pb-1.5">
             <CardTitle className="flex items-center gap-2 text-xs font-semibold">
               <RotateCcw className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
@@ -245,7 +245,7 @@ export function PlatformOverviewView() {
           </CardContent>
         </Card>
 
-        <Card className="border-border/60 shadow-none">
+        <Card>
           <CardHeader className="pb-1.5">
             <CardTitle className="flex items-center gap-2 text-xs font-semibold">
               <Webhook className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
@@ -259,7 +259,7 @@ export function PlatformOverviewView() {
           </CardContent>
         </Card>
 
-        <Card className="border-border/60 shadow-none">
+        <Card>
           <CardHeader className="pb-1.5">
             <CardTitle className="flex items-center gap-2 text-xs font-semibold">
               <Flag className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
@@ -276,7 +276,7 @@ export function PlatformOverviewView() {
           </CardContent>
         </Card>
 
-        <Card className="border-border/60 shadow-none">
+        <Card>
           <CardHeader className="pb-1.5">
             <CardTitle className="flex items-center gap-2 text-xs font-semibold">
               <ShieldAlert className="h-3.5 w-3.5 text-primary" aria-hidden="true" />

@@ -12,6 +12,8 @@ import {
   PageHeader,
   StateBoundary,
   StatusBadge,
+  ToggleGroup,
+  ToggleGroupItem,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
 import { useGetMeQuery } from '../../../store/api-slice';
@@ -77,28 +79,30 @@ export function WorkflowRunsView() {
 
       {banner ? (
         <div
-          className={`rounded-xl border px-3 py-2 text-xs ${
+          className={`rounded-xl px-3 py-2 text-xs ${
             banner.tone === 'ok'
-              ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900'
-              : 'border-rose-200 bg-rose-50/70 text-rose-900'
+              ? 'bg-emerald-50/80 text-emerald-900'
+              : 'bg-rose-50/80 text-rose-900'
           }`}
         >
           {banner.text}
         </div>
       ) : null}
 
-      <div className="flex flex-wrap gap-1.5">
+      <ToggleGroup
+        type="single"
+        aria-label="Filter automation runs"
+        value={statusFilter}
+        onValueChange={(v) => {
+          if (v) setStatusFilter(v as 'ALL' | AutomationRunStatus);
+        }}
+      >
         {(['ALL', 'SUCCEEDED', 'DEAD_LETTERED', 'FAILED'] as const).map((tab) => (
-          <Button
-            key={tab}
-            size="sm"
-            variant={statusFilter === tab ? 'default' : 'outline'}
-            onClick={() => setStatusFilter(tab)}
-          >
+          <ToggleGroupItem key={tab} value={tab}>
             {tab === 'ALL' ? 'All Runs' : tab.replace('_', ' ')}
-          </Button>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <StateBoundary
@@ -112,14 +116,14 @@ export function WorkflowRunsView() {
         >
           <div className="space-y-2">
             {runs.length === 0 ? (
-              <Card className="rounded-xl border-border/60">
+              <Card>
                 <CardContent className="p-8 text-center text-xs text-muted-foreground">
                   No automation runs found matching this filter.
                 </CardContent>
               </Card>
             ) : (
               runs.map((run) => (
-                <Card key={run.id} className="rounded-xl border-border/60">
+                <Card key={run.id}>
                   <CardContent className="flex flex-wrap items-center justify-between gap-2 p-3 text-xs">
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -179,7 +183,7 @@ export function WorkflowRunsView() {
           </div>
         </StateBoundary>
 
-        <Card className="rounded-xl border-border/60">
+        <Card>
           <CardContent className="space-y-2.5 p-3.5 text-xs">
             <h3 className="font-semibold text-foreground">Run Step Timeline</h3>
             {!selectedRunId ? (
@@ -193,7 +197,7 @@ export function WorkflowRunsView() {
                 {selectedDetail.steps.map((step) => (
                   <div
                     key={step.id}
-                    className="space-y-1 rounded-lg border border-border/60 bg-muted/20 p-2.5"
+                    className="space-y-1 rounded-xl bg-muted/45 p-2.5"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono text-[11px] font-semibold">

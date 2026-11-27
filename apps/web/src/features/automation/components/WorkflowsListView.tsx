@@ -22,8 +22,8 @@ import {
   DialogTitle,
   FormField,
   Input,
-  NativeSelect,
   PageHeader,
+  SelectField,
   StateBoundary,
   StatusBadge,
 } from '@operix/ui';
@@ -127,10 +127,10 @@ export function WorkflowsListView() {
 
       {banner ? (
         <div
-          className={`rounded-xl border px-3 py-2 text-xs ${
+          className={`rounded-xl px-3 py-2 text-xs ${
             banner.tone === 'ok'
-              ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900'
-              : 'border-rose-200 bg-rose-50/70 text-rose-900'
+              ? 'bg-emerald-50/80 text-emerald-900'
+              : 'bg-rose-50/80 text-rose-900'
           }`}
         >
           {banner.text}
@@ -148,14 +148,14 @@ export function WorkflowsListView() {
       >
         <div className="space-y-2">
           {workflows.length === 0 ? (
-            <Card className="rounded-xl border-border/60">
+            <Card>
               <CardContent className="p-8 text-center text-xs text-muted-foreground">
                 No automation workflows configured for this seller yet.
               </CardContent>
             </Card>
           ) : (
             workflows.map((wf) => (
-              <Card key={wf.id} className="rounded-xl border-border/60">
+              <Card key={wf.id}>
                 <CardContent className="flex flex-wrap items-center justify-between gap-3 p-3.5 text-xs">
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -254,65 +254,78 @@ export function WorkflowsListView() {
           </DialogHeader>
           <form onSubmit={handleCreate} className="space-y-3 text-xs">
             <div className="grid gap-3 md:grid-cols-2">
-              <FormField label="Workflow Name">
+              <FormField label="Workflow Name" htmlFor="wf-create-name">
                 <Input
+                  id="wf-create-name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Tag Return Policy Inquiries"
                   required
                 />
               </FormField>
-              <FormField label="Trigger Event">
-                <NativeSelect
+              <FormField label="Trigger Event" htmlFor="wf-create-trigger">
+                <SelectField
+                  id="wf-create-trigger"
                   value={triggerEvent}
-                  onChange={(e) => setTriggerEvent(e.target.value)}
-                >
-                  {AUTOMATION_TRIGGER_EVENTS.map((ev) => (
-                    <option key={ev} value={ev}>
-                      {ev}
-                    </option>
-                  ))}
-                </NativeSelect>
+                  onValueChange={setTriggerEvent}
+                  options={AUTOMATION_TRIGGER_EVENTS.map((ev) => ({
+                    value: ev,
+                    label: ev,
+                  }))}
+                />
               </FormField>
             </div>
 
-            <div className="grid gap-2 rounded-lg border border-border/60 bg-muted/20 p-2.5 md:grid-cols-3">
-              <FormField label="Condition Field">
-                <Input value={condField} onChange={(e) => setCondField(e.target.value)} />
-              </FormField>
-              <FormField label="Operator">
-                <NativeSelect
-                  value={condOp}
-                  onChange={(e) => setCondOp(e.target.value as WorkflowConditionOperator)}
-                >
-                  <option value="contains">contains</option>
-                  <option value="equals">equals</option>
-                  <option value="not_equals">not_equals</option>
-                  <option value="exists">exists</option>
-                </NativeSelect>
-              </FormField>
-              <FormField label="Value">
-                <Input value={condValue} onChange={(e) => setCondValue(e.target.value)} />
-              </FormField>
-            </div>
-
-            <div className="grid gap-2 rounded-lg border border-border/60 bg-muted/20 p-2.5 md:grid-cols-2">
-              <FormField label="Permitted Action">
-                <NativeSelect
-                  value={actionType}
-                  onChange={(e) =>
-                    setActionType(e.target.value as (typeof ALLOWED_AUTOMATION_ACTIONS)[number])
-                  }
-                >
-                  {ALLOWED_AUTOMATION_ACTIONS.map((a) => (
-                    <option key={a} value={a}>
-                      {a}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </FormField>
-              <FormField label={actionType === 'ADD_TAG' ? 'Tag Key' : 'Task / Action Note'}>
+            <div className="grid gap-2 rounded-xl bg-muted/45 p-3 md:grid-cols-3">
+              <FormField label="Condition Field" htmlFor="wf-cond-field">
                 <Input
+                  id="wf-cond-field"
+                  value={condField}
+                  onChange={(e) => setCondField(e.target.value)}
+                />
+              </FormField>
+              <FormField label="Operator" htmlFor="wf-cond-op">
+                <SelectField
+                  id="wf-cond-op"
+                  value={condOp}
+                  onValueChange={(v) => setCondOp(v as WorkflowConditionOperator)}
+                  options={[
+                    { value: 'contains', label: 'contains' },
+                    { value: 'equals', label: 'equals' },
+                    { value: 'not_equals', label: 'not_equals' },
+                    { value: 'exists', label: 'exists' },
+                  ]}
+                />
+              </FormField>
+              <FormField label="Value" htmlFor="wf-cond-val">
+                <Input
+                  id="wf-cond-val"
+                  value={condValue}
+                  onChange={(e) => setCondValue(e.target.value)}
+                />
+              </FormField>
+            </div>
+
+            <div className="grid gap-2 rounded-xl bg-muted/45 p-3 md:grid-cols-2">
+              <FormField label="Permitted Action" htmlFor="wf-create-action">
+                <SelectField
+                  id="wf-create-action"
+                  value={actionType}
+                  onValueChange={(v) =>
+                    setActionType(v as (typeof ALLOWED_AUTOMATION_ACTIONS)[number])
+                  }
+                  options={ALLOWED_AUTOMATION_ACTIONS.map((a) => ({
+                    value: a,
+                    label: a,
+                  }))}
+                />
+              </FormField>
+              <FormField
+                label={actionType === 'ADD_TAG' ? 'Tag Key' : 'Task / Action Note'}
+                htmlFor="wf-create-action-note"
+              >
+                <Input
+                  id="wf-create-action-note"
                   value={actionTagOrNote}
                   onChange={(e) => setActionTagOrNote(e.target.value)}
                   required

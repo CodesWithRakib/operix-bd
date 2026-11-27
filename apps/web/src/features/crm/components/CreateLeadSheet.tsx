@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { AlertTriangle, Plus } from 'lucide-react';
 import {
   CreateLeadSchema,
@@ -19,7 +19,7 @@ import {
   DialogTitle,
   Input,
   Label,
-  NativeSelect,
+  SelectField,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -112,7 +112,7 @@ export function CreateLeadSheet({ onCreated }: CreateLeadSheetProps) {
 
           <form onSubmit={form.handleSubmit(handleCreate)} className="flex flex-1 flex-col gap-3 px-4 py-2">
             {submitError ? (
-              <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+              <div className="rounded-xl border-0 bg-rose-50/80 px-3 py-2 text-xs text-rose-700">
                 {submitError}
               </div>
             ) : null}
@@ -171,14 +171,25 @@ export function CreateLeadSheet({ onCreated }: CreateLeadSheetProps) {
 
               <div className="space-y-1">
                 <Label htmlFor="lead-source">Lead Source</Label>
-                <NativeSelect id="lead-source" {...form.register('leadSourceId')} className="w-full">
-                  <option value="">Select source...</option>
-                  {sourcesQuery.data?.data.map((src) => (
-                    <option key={src.id} value={src.id}>
-                      {src.name}
-                    </option>
-                  ))}
-                </NativeSelect>
+                <Controller
+                  control={form.control}
+                  name="leadSourceId"
+                  render={({ field }) => (
+                    <SelectField
+                      id="lead-source"
+                      value={field.value ?? ''}
+                      onValueChange={(v) => field.onChange(v || undefined)}
+                      placeholder="Select source..."
+                      options={[
+                        { value: '', label: 'Select source...' },
+                        ...(sourcesQuery.data?.data ?? []).map((src) => ({
+                          value: src.id,
+                          label: src.name,
+                        })),
+                      ]}
+                    />
+                  )}
+                />
               </div>
             </div>
 
@@ -216,7 +227,7 @@ export function CreateLeadSheet({ onCreated }: CreateLeadSheetProps) {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-2 rounded-md border border-border/60 bg-muted/30 p-3">
+          <div className="space-y-2 rounded-xl border-0 bg-muted/45 p-3">
             {duplicateMatches.map((m) => (
               <div key={m.leadId} className="flex items-center justify-between gap-2 text-xs">
                 <div>

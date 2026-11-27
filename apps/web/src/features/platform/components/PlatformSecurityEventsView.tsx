@@ -13,8 +13,8 @@ import {
   DialogHeader,
   DialogTitle,
   Input,
-  NativeSelect,
   PageHeader,
+  SelectField,
 } from '@operix/ui';
 import { Eye, RefreshCw } from 'lucide-react';
 import { parseRtkError } from '../../../lib/auth-routing';
@@ -129,20 +129,22 @@ export function PlatformSecurityEventsView() {
           }}
           className="w-60"
         />
-        <NativeSelect
+        <SelectField
           aria-label="Filter by severity"
+          className="w-44"
           value={severity}
-          onChange={(e) => {
-            setSeverity(e.target.value);
+          onValueChange={(v) => {
+            setSeverity(v);
             setPage(1);
           }}
-        >
-          <option value={FILTER_ALL}>All Severities</option>
-          <option value="LOW">LOW</option>
-          <option value="MEDIUM">MEDIUM</option>
-          <option value="HIGH">HIGH</option>
-          <option value="CRITICAL">CRITICAL</option>
-        </NativeSelect>
+          options={[
+            { value: FILTER_ALL, label: 'All Severities' },
+            { value: 'LOW', label: 'LOW' },
+            { value: 'MEDIUM', label: 'MEDIUM' },
+            { value: 'HIGH', label: 'HIGH' },
+            { value: 'CRITICAL', label: 'CRITICAL' },
+          ]}
+        />
       </div>
 
       <DataTable
@@ -181,7 +183,7 @@ export function PlatformSecurityEventsView() {
               {selected?.eventType} · {selected?.severity}
             </DialogDescription>
           </DialogHeader>
-          <pre className="max-h-96 overflow-auto rounded-lg border border-border/60 bg-muted/40 p-3 font-mono text-[11px]">
+          <pre className="max-h-96 overflow-auto rounded-xl bg-muted/45 p-3 font-mono text-[11px]">
             {JSON.stringify(
               {
                 ipAddress: selected?.ipAddress,

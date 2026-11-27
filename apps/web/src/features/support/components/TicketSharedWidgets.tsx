@@ -9,7 +9,7 @@ import type {
   TicketSlaSnapshotDto,
 } from '@operix/contracts';
 import { Clock, Lock, Paperclip, PauseCircle, Star, X } from 'lucide-react';
-import { Badge, Button, Label, Textarea, cn } from '@operix/ui';
+import { Badge, type BadgeTone, Button, Card, CardContent, Label, Textarea, cn } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
 import { formatDhakaDateTime } from '../../../lib/datetime';
 import { usePresignTicketAttachmentMutation } from '../api/support.api';
@@ -32,12 +32,12 @@ export function TicketSlaBadge({
   if (state === 'NONE') {
     return <Badge tone="neutral">No SLA Policy</Badge>;
   }
-  const styleMap: Record<Exclude<TicketSlaSnapshotDto['state'], 'NONE'>, string> = {
-    RUNNING: 'border-sky-200 bg-sky-50 text-sky-800',
-    PAUSED: 'border-amber-200 bg-amber-50 text-amber-800',
-    WARNING: 'border-orange-200 bg-orange-50 text-orange-800',
-    BREACHED: 'border-rose-200 bg-rose-50 text-rose-800',
-    MET: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+  const toneMap: Record<Exclude<TicketSlaSnapshotDto['state'], 'NONE'>, BadgeTone> = {
+    RUNNING: 'info',
+    PAUSED: 'warning',
+    WARNING: 'warning',
+    BREACHED: 'danger',
+    MET: 'success',
   };
 
   const label =
@@ -50,19 +50,14 @@ export function TicketSlaBadge({
           : `${state} · ${formatMinutesCompact(remainingMinutes)} left`;
 
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium tabular-nums',
-        styleMap[state],
-      )}
-    >
+    <Badge tone={toneMap[state]} className="text-[11px] tabular-nums">
       {state === 'PAUSED' ? (
         <PauseCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
       ) : (
         <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
       )}
       <span>{label}</span>
-    </span>
+    </Badge>
   );
 }
 
@@ -81,12 +76,12 @@ export function TicketMessageList({ messages }: { messages: TicketMessageDto[] }
         <div
           key={msg.id}
           className={cn(
-            'rounded-xl border p-3.5 text-xs',
+            'rounded-xl p-3.5 text-xs',
             msg.isInternalNote
-              ? 'border-amber-300 bg-amber-50/80 text-amber-950'
+              ? 'border border-amber-300/70 bg-amber-50/80 text-amber-950'
               : msg.senderIsStaff
-                ? 'border-border/60 bg-muted/35 text-foreground'
-                : 'border-primary/20 bg-primary/5 text-foreground',
+                ? 'bg-muted/45 text-foreground'
+                : 'bg-primary/5 text-foreground',
           )}
         >
           <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
@@ -95,10 +90,10 @@ export function TicketMessageList({ messages }: { messages: TicketMessageDto[] }
                 {msg.senderName ?? (msg.senderIsStaff ? 'Operix Support Staff' : 'Client Member')}
               </span>
               {msg.isInternalNote ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
+                <Badge tone="warning" className="text-[10px] font-semibold">
                   <Lock className="h-2.5 w-2.5" aria-hidden="true" />
-                  Internal Note (Hidden from Client)
-                </span>
+                  <span>Internal Note (Hidden from Client)</span>
+                </Badge>
               ) : (
                 <Badge tone={msg.senderIsStaff ? 'info' : 'neutral'}>
                   {msg.senderIsStaff ? 'Support Staff' : 'Seller Portal'}
@@ -115,16 +110,18 @@ export function TicketMessageList({ messages }: { messages: TicketMessageDto[] }
           {msg.attachments.length > 0 ? (
             <div className="mt-2.5 flex flex-wrap gap-2">
               {msg.attachments.map((att) => (
-                <a
+                <Button
                   key={att.storageObjectKey}
-                  href={att.signedUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-md border border-border/60 bg-card px-2.5 py-1 text-[11px] font-medium text-foreground hover:bg-muted"
+                  asChild
+                  size="sm"
+                  variant="outline"
+                  className="h-7 text-[11px]"
                 >
-                  <Paperclip className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
-                  <span>{att.fileName}</span>
-                </a>
+                  <a href={att.signedUrl} target="_blank" rel="noreferrer">
+                    <Paperclip className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
+                    <span>{att.fileName}</span>
+                  </a>
+                </Button>
               ))}
             </div>
           ) : null}
@@ -228,7 +225,7 @@ export function CsatRatingWidget({
 
   if (ticket.csatScore !== null) {
     return (
-      <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs text-emerald-950">
+      <div className="rounded-2xl bg-emerald-50/80 p-4 text-xs text-emerald-950">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="font-semibold">Customer Satisfaction Submitted</p>
           <div className="flex items-center gap-1" aria-label={`Rated ${ticket.csatScore} out of 5`}>
@@ -274,63 +271,66 @@ export function CsatRatingWidget({
   };
 
   return (
-    <form
-      onSubmit={(e) => void handleSubmit(e)}
-      className="space-y-3 rounded-xl border border-border/60 bg-card p-4 text-xs"
-    >
-      <div>
-        <p className="text-sm font-semibold text-foreground">Rate This Support Resolution</p>
-        <p className="text-[11px] text-muted-foreground">
-          How satisfied were you with how our operations team handled {ticket.ticketNumber}? (Once-only)
-        </p>
-      </div>
+    <Card>
+      <CardContent className="p-4">
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3 text-xs">
+          <div>
+            <p className="text-sm font-semibold text-foreground">Rate This Support Resolution</p>
+            <p className="text-[11px] text-muted-foreground">
+              How satisfied were you with how our operations team handled {ticket.ticketNumber}? (Once-only)
+            </p>
+          </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        {[1, 2, 3, 4, 5].map((value) => (
-          <button
-            key={value}
-            type="button"
-            onClick={() => setScore(value)}
-            className={cn(
-              'inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium cursor-pointer transition-colors',
-              score === value
-                ? 'border-amber-400 bg-amber-50 text-amber-900'
-                : 'border-border/60 bg-card text-muted-foreground hover:bg-muted',
-            )}
-          >
-            <Star
-              className={cn(
-                'h-3.5 w-3.5',
-                value <= score ? 'fill-amber-400 text-amber-500' : 'text-muted-foreground',
-              )}
-              aria-hidden="true"
+          <div className="flex flex-wrap items-center gap-1.5">
+            {[1, 2, 3, 4, 5].map((value) => (
+              <Button
+                key={value}
+                type="button"
+                size="sm"
+                variant={score === value ? 'secondary' : 'outline'}
+                aria-pressed={score === value}
+                onClick={() => setScore(value)}
+                className={cn(
+                  score === value
+                    ? 'border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100/80'
+                    : 'text-muted-foreground',
+                )}
+              >
+                <Star
+                  className={cn(
+                    'h-3.5 w-3.5',
+                    value <= score ? 'fill-amber-400 text-amber-500' : 'text-muted-foreground',
+                  )}
+                  aria-hidden="true"
+                />
+                <span>{value}</span>
+              </Button>
+            ))}
+          </div>
+
+          <div className="space-y-1">
+            <Label htmlFor="csat-comment" className="text-[11px]">
+              Optional Feedback
+            </Label>
+            <Textarea
+              id="csat-comment"
+              rows={2}
+              placeholder="Tell us what went well or what we should improve..."
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
             />
-            <span>{value}</span>
-          </button>
-        ))}
-      </div>
+          </div>
 
-      <div className="space-y-1">
-        <Label htmlFor="csat-comment" className="text-[11px]">
-          Optional Feedback
-        </Label>
-        <Textarea
-          id="csat-comment"
-          rows={2}
-          placeholder="Tell us what went well or what we should improve..."
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
-        />
-      </div>
+          {error ? <p className="text-xs font-medium text-destructive">{error}</p> : null}
 
-      {error ? <p className="text-xs font-medium text-destructive">{error}</p> : null}
-
-      <div className="flex justify-end">
-        <Button type="submit" size="sm" disabled={isSubmitting || score < 1}>
-          {isSubmitting ? 'Submitting...' : 'Submit CSAT Rating'}
-        </Button>
-      </div>
-    </form>
+          <div className="flex justify-end">
+            <Button type="submit" size="sm" disabled={isSubmitting || score < 1}>
+              {isSubmitting ? 'Submitting...' : 'Submit CSAT Rating'}
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -345,21 +345,24 @@ export function AttachmentChips({
   return (
     <div className="flex flex-wrap gap-1.5">
       {attachments.map((att) => (
-        <span
+        <Badge
           key={att.storageObjectKey}
-          className="inline-flex items-center gap-1 rounded-md border border-border/60 bg-muted/40 px-2 py-1 text-[11px]"
+          tone="neutral"
+          className="gap-1.5 py-1 pr-1.5 pl-2.5 text-[11px]"
         >
           <Paperclip className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
           <span>{att.fileName}</span>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-sm"
             onClick={() => onRemove(att.storageObjectKey)}
-            className="text-muted-foreground hover:text-foreground cursor-pointer"
+            className="h-4 w-4 rounded-full p-0 text-muted-foreground hover:bg-muted-foreground/15 hover:text-foreground"
             aria-label={`Remove ${att.fileName}`}
           >
             <X className="h-3 w-3" aria-hidden="true" />
-          </button>
-        </span>
+          </Button>
+        </Badge>
       ))}
     </div>
   );

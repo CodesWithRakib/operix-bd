@@ -17,8 +17,9 @@ import {
   DialogTitle,
   FormField,
   Input,
-  NativeSelect,
+  Label,
   PageHeader,
+  SelectField,
   StateBoundary,
   StatusBadge,
 } from '@operix/ui';
@@ -123,10 +124,10 @@ export function TeamsDirectoryView() {
 
       {banner ? (
         <div
-          className={`rounded-xl border px-3.5 py-2.5 text-sm ${
+          className={`rounded-xl px-3.5 py-2.5 text-sm ${
             banner.tone === 'ok'
-              ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900'
-              : 'border-destructive/30 bg-destructive/10 text-destructive'
+              ? 'bg-emerald-50/80 text-emerald-900'
+              : 'bg-rose-50/80 text-destructive'
           }`}
         >
           {banner.text}
@@ -145,7 +146,7 @@ export function TeamsDirectoryView() {
       >
         <div className="grid gap-3 md:grid-cols-2">
           {teams.map((team) => (
-            <Card key={team.id} className="border-border/60 shadow-none">
+            <Card key={team.id}>
               <CardContent className="space-y-3 p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -220,17 +221,22 @@ export function TeamsDirectoryView() {
                 placeholder="Chattogram COD Desk"
               />
             </FormField>
-            <FormField label="Team Lead">
-              <NativeSelect value={leadUserId} onChange={(e) => setLeadUserId(e.target.value)}>
-                <option value="">Select Lead (Optional)</option>
-                {employees
-                  .filter((e) => e.employmentStatus === 'ACTIVE')
-                  .map((emp) => (
-                    <option key={emp.userId} value={emp.userId}>
-                      {emp.fullName} ({emp.employeeCode})
-                    </option>
-                  ))}
-              </NativeSelect>
+            <FormField label="Team Lead" htmlFor="create-team-lead">
+              <SelectField
+                id="create-team-lead"
+                aria-label="Team Lead"
+                value={leadUserId}
+                onValueChange={setLeadUserId}
+                options={[
+                  { value: '', label: 'Select Lead (Optional)' },
+                  ...employees
+                    .filter((e) => e.employmentStatus === 'ACTIVE')
+                    .map((emp) => ({
+                      value: emp.userId,
+                      label: `${emp.fullName} (${emp.employeeCode})`,
+                    })),
+                ]}
+              />
             </FormField>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
@@ -253,25 +259,30 @@ export function TeamsDirectoryView() {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSaveRoster} className="space-y-3">
-            <FormField label="Team Lead">
-              <NativeSelect value={editLeadUserId} onChange={(e) => setEditLeadUserId(e.target.value)}>
-                <option value="">Unassigned</option>
-                {employees.map((emp) => (
-                  <option key={emp.userId} value={emp.userId}>
-                    {emp.fullName} ({emp.employeeCode})
-                  </option>
-                ))}
-              </NativeSelect>
+            <FormField label="Team Lead" htmlFor="edit-team-lead">
+              <SelectField
+                id="edit-team-lead"
+                aria-label="Team Lead"
+                value={editLeadUserId}
+                onValueChange={setEditLeadUserId}
+                options={[
+                  { value: '', label: 'Unassigned' },
+                  ...employees.map((emp) => ({
+                    value: emp.userId,
+                    label: `${emp.fullName} (${emp.employeeCode})`,
+                  })),
+                ]}
+              />
             </FormField>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <div className="text-xs font-medium">Staff Members ({selectedEmpIds.size})</div>
-                <div className="max-h-56 space-y-1.5 overflow-y-auto rounded-lg border border-border/60 p-2">
+                <div className="max-h-56 space-y-1.5 overflow-y-auto rounded-xl bg-muted/45 p-2.5">
                   {employees.map((emp) => (
-                    <label
+                    <Label
                       key={emp.id}
-                      className="flex cursor-pointer items-center gap-2 text-xs text-foreground"
+                      className="flex cursor-pointer items-center gap-2 text-xs font-normal text-foreground"
                     >
                       <Checkbox
                         checked={selectedEmpIds.has(emp.id)}
@@ -285,18 +296,18 @@ export function TeamsDirectoryView() {
                         }}
                       />
                       <span>{emp.fullName}</span>
-                    </label>
+                    </Label>
                   ))}
                 </div>
               </div>
 
               <div className="space-y-1.5">
                 <div className="text-xs font-medium">Assigned Clients ({selectedTenantIds.size})</div>
-                <div className="max-h-56 space-y-1.5 overflow-y-auto rounded-lg border border-border/60 p-2">
+                <div className="max-h-56 space-y-1.5 overflow-y-auto rounded-xl bg-muted/45 p-2.5">
                   {tenants.map((t) => (
-                    <label
+                    <Label
                       key={t.id}
-                      className="flex cursor-pointer items-center gap-2 text-xs text-foreground"
+                      className="flex cursor-pointer items-center gap-2 text-xs font-normal text-foreground"
                     >
                       <Checkbox
                         checked={selectedTenantIds.has(t.id)}
@@ -310,7 +321,7 @@ export function TeamsDirectoryView() {
                         }}
                       />
                       <span>{t.name}</span>
-                    </label>
+                    </Label>
                   ))}
                 </div>
               </div>

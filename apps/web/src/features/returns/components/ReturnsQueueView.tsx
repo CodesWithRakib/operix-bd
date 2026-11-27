@@ -22,8 +22,9 @@ import {
   DialogTitle,
   FormField,
   Input,
-  NativeSelect,
+  Label,
   PageHeader,
+  SelectField,
   StateBoundary,
   StatusBadge,
   Textarea,
@@ -197,46 +198,46 @@ export function ReturnsQueueView({ mode }: { mode: 'staff' | 'portal' }) {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {(me?.tenants.length ?? 0) > 1 ? (
-              <NativeSelect
+              <SelectField
                 aria-label="Filter returns tenant"
+                size="sm"
                 value={resolvedTenantId}
-                onChange={(e) => dispatch(setActiveTenantId(e.target.value))}
+                onValueChange={(value) => dispatch(setActiveTenantId(value))}
+                options={(me?.tenants ?? []).map((t) => ({ value: t.id, label: t.name }))}
                 className="w-44"
-              >
-                {me?.tenants.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </NativeSelect>
+              />
             ) : null}
 
-            <NativeSelect
+            <SelectField
               aria-label="Filter by return status"
+              size="sm"
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as ReturnStatus | '')}
+              onValueChange={(value) => setStatusFilter(value as ReturnStatus | '')}
+              options={[
+                { value: '', label: 'All Statuses' },
+                { value: 'REQUESTED', label: 'Requested' },
+                { value: 'APPROVED', label: 'Approved' },
+                { value: 'PICKUP_BOOKED', label: 'Pickup Booked' },
+                { value: 'INSPECTED', label: 'Inspected' },
+                { value: 'REFUNDED', label: 'Refunded' },
+                { value: 'EXCHANGED', label: 'Exchanged' },
+                { value: 'REJECTED', label: 'Rejected' },
+              ]}
               className="w-44"
-            >
-              <option value="">All Statuses</option>
-              <option value="REQUESTED">Requested</option>
-              <option value="APPROVED">Approved</option>
-              <option value="PICKUP_BOOKED">Pickup Booked</option>
-              <option value="INSPECTED">Inspected</option>
-              <option value="REFUNDED">Refunded</option>
-              <option value="EXCHANGED">Exchanged</option>
-              <option value="REJECTED">Rejected</option>
-            </NativeSelect>
+            />
 
-            <NativeSelect
+            <SelectField
               aria-label="Filter by request type"
+              size="sm"
               value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value as ReturnRequestType | '')}
+              onValueChange={(value) => setTypeFilter(value as ReturnRequestType | '')}
+              options={[
+                { value: '', label: 'All Types' },
+                { value: 'RETURN_REFUND', label: 'Return & Refund' },
+                { value: 'EXCHANGE', label: 'Exchange' },
+              ]}
               className="w-44"
-            >
-              <option value="">All Types</option>
-              <option value="RETURN_REFUND">Return & Refund</option>
-              <option value="EXCHANGE">Exchange</option>
-            </NativeSelect>
+            />
 
             {canCreate ? (
               <Button size="sm" onClick={() => setCreateOpen(true)}>
@@ -251,10 +252,10 @@ export function ReturnsQueueView({ mode }: { mode: 'staff' | 'portal' }) {
       {banner ? (
         <div
           className={cn(
-            'rounded-xl border px-3.5 py-2.5 text-xs',
+            'rounded-xl border-0 px-3.5 py-2.5 text-xs',
             banner.tone === 'ok'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-              : 'border-destructive/30 bg-destructive/10 text-destructive',
+              ? 'bg-emerald-50/80 text-emerald-900'
+              : 'bg-rose-50/80 text-rose-800',
           )}
         >
           {banner.text}
@@ -277,7 +278,7 @@ export function ReturnsQueueView({ mode }: { mode: 'staff' | 'portal' }) {
                 No return or exchange requests found.
               </div>
             ) : (
-              <div className="divide-y divide-border/50">
+              <div className="divide-y divide-border/35">
                 {items.map((ret) => {
                   const detailHref =
                     mode === 'staff'
@@ -308,12 +309,12 @@ export function ReturnsQueueView({ mode }: { mode: 'staff' | 'portal' }) {
                         <span className="text-[11px] text-muted-foreground">
                           {new Date(ret.createdAt).toLocaleString()}
                         </span>
-                        <Link href={detailHref}>
-                          <Button size="sm" variant="outline">
+                        <Button size="sm" variant="outline" asChild>
+                          <Link href={detailHref}>
                             <RotateCcw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
                             Review
-                          </Button>
-                        </Link>
+                          </Link>
+                        </Button>
                       </div>
                     </div>
                   );
@@ -333,52 +334,52 @@ export function ReturnsQueueView({ mode }: { mode: 'staff' | 'portal' }) {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreate} className="space-y-3 text-xs">
-            <FormField label="Eligible Order">
-              <NativeSelect
+            <FormField label="Eligible Order" htmlFor="ret-order">
+              <SelectField
+                id="ret-order"
                 value={resolvedOrderId}
-                onChange={(e) => setSelectedOrderId(e.target.value)}
-              >
-                {eligibleOrders.length === 0 ? (
-                  <option value="">No DELIVERED / FAILED_DELIVERY orders found</option>
-                ) : (
-                  eligibleOrders.map((ord) => (
-                    <option key={ord.id} value={ord.id}>
-                      {ord.orderNumber} · {ord.customerDisplayName} ({ord.status}) ·{' '}
-                      {formatBdtMinor(ord.totalMinor, 'en')}
-                    </option>
-                  ))
-                )}
-              </NativeSelect>
+                disabled={eligibleOrders.length === 0}
+                placeholder="No DELIVERED / FAILED_DELIVERY orders found"
+                onValueChange={setSelectedOrderId}
+                options={eligibleOrders.map((ord) => ({
+                  value: ord.id,
+                  label: `${ord.orderNumber} · ${ord.customerDisplayName} (${ord.status}) · ${formatBdtMinor(ord.totalMinor, 'en')}`,
+                }))}
+              />
             </FormField>
 
             <div className="grid grid-cols-2 gap-2">
-              <FormField label="Request Type">
-                <NativeSelect
+              <FormField label="Request Type" htmlFor="ret-type">
+                <SelectField
+                  id="ret-type"
                   value={requestType}
-                  onChange={(e) => setRequestType(e.target.value as ReturnRequestType)}
-                >
-                  <option value="RETURN_REFUND">Return & Refund</option>
-                  <option value="EXCHANGE">Exchange</option>
-                </NativeSelect>
+                  onValueChange={(value) => setRequestType(value as ReturnRequestType)}
+                  options={[
+                    { value: 'RETURN_REFUND', label: 'Return & Refund' },
+                    { value: 'EXCHANGE', label: 'Exchange' },
+                  ]}
+                />
               </FormField>
-              <FormField label="Reason Code">
-                <NativeSelect
+              <FormField label="Reason Code" htmlFor="ret-reason">
+                <SelectField
+                  id="ret-reason"
                   value={reasonCode}
-                  onChange={(e) => setReasonCode(e.target.value as ReturnReason)}
-                >
-                  <option value="DAMAGED_ON_ARRIVAL">Damaged on Arrival</option>
-                  <option value="WRONG_ITEM_SENT">Wrong Item Sent</option>
-                  <option value="SIZE_FIT_MISMATCH">Size / Fit Mismatch</option>
-                  <option value="QUALITY_ISSUE">Quality Issue</option>
-                  <option value="CUSTOMER_CHANGED_MIND">Customer Changed Mind</option>
-                  <option value="RTO_UNPAID">RTO (Unpaid)</option>
-                  <option value="OTHER">Other</option>
-                </NativeSelect>
+                  onValueChange={(value) => setReasonCode(value as ReturnReason)}
+                  options={[
+                    { value: 'DAMAGED_ON_ARRIVAL', label: 'Damaged on Arrival' },
+                    { value: 'WRONG_ITEM_SENT', label: 'Wrong Item Sent' },
+                    { value: 'SIZE_FIT_MISMATCH', label: 'Size / Fit Mismatch' },
+                    { value: 'QUALITY_ISSUE', label: 'Quality Issue' },
+                    { value: 'CUSTOMER_CHANGED_MIND', label: 'Customer Changed Mind' },
+                    { value: 'RTO_UNPAID', label: 'RTO (Unpaid)' },
+                    { value: 'OTHER', label: 'Other' },
+                  ]}
+                />
               </FormField>
             </div>
 
             {selectedOrderDetail.data?.data.items ? (
-              <div className="space-y-1.5 rounded-lg border border-border/60 p-2.5">
+              <div className="space-y-1.5 rounded-xl border-0 bg-muted/45 p-3">
                 <p className="font-semibold text-foreground">Items & Return Quantities</p>
                 {selectedOrderDetail.data.data.items.map((oi) => (
                   <div key={oi.id} className="flex items-center justify-between gap-2">
@@ -413,11 +414,19 @@ export function ReturnsQueueView({ mode }: { mode: 'staff' | 'portal' }) {
             </FormField>
 
             <div className="space-y-1.5">
-              <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border/70 px-3 py-2 text-[11px] text-muted-foreground hover:bg-muted/30">
+              <Label
+                htmlFor="return-evidence-upload"
+                className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-border/45 bg-muted/25 px-3 py-2.5 text-[11px] font-normal text-muted-foreground hover:bg-muted/45"
+              >
                 <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{uploading ? 'Uploading evidence...' : 'Attach photo evidence (JPG/PNG/WebP/PDF)'}</span>
-                <input type="file" className="hidden" onChange={(e) => void handleFileUpload(e)} />
-              </label>
+              </Label>
+              <input
+                id="return-evidence-upload"
+                type="file"
+                className="hidden"
+                onChange={(e) => void handleFileUpload(e)}
+              />
               {uploadedEvidences.length > 0 ? (
                 <div className="flex flex-wrap gap-1.5">
                   {uploadedEvidences.map((ev) => (

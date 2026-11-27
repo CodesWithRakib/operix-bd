@@ -44,6 +44,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  ToggleGroup,
+  ToggleGroupItem,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
 import { formatDhakaDateTime } from '../../../lib/datetime';
@@ -270,7 +272,7 @@ export function ChannelConnectionsView({ tenantId, backHref }: ChannelConnection
       />
 
       {connectedNotice ? (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs text-emerald-900">
+        <div className="flex items-center gap-2 rounded-xl bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-900">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
           <span>
             {locale === 'bn'
@@ -281,14 +283,14 @@ export function ChannelConnectionsView({ tenantId, backHref }: ChannelConnection
       ) : null}
 
       {actionSuccess ? (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs text-emerald-900">
+        <div className="flex items-center gap-2 rounded-xl bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-900">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
           <span>{actionSuccess}</span>
         </div>
       ) : null}
 
       {actionError ? (
-        <div className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50/70 px-3.5 py-2.5 text-xs text-rose-900">
+        <div className="flex items-center gap-2 rounded-xl bg-rose-50/80 px-3.5 py-2.5 text-xs text-rose-900">
           <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
           <span>{actionError}</span>
         </div>
@@ -387,7 +389,7 @@ export function ChannelConnectionsView({ tenantId, backHref }: ChannelConnection
           </Card>
         </div>
 
-        <Card>
+        <Card className="overflow-hidden">
           <CardHeader>
             <CardTitle>
               {locale === 'bn'
@@ -525,30 +527,22 @@ export function ChannelConnectionsView({ tenantId, backHref }: ChannelConnection
           </DialogHeader>
 
           <form onSubmit={handleConnectSubmit} className="space-y-3">
-            <div className="flex gap-1.5 rounded-lg border border-border/60 bg-muted/40 p-1 text-xs">
-              <button
-                type="button"
-                onClick={() => setConnectMode('sandbox')}
-                className={`flex-1 rounded-md px-2.5 py-1 font-medium cursor-pointer ${
-                  connectMode === 'sandbox'
-                    ? 'border border-border/60 bg-card text-foreground'
-                    : 'text-muted-foreground'
-                }`}
-              >
+            <ToggleGroup
+              type="single"
+              aria-label="Channel setup mode"
+              value={connectMode}
+              onValueChange={(v) => {
+                if (v) setConnectMode(v as 'sandbox' | 'oauth');
+              }}
+              className="grid w-full grid-cols-2"
+            >
+              <ToggleGroupItem value="sandbox">
                 {locale === 'bn' ? 'ডাইরেক্ট / স্যান্ডবক্স আইডি' : 'Direct / Sandbox Setup'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setConnectMode('oauth')}
-                className={`flex-1 rounded-md px-2.5 py-1 font-medium cursor-pointer ${
-                  connectMode === 'oauth'
-                    ? 'border border-border/60 bg-card text-foreground'
-                    : 'text-muted-foreground'
-                }`}
-              >
+              </ToggleGroupItem>
+              <ToggleGroupItem value="oauth">
                 {locale === 'bn' ? 'OAuth রিডাইরেক্ট ফ্লো' : 'OAuth Redirect Flow'}
-              </button>
-            </div>
+              </ToggleGroupItem>
+            </ToggleGroup>
 
             {connectMode === 'sandbox' ? (
               connectProvider === 'WHATSAPP_CLOUD' ? (
@@ -610,7 +604,7 @@ export function ChannelConnectionsView({ tenantId, backHref }: ChannelConnection
                 </div>
               )
             ) : (
-              <p className="rounded-lg border border-border/60 bg-muted/30 p-3 text-xs text-muted-foreground">
+              <p className="rounded-xl bg-muted/45 p-3 text-xs text-muted-foreground">
                 Generates a single-use cryptographic Redis state nonce and redirects to{' '}
                 {overview?.metaAppConfigured
                   ? 'Facebook OAuth Dialog.'

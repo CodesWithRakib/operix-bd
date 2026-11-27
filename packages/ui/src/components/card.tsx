@@ -6,7 +6,7 @@ export function Card({ className, ...props }: ComponentProps<'div'>) {
     <div
       data-slot="card"
       className={cn(
-        'flex flex-col rounded-xl border border-border/60 bg-card text-card-foreground shadow-none',
+        'flex flex-col rounded-2xl border border-border/35 bg-card text-card-foreground',
         className,
       )}
       {...props}
@@ -62,7 +62,7 @@ export function CardFooter({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
       data-slot="card-footer"
-      className={cn('flex items-center border-t border-border/50 px-4 py-3', className)}
+      className={cn('flex items-center border-t border-border/30 px-4 py-3', className)}
       {...props}
     />
   );

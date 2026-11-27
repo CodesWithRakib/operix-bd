@@ -7,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { AlertCircle, ArrowLeft, CheckCircle2, KeyRound, Loader2, Mail } from 'lucide-react';
 import { ForgotPasswordSchema, type ForgotPasswordDto } from '@operix/contracts';
-import { Button, Input } from '@operix/ui';
+import { Button, Input, Label } from '@operix/ui';
 import { AuthTopBar } from '../../../components/auth-shell';
 import { parseRtkError } from '../../../lib/auth-routing';
 import { useForgotPasswordMutation } from '../../../store/api-slice';
@@ -95,9 +95,7 @@ export default function ForgotPasswordPage() {
               ) : null}
 
               <div className="space-y-1.5">
-                <label htmlFor="forgot-email" className="block text-xs font-medium text-foreground">
-                  {t('emailLabel')}
-                </label>
+                <Label htmlFor="forgot-email">{t('emailLabel')}</Label>
                 <div className="relative">
                   <Mail
                     className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"

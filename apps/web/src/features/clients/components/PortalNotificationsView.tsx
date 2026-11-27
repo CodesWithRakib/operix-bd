@@ -87,7 +87,7 @@ export function PortalNotificationsView() {
       >
         <div className="space-y-3">
           {pendingApprovals > 0 ? (
-            <Card className="border-amber-300 bg-amber-50/60">
+            <Card className="border-0 bg-amber-50/80">
               <CardContent className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
                 <div className="flex items-center gap-2.5">
                   <CheckCheck className="h-4 w-4 text-amber-700" aria-hidden="true" />
@@ -109,7 +109,7 @@ export function PortalNotificationsView() {
           ) : null}
 
           {needsAgreement ? (
-            <Card className="border-sky-200 bg-sky-50/50">
+            <Card className="border-0 bg-sky-50/80">
               <CardContent className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
                 <div className="flex items-center gap-2.5">
                   <FileCheck2 className="h-4 w-4 text-sky-700" aria-hidden="true" />
@@ -137,7 +137,7 @@ export function PortalNotificationsView() {
                   <span>Support Tickets Needing Your Response or Rating</span>
                 </CardTitle>
               </CardHeader>
-              <CardContent className="divide-y divide-border/50 text-xs">
+              <CardContent className="divide-y divide-border/30 text-xs">
                 {actionableTickets.map((t) => (
                   <div
                     key={t.id}

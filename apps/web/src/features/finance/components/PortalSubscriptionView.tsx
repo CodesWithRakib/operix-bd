@@ -3,11 +3,13 @@
 import Link from 'next/link';
 import { CreditCard } from 'lucide-react';
 import {
+  Button,
   Card,
   CardContent,
   CardHeader,
   CardTitle,
   PageHeader,
+  Progress,
   StateBoundary,
   StatusBadge,
 } from '@operix/ui';
@@ -44,17 +46,16 @@ export function PortalSubscriptionView() {
             title="Subscription Plan & Monthly Quotas"
             description="Active Operix BD plan tier, included orders/conversations/calls allowances, and billing period."
             actions={
-              <Link
-                href="/portal/invoices"
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground"
-              >
-                <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>View Invoices & Pay →</span>
-              </Link>
+              <Button asChild size="sm">
+                <Link href="/portal/invoices">
+                  <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>View Invoices & Pay →</span>
+                </Link>
+              </Button>
             }
           />
 
-          <Card className="border-border/60 shadow-none">
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center justify-between text-sm font-semibold">
                 <span>
@@ -64,13 +65,13 @@ export function PortalSubscriptionView() {
               </CardTitle>
             </CardHeader>
             <CardContent className="grid gap-3 text-xs sm:grid-cols-3">
-              <div className="rounded-lg border border-border/60 p-3">
+              <div className="rounded-xl bg-muted/45 p-3.5">
                 <p className="text-muted-foreground">Status & Plan Code</p>
                 <p className="mt-1 text-base font-semibold tabular-nums">
                   {sub.subscription.planCode}
                 </p>
               </div>
-              <div className="rounded-lg border border-border/60 p-3">
+              <div className="rounded-xl bg-muted/45 p-3.5">
                 <p className="text-muted-foreground">Current Period Start</p>
                 <p className="mt-1 font-medium">
                   {sub.subscription.currentPeriodStart
@@ -78,7 +79,7 @@ export function PortalSubscriptionView() {
                     : '—'}
                 </p>
               </div>
-              <div className="rounded-lg border border-border/60 p-3">
+              <div className="rounded-xl bg-muted/45 p-3.5">
                 <p className="text-muted-foreground">Renewal Date</p>
                 <p className="mt-1 font-medium">
                   {sub.subscription.currentPeriodEnd
@@ -89,7 +90,7 @@ export function PortalSubscriptionView() {
             </CardContent>
           </Card>
 
-          <Card className="border-border/60 shadow-none">
+          <Card>
             <CardHeader>
               <CardTitle className="text-sm font-semibold">Period Quota Usage</CardTitle>
             </CardHeader>
@@ -101,19 +102,14 @@ export function PortalSubscriptionView() {
                   { metricKey: 'COD Calls', quota: sub.quotas.codCalls },
                 ] as const
               ).map(({ metricKey, quota }) => (
-                <div key={metricKey} className="rounded-lg border border-border/60 p-3 text-xs">
+                <div key={metricKey} className="rounded-xl bg-muted/45 p-3.5 text-xs">
                   <div className="flex items-center justify-between">
                     <span className="font-medium">{metricKey}</span>
                     <span className="tabular-nums text-muted-foreground">
                       {quota.used} / {quota.limit} ({quota.percent}%)
                     </span>
                   </div>
-                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
-                    <div
-                      className="h-full rounded-full bg-primary"
-                      style={{ width: `${Math.min(100, quota.percent)}%` }}
-                    />
-                  </div>
+                  <Progress value={quota.percent} className="mt-2" />
                 </div>
               ))}
             </CardContent>

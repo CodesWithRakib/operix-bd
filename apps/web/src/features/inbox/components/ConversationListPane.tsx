@@ -12,13 +12,11 @@ import {
   Badge,
   Button,
   Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  SelectField,
   Skeleton,
   StatusBadge,
+  ToggleGroup,
+  ToggleGroupItem,
   cn,
 } from '@operix/ui';
 import { ChannelBadge } from './ChannelIcon';
@@ -76,46 +74,21 @@ export function ConversationListPane({
   onUnreadOnlyChange,
 }: ConversationListPaneProps) {
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-xl border border-border/60 bg-card">
-      <div className="space-y-2 border-b border-border/60 p-3">
-        <div className="flex items-center gap-1 rounded-lg border border-border/60 bg-muted/50 p-1">
-          <button
-            type="button"
-            onClick={() => onQueueChange('all')}
-            className={cn(
-              'flex-1 rounded-md px-2 py-1 text-xs font-medium transition-colors cursor-pointer',
-              queue === 'all' ? 'bg-card text-foreground border border-border/60' : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            All
-          </button>
-          <button
-            type="button"
-            onClick={() => onQueueChange('assigned')}
-            className={cn(
-              'flex-1 rounded-md px-2 py-1 text-xs font-medium transition-colors cursor-pointer',
-              queue === 'assigned'
-                ? 'bg-card text-foreground border border-border/60'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            Assigned
-          </button>
-          {canViewUnassigned ? (
-            <button
-              type="button"
-              onClick={() => onQueueChange('unassigned')}
-              className={cn(
-                'flex-1 rounded-md px-2 py-1 text-xs font-medium transition-colors cursor-pointer',
-                queue === 'unassigned'
-                  ? 'bg-card text-foreground border border-border/60'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              Unassigned
-            </button>
-          ) : null}
-        </div>
+    <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-border/35 bg-card">
+      <div className="space-y-2 border-b border-border/35 p-3">
+        <ToggleGroup
+          type="single"
+          aria-label="Conversation queue filter"
+          value={queue}
+          onValueChange={(val) => {
+            if (val) onQueueChange(val as ConversationPresetQueue);
+          }}
+          className={cn('grid w-full', canViewUnassigned ? 'grid-cols-3' : 'grid-cols-2')}
+        >
+          <ToggleGroupItem value="all">All</ToggleGroupItem>
+          <ToggleGroupItem value="assigned">Assigned</ToggleGroupItem>
+          {canViewUnassigned ? <ToggleGroupItem value="unassigned">Unassigned</ToggleGroupItem> : null}
+        </ToggleGroup>
 
         <div className="relative">
           <Search
@@ -132,64 +105,71 @@ export function ConversationListPane({
         </div>
 
         <div className="grid grid-cols-3 gap-1.5">
-          <Select value={channelFilter} onValueChange={onChannelFilterChange}>
-            <SelectTrigger className="h-7 px-2 text-[11px]" aria-label="Filter channel">
-              <SelectValue placeholder="Channel" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All Channels</SelectItem>
-              {(['MESSENGER', 'INSTAGRAM', 'WHATSAPP', 'WEBSITE_CHAT'] as ChannelType[]).map((c) => (
-                <SelectItem key={c} value={c}>
-                  {c}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <SelectField
+            size="sm"
+            aria-label="Filter channel"
+            placeholder="Channel"
+            value={channelFilter}
+            onValueChange={onChannelFilterChange}
+            triggerClassName="h-7 px-2 text-[11px]"
+            options={[
+              { value: 'ALL', label: 'Channels' },
+              ...(['MESSENGER', 'INSTAGRAM', 'WHATSAPP', 'WEBSITE_CHAT'] as ChannelType[]).map((c) => ({
+                value: c,
+                label: c,
+              })),
+            ]}
+          />
 
-          <Select value={statusFilter} onValueChange={onStatusFilterChange}>
-            <SelectTrigger className="h-7 px-2 text-[11px]" aria-label="Filter status">
-              <SelectValue placeholder="Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All Status</SelectItem>
-              {(['OPEN', 'PENDING', 'RESOLVED', 'ARCHIVED', 'SPAM'] as ConversationStatus[]).map(
-                (s) => (
-                  <SelectItem key={s} value={s}>
-                    {s}
-                  </SelectItem>
-                ),
-              )}
-            </SelectContent>
-          </Select>
+          <SelectField
+            size="sm"
+            aria-label="Filter status"
+            placeholder="Status"
+            value={statusFilter}
+            onValueChange={onStatusFilterChange}
+            triggerClassName="h-7 px-2 text-[11px]"
+            options={[
+              { value: 'ALL', label: 'Status' },
+              ...(['OPEN', 'PENDING', 'RESOLVED', 'ARCHIVED', 'SPAM'] as ConversationStatus[]).map((s) => ({
+                value: s,
+                label: s,
+              })),
+            ]}
+          />
 
-          <Select value={priorityFilter} onValueChange={onPriorityFilterChange}>
-            <SelectTrigger className="h-7 px-2 text-[11px]" aria-label="Filter priority">
-              <SelectValue placeholder="Priority" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All Priority</SelectItem>
-              {(['URGENT', 'HIGH', 'NORMAL', 'LOW'] as PriorityLevel[]).map((p) => (
-                <SelectItem key={p} value={p}>
-                  {p}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <SelectField
+            size="sm"
+            aria-label="Filter priority"
+            placeholder="Priority"
+            value={priorityFilter}
+            onValueChange={onPriorityFilterChange}
+            triggerClassName="h-7 px-2 text-[11px]"
+            options={[
+              { value: 'ALL', label: 'Priority' },
+              ...(['URGENT', 'HIGH', 'NORMAL', 'LOW'] as PriorityLevel[]).map((p) => ({
+                value: p,
+                label: p,
+              })),
+            ]}
+          />
         </div>
 
         <div className="flex items-center justify-between text-[11px]">
-          <button
+          <Button
             type="button"
+            size="sm"
+            variant={unreadOnly ? 'secondary' : 'ghost'}
+            aria-pressed={unreadOnly}
             onClick={() => onUnreadOnlyChange(!unreadOnly)}
             className={cn(
-              'rounded-md border px-2 py-0.5 font-medium transition-colors cursor-pointer',
+              'h-6 rounded-lg px-2 text-[11px]',
               unreadOnly
-                ? 'border-primary/40 bg-primary/10 text-primary'
-                : 'border-border/60 text-muted-foreground hover:text-foreground',
+                ? 'bg-primary/10 text-primary hover:bg-primary/15'
+                : 'text-muted-foreground hover:text-foreground',
             )}
           >
             {unreadOnly ? 'Unread Only ✓' : 'Unread Only'}
-          </button>
+          </Button>
           <span className="tabular-nums text-muted-foreground">
             {conversations.length} thread{conversations.length === 1 ? '' : 's'}
           </span>
@@ -200,11 +180,11 @@ export function ConversationListPane({
         {isLoading ? (
           <div className="space-y-2 p-1">
             {[1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} className="h-20 w-full rounded-lg" />
+              <Skeleton key={i} className="h-20 w-full rounded-xl" />
             ))}
           </div>
         ) : isError ? (
-          <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-center text-xs text-rose-700">
+          <div className="rounded-xl bg-rose-50/80 p-3 text-center text-xs text-rose-700">
             <p className="mb-2 font-medium">Failed to load conversations.</p>
             <Button size="sm" variant="outline" onClick={onRetry}>
               Retry
@@ -219,15 +199,16 @@ export function ConversationListPane({
           conversations.map((c) => {
             const active = c.id === selectedConversationId;
             return (
-              <button
+              <Button
                 key={c.id}
                 type="button"
+                variant="ghost"
                 onClick={() => onSelectConversation(c.id)}
                 className={cn(
-                  'w-full rounded-lg border p-2.5 text-left transition-colors cursor-pointer',
+                  'h-auto w-full flex-col items-stretch justify-start gap-0 rounded-xl border p-2.5 text-left font-normal whitespace-normal transition-colors',
                   active
-                    ? 'border-primary/50 bg-primary/5'
-                    : 'border-border/50 bg-card hover:bg-muted/40',
+                    ? 'border-primary/40 bg-primary/8 hover:bg-primary/10'
+                    : 'border-border/35 bg-card hover:bg-muted/45',
                 )}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -261,7 +242,7 @@ export function ConversationListPane({
                     {c.assignedUserName ?? 'Unassigned'}
                   </span>
                 </div>
-              </button>
+              </Button>
             );
           })
         )}

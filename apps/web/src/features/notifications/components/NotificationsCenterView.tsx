@@ -16,11 +16,7 @@ import {
   CardHeader,
   CardTitle,
   PageHeader,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  SelectField,
   StateBoundary,
   StatusBadge,
 } from '@operix/ui';
@@ -147,25 +143,23 @@ export function NotificationsCenterView({ isPortal = false }: { isPortal?: boole
       <Card>
         <CardContent className="flex flex-wrap items-center gap-3 p-3">
           <div className="w-44">
-            <Select
+            <SelectField
+              size="sm"
+              aria-label={t('filterCategory')}
+              placeholder={t('filterCategory')}
               value={categoryFilter}
               onValueChange={(v) => {
                 setCursor(undefined);
                 setCategoryFilter(v);
               }}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder={t('filterCategory')} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">{t('allCategories')}</SelectItem>
-                {NotificationCategorySchema.options.map((cat) => (
-                  <SelectItem key={cat} value={cat}>
-                    {cat}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              options={[
+                { value: 'ALL', label: t('allCategories') },
+                ...NotificationCategorySchema.options.map((cat) => ({
+                  value: cat,
+                  label: cat,
+                })),
+              ]}
+            />
           </div>
           <div className="flex items-center gap-1.5">
             <Button

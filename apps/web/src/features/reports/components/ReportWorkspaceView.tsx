@@ -12,14 +12,15 @@ import {
 import {
   Badge,
   Button,
+  Card,
+  CardContent,
   FormField,
   Input,
-  NativeSelect,
   PageHeader,
+  SelectField,
   StateBoundary,
-  Tabs,
-  TabsList,
-  TabsTrigger,
+  ToggleGroup,
+  ToggleGroupItem,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
 import { useGetReportQuery, useReportsTenantContext } from '../api/reports.api';
@@ -87,7 +88,7 @@ export function ReportWorkspaceContent({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/60 bg-muted/20 px-3 py-2 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/45 px-3.5 py-2.5 text-xs">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="neutral">
             <Clock className="mr-1 h-3 w-3" />
@@ -196,71 +197,79 @@ export function ReportWorkspaceView({
       />
 
       {mode === 'portal' ? (
-        <Tabs
+        <ToggleGroup
+          type="single"
+          aria-label="Portal report view"
           value={reportKey}
-          onValueChange={(val) => setReportKey(val as ReportKey)}
+          onValueChange={(val) => {
+            if (val) setReportKey(val as ReportKey);
+          }}
         >
-          <TabsList>
-            <TabsTrigger value="operations">Operations Summary</TabsTrigger>
-            <TabsTrigger value="orders">Orders & GMV</TabsTrigger>
-            <TabsTrigger value="courier">Courier & RTO</TabsTrigger>
-          </TabsList>
-        </Tabs>
+          <ToggleGroupItem value="operations">Operations Summary</ToggleGroupItem>
+          <ToggleGroupItem value="orders">Orders & GMV</ToggleGroupItem>
+          <ToggleGroupItem value="courier">Courier & RTO</ToggleGroupItem>
+        </ToggleGroup>
       ) : null}
 
-      <div className="grid gap-3 rounded-xl border border-border/60 bg-card p-3 sm:grid-cols-4">
-        <FormField label="Date From (Local)">
-          <Input
-            type="date"
-            aria-label="Date From"
-            value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
-          />
-        </FormField>
-        <FormField label="Date To (Local)">
-          <Input
-            type="date"
-            aria-label="Date To"
-            value={dateTo}
-            onChange={(e) => setDateTo(e.target.value)}
-          />
-        </FormField>
-        <FormField label="Bucket Grouping">
-          <NativeSelect
-            aria-label="Bucket Grouping"
-            value={groupBy}
-            onChange={(e) => setGroupBy(e.target.value as ReportGroupBy)}
-          >
-            <option value="day">Daily</option>
-            <option value="week">Weekly</option>
-            <option value="month">Monthly</option>
-          </NativeSelect>
-        </FormField>
-        <div className="flex items-end justify-end gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              setDateFrom(todayDhaka);
-              setDateTo(todayDhaka);
-            }}
-          >
-            Today
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              setDateFrom(thirtyAgoDhaka);
-              setDateTo(todayDhaka);
-            }}
-          >
-            Last 30d
-          </Button>
-        </div>
-      </div>
+      <Card>
+        <CardContent className="grid gap-3 p-3.5 sm:grid-cols-4">
+          <FormField label="Date From (Local)" htmlFor="report-date-from">
+            <Input
+              id="report-date-from"
+              type="date"
+              aria-label="Date From"
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+            />
+          </FormField>
+          <FormField label="Date To (Local)" htmlFor="report-date-to">
+            <Input
+              id="report-date-to"
+              type="date"
+              aria-label="Date To"
+              value={dateTo}
+              onChange={(e) => setDateTo(e.target.value)}
+            />
+          </FormField>
+          <FormField label="Bucket Grouping" htmlFor="report-group-by">
+            <SelectField
+              id="report-group-by"
+              aria-label="Bucket Grouping"
+              value={groupBy}
+              onValueChange={(v) => setGroupBy(v as ReportGroupBy)}
+              options={[
+                { value: 'day', label: 'Daily' },
+                { value: 'week', label: 'Weekly' },
+                { value: 'month', label: 'Monthly' },
+              ]}
+            />
+          </FormField>
+          <div className="flex items-end justify-end gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setDateFrom(todayDhaka);
+                setDateTo(todayDhaka);
+              }}
+            >
+              Today
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setDateFrom(thirtyAgoDhaka);
+                setDateTo(todayDhaka);
+              }}
+            >
+              Last 30d
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       <StateBoundary
         isLoading={awaitingTenant || reportQuery.isLoading}

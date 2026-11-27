@@ -39,7 +39,7 @@ export function QualityReportsView() {
         {report ? (
           <div className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <Card className="border-border/60 shadow-none">
+              <Card>
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
                     <span>Average QA Score</span>
@@ -54,7 +54,7 @@ export function QualityReportsView() {
                 </CardContent>
               </Card>
 
-              <Card className="border-border/60 shadow-none">
+              <Card>
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
                     <span>Pending Acknowledgments</span>
@@ -69,7 +69,7 @@ export function QualityReportsView() {
                 </CardContent>
               </Card>
 
-              <Card className="border-border/60 shadow-none">
+              <Card>
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
                     <span>SLA Compliance</span>
@@ -84,7 +84,7 @@ export function QualityReportsView() {
                 </CardContent>
               </Card>
 
-              <Card className="border-border/60 shadow-none">
+              <Card>
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
                     <span>SLA Warnings & Breaches</span>
@@ -101,8 +101,8 @@ export function QualityReportsView() {
             </div>
 
             <div className="grid gap-4 lg:grid-cols-2">
-              <Card className="border-border/60 shadow-none">
-                <CardHeader className="border-b border-border/50 pb-3">
+              <Card>
+                <CardHeader className="border-b border-border/35 pb-3">
                   <CardTitle className="text-sm font-semibold">Top Deduction Categories</CardTitle>
                 </CardHeader>
                 <CardContent className="p-4">
@@ -113,7 +113,7 @@ export function QualityReportsView() {
                       {report.topDeductions.map((d) => (
                         <div
                           key={d.criterionKey}
-                          className="flex items-center justify-between rounded-lg border border-border/60 p-2.5 text-xs"
+                          className="flex items-center justify-between rounded-xl bg-muted/45 p-2.5 text-xs"
                         >
                           <span className="font-mono text-foreground">{d.criterionKey}</span>
                           <div className="flex items-center gap-2">
@@ -129,8 +129,8 @@ export function QualityReportsView() {
                 </CardContent>
               </Card>
 
-              <Card className="border-border/60 shadow-none">
-                <CardHeader className="border-b border-border/50 pb-3">
+              <Card>
+                <CardHeader className="border-b border-border/35 pb-3">
                   <CardTitle className="text-sm font-semibold">Agent Coaching & QA Trends</CardTitle>
                 </CardHeader>
                 <CardContent className="p-4">
@@ -141,7 +141,7 @@ export function QualityReportsView() {
                       {report.agentTrends.map((ag) => (
                         <div
                           key={ag.userId}
-                          className="flex items-center justify-between rounded-lg border border-border/60 p-2.5 text-xs"
+                          className="flex items-center justify-between rounded-xl bg-muted/45 p-2.5 text-xs"
                         >
                           <div>
                             <div className="font-medium text-foreground">{ag.userName}</div>

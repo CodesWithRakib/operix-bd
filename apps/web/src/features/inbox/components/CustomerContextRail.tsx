@@ -113,8 +113,8 @@ export function CustomerContextRail({
   const customer = conversation.customer;
 
   return (
-    <div className="flex h-full flex-col gap-3 overflow-y-auto rounded-xl border border-border/60 bg-card p-3 text-xs">
-      <div className="space-y-2 border-b border-border/60 pb-3">
+    <div className="flex h-full flex-col gap-3 overflow-y-auto rounded-2xl border border-border/35 bg-card p-3 text-xs">
+      <div className="space-y-2 border-b border-border/35 pb-3">
         <div className="flex items-center justify-between gap-2">
           <span className="flex items-center gap-1.5 font-semibold text-foreground">
             <UserRound className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
@@ -145,13 +145,13 @@ export function CustomerContextRail({
         </div>
 
         <div className="grid grid-cols-2 gap-2 pt-1">
-          <div className="rounded-lg border border-border/50 bg-muted/30 px-2.5 py-1.5">
+          <div className="rounded-xl bg-muted/45 px-2.5 py-1.5">
             <p className="text-[10px] text-muted-foreground">Total Orders</p>
             <p className="text-sm font-semibold tabular-nums text-foreground">
               {customer.totalOrdersCount}
             </p>
           </div>
-          <div className="rounded-lg border border-border/50 bg-muted/30 px-2.5 py-1.5">
+          <div className="rounded-xl bg-muted/45 px-2.5 py-1.5">
             <p className="text-[10px] text-muted-foreground">RTO History</p>
             <p className="text-sm font-semibold tabular-nums text-foreground">
               {customer.rtoCount}
@@ -160,7 +160,7 @@ export function CustomerContextRail({
         </div>
       </div>
 
-      <div className="space-y-2.5 border-b border-border/60 pb-3">
+      <div className="space-y-2.5 border-b border-border/35 pb-3">
         <div className="flex items-center justify-between gap-2">
           <Label>Assignee & Workflow</Label>
           <StatusBadge status={conversation.status} />
@@ -210,7 +210,7 @@ export function CustomerContextRail({
         {actionError ? <p className="text-[11px] text-rose-600">{actionError}</p> : null}
       </div>
 
-      <div className="space-y-2 border-b border-border/60 pb-3">
+      <div className="space-y-2 border-b border-border/35 pb-3">
         <div className="flex items-center gap-1.5 font-semibold text-foreground">
           <Tag className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
           <span>Tags ({conversation.tags.length}/15)</span>
@@ -221,17 +221,19 @@ export function CustomerContextRail({
             <span className="text-[11px] text-muted-foreground">No tags added</span>
           ) : (
             conversation.tags.map((t) => (
-              <Badge key={t} tone="neutral" className="gap-1 px-2 py-0.5 text-[11px]">
+              <Badge key={t} tone="neutral" className="gap-1 py-0.5 pr-1 text-[11px]">
                 <span>{t}</span>
                 {canResolve ? (
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon-sm"
                     aria-label={`Remove tag ${t}`}
                     onClick={() => void handleRemoveTag(t)}
-                    className="hover:text-foreground cursor-pointer"
+                    className="h-3.5 w-3.5 rounded-full p-0 text-muted-foreground hover:bg-muted-foreground/15 hover:text-foreground"
                   >
                     <X className="h-2.5 w-2.5" aria-hidden="true" />
-                  </button>
+                  </Button>
                 ) : null}
               </Badge>
             ))
@@ -244,7 +246,8 @@ export function CustomerContextRail({
               value={tagInput}
               onChange={(e) => setTagInput(e.target.value)}
               placeholder="Add tag..."
-              className="h-7 text-xs"
+              aria-label="New conversation tag"
+              className="h-7 rounded-lg text-xs"
             />
             <Button
               type="submit"
@@ -279,7 +282,7 @@ export function CustomerContextRail({
           ) : null}
         </div>
         {conversation.linkedOrders.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-border/60 px-2.5 py-2 text-[11px] text-muted-foreground">
+          <p className="rounded-xl bg-muted/45 px-2.5 py-2 text-[11px] text-muted-foreground">
             No linked orders yet.
           </p>
         ) : (
@@ -288,7 +291,7 @@ export function CustomerContextRail({
               <Link
                 key={ord.id}
                 href={`/app/operations/orders/${ord.id}`}
-                className="flex items-center justify-between gap-2 rounded-lg border border-border/60 px-2.5 py-1.5 transition-colors hover:bg-muted/40"
+                className="flex items-center justify-between gap-2 rounded-xl border border-border/35 px-2.5 py-1.5 transition-colors hover:bg-muted/45"
               >
                 <div className="min-w-0">
                   <p className="truncate font-mono text-[11px] font-medium text-foreground">

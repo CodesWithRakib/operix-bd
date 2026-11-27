@@ -204,12 +204,15 @@ export function WorkspaceSidebarShell({ children }: { children: ReactNode }) {
                   <p className="text-xs text-amber-800">{tWs('mfaBannerDesc')}</p>
                 </div>
               </div>
-              <Link
-                href="/app/settings/security?enrollMfa=1"
-                className="inline-flex h-8 items-center rounded-lg bg-amber-700 px-3 text-xs font-medium text-white hover:bg-amber-800"
+              <Button
+                asChild
+                size="sm"
+                className="bg-amber-700 text-white hover:bg-amber-800"
               >
-                {tWs('mfaBannerAction')}
-              </Link>
+                <Link href="/app/settings/security?enrollMfa=1">
+                  {tWs('mfaBannerAction')}
+                </Link>
+              </Button>
             </div>
           ) : null}
 

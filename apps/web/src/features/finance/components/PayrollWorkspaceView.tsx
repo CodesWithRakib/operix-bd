@@ -19,8 +19,8 @@ import {
   DialogTitle,
   FormField,
   Input,
-  NativeSelect,
   PageHeader,
+  SelectField,
   StateBoundary,
   StatusBadge,
   type DataTableColumn,
@@ -211,17 +211,20 @@ export function PayrollWorkspaceView() {
           title="Operix Staff Payroll Ledger"
           description="Internal employee monthly compensation with server-computed net pay and maker-checker sign-off (PLATFORM_INTERNAL)."
           actions={
-            <div className="flex flex-wrap gap-2">
-              <NativeSelect
+            <div className="flex flex-wrap items-center gap-2">
+              <SelectField
+                size="sm"
                 aria-label="Filter payroll status"
+                className="w-40"
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-              >
-                <option value="">All Statuses</option>
-                <option value="DRAFT">DRAFT</option>
-                <option value="APPROVED">APPROVED</option>
-                <option value="PAID">PAID</option>
-              </NativeSelect>
+                onValueChange={setStatusFilter}
+                options={[
+                  { value: '', label: 'All Statuses' },
+                  { value: 'DRAFT', label: 'DRAFT' },
+                  { value: 'APPROVED', label: 'APPROVED' },
+                  { value: 'PAID', label: 'PAID' },
+                ]}
+              />
               <Button type="button" size="sm" onClick={() => setModalOpen(true)}>
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Record Salary</span>
@@ -231,22 +234,23 @@ export function PayrollWorkspaceView() {
         />
 
         {bannerSuccess ? (
-          <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
+          <div className="rounded-xl bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200">
             {bannerSuccess}
           </div>
         ) : null}
         {bannerError ? (
-          <div className="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+          <div className="rounded-xl bg-rose-50/80 px-3.5 py-2.5 text-xs text-rose-800 dark:bg-rose-950/30 dark:text-rose-200">
             {bannerError}
           </div>
         ) : null}
 
-        <Card className="border-border/60 shadow-none">
+        <Card>
           <CardHeader>
             <CardTitle className="text-sm font-semibold">Salary Records ({rows.length})</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             <DataTable
+              className="rounded-none border-0 border-t border-border/30"
               columns={columns}
               data={rows}
               getRowKey={(r) => r.id}
@@ -265,18 +269,23 @@ export function PayrollWorkspaceView() {
               </DialogDescription>
             </DialogHeader>
             <form onSubmit={(e) => void handleSave(e)} className="space-y-3">
-              <FormField label="Employee">
-                <NativeSelect value={employeeId} onChange={(e) => setEmployeeId(e.target.value)}>
-                  <option value="">Select employee...</option>
-                  {employees.map((emp) => (
-                    <option key={emp.id} value={emp.id}>
-                      {emp.fullName} ({emp.employeeCode} · {emp.jobTitle})
-                    </option>
-                  ))}
-                </NativeSelect>
+              <FormField label="Employee" htmlFor="pay-employee">
+                <SelectField
+                  id="pay-employee"
+                  value={employeeId}
+                  onValueChange={setEmployeeId}
+                  options={[
+                    { value: '', label: 'Select employee...' },
+                    ...employees.map((emp) => ({
+                      value: emp.id,
+                      label: `${emp.fullName} (${emp.employeeCode} · ${emp.jobTitle})`,
+                    })),
+                  ]}
+                />
               </FormField>
-              <FormField label="Period Month (YYYY-MM-01)">
+              <FormField label="Period Month (YYYY-MM-01)" htmlFor="pay-period">
                 <Input
+                  id="pay-period"
                   value={periodMonth}
                   onChange={(e) => setPeriodMonth(e.target.value)}
                   placeholder="2026-11-01"
@@ -284,8 +293,9 @@ export function PayrollWorkspaceView() {
                 />
               </FormField>
               <div className="grid grid-cols-3 gap-2">
-                <FormField label="Base (BDT)">
+                <FormField label="Base (BDT)" htmlFor="pay-base">
                   <Input
+                    id="pay-base"
                     type="number"
                     min="0"
                     step="0.01"
@@ -294,8 +304,9 @@ export function PayrollWorkspaceView() {
                     required
                   />
                 </FormField>
-                <FormField label="Bonus (BDT)">
+                <FormField label="Bonus (BDT)" htmlFor="pay-bonus">
                   <Input
+                    id="pay-bonus"
                     type="number"
                     min="0"
                     step="0.01"
@@ -303,8 +314,9 @@ export function PayrollWorkspaceView() {
                     onChange={(e) => setBonusBdt(e.target.value)}
                   />
                 </FormField>
-                <FormField label="Deduction (BDT)">
+                <FormField label="Deduction (BDT)" htmlFor="pay-deduction">
                   <Input
+                    id="pay-deduction"
                     type="number"
                     min="0"
                     step="0.01"
@@ -313,7 +325,7 @@ export function PayrollWorkspaceView() {
                   />
                 </FormField>
               </div>
-              <div className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2 text-xs">
+              <div className="rounded-xl bg-muted/45 px-3.5 py-2.5 text-xs">
                 Computed Net Pay:{' '}
                 <strong>
                   {previewNetMinor !== null ? formatMoney(previewNetMinor) : 'Invalid deduction'}

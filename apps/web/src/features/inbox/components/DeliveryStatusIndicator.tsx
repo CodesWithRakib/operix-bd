@@ -55,7 +55,7 @@ export function DeliveryStatusIndicator({
       );
     case 'FAILED':
       return (
-        <div className="mt-1 flex flex-wrap items-center gap-1.5 rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] text-rose-800">
+        <div className="mt-1 flex flex-wrap items-center gap-1.5 rounded-xl bg-rose-50/80 px-2.5 py-1 text-[11px] text-rose-800">
           <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
           <span>Failed{errorMessage ? `: ${errorMessage}` : ''}</span>
           {onRetry ? (
@@ -65,7 +65,7 @@ export function DeliveryStatusIndicator({
               variant="outline"
               disabled={isRetrying}
               onClick={onRetry}
-              className="h-5 border-rose-300 bg-white px-1.5 text-[10px] text-rose-800 hover:bg-rose-100"
+              className="h-5 rounded-lg border-rose-200/80 bg-white/90 px-1.5 text-[10px] text-rose-800 hover:bg-rose-100/80"
             >
               <RefreshCw className="h-2.5 w-2.5" aria-hidden="true" />
               <span>Retry</span>
@@ -75,7 +75,7 @@ export function DeliveryStatusIndicator({
       );
     case 'UNKNOWN':
       return (
-        <div className="mt-1 flex flex-wrap items-center gap-1.5 rounded-md border border-purple-200 bg-purple-50 px-2 py-1 text-[11px] text-purple-800">
+        <div className="mt-1 flex flex-wrap items-center gap-1.5 rounded-xl bg-purple-50/80 px-2.5 py-1 text-[11px] text-purple-800">
           <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
           <span>Outcome unknown (timeout){errorMessage ? `: ${errorMessage}` : ''}</span>
           {onRetry ? (
@@ -85,7 +85,7 @@ export function DeliveryStatusIndicator({
               variant="outline"
               disabled={isRetrying}
               onClick={onRetry}
-              className="h-5 border-purple-300 bg-white px-1.5 text-[10px] text-purple-800 hover:bg-purple-100"
+              className="h-5 rounded-lg border-purple-200/80 bg-white/90 px-1.5 text-[10px] text-purple-800 hover:bg-purple-100/80"
             >
               <RefreshCw className="h-2.5 w-2.5" aria-hidden="true" />
               <span>Retry</span>

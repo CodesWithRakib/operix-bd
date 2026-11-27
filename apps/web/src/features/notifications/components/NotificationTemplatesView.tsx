@@ -18,12 +18,9 @@ import {
   CardTitle,
   FormField,
   Input,
+  Label,
   PageHeader,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  SelectField,
   StateBoundary,
   Switch,
   Textarea,
@@ -124,7 +121,7 @@ export function NotificationTemplatesView() {
     <div className="space-y-4">
       <PageHeader title={t('templatesTitle')} description={t('templatesSubtitle')} />
 
-      <div className="rounded-lg border border-amber-500/40 bg-amber-50/70 px-3 py-2 text-xs text-amber-900 flex items-center gap-2">
+      <div className="flex items-center gap-2 rounded-xl bg-amber-50/80 px-3.5 py-2.5 text-xs text-amber-900">
         <ShieldAlert className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
         <span>{t('templatePiiGuardHint')}</span>
       </div>
@@ -155,46 +152,40 @@ export function NotificationTemplatesView() {
                 </FormField>
 
                 <div className="grid gap-2 sm:grid-cols-3">
-                  <FormField label={t('channelLabel')}>
-                    <Select
+                  <FormField label={t('channelLabel')} htmlFor="tpl-channel">
+                    <SelectField
+                      id="tpl-channel"
                       value={channel}
                       onValueChange={(v) => setChannel(v as NotificationChannel)}
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {NotificationChannelSchema.options.map((ch) => (
-                          <SelectItem key={ch} value={ch}>
-                            {ch}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                      options={NotificationChannelSchema.options.map((ch) => ({
+                        value: ch,
+                        label: ch,
+                      }))}
+                    />
                   </FormField>
 
-                  <FormField label={t('localeLabel')}>
-                    <Select value={locale} onValueChange={(v) => setLocale(v as 'en' | 'bn')}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="en">English (en)</SelectItem>
-                        <SelectItem value="bn">বাংলা (bn)</SelectItem>
-                      </SelectContent>
-                    </Select>
+                  <FormField label={t('localeLabel')} htmlFor="tpl-locale">
+                    <SelectField
+                      id="tpl-locale"
+                      value={locale}
+                      onValueChange={(v) => setLocale(v as 'en' | 'bn')}
+                      options={[
+                        { value: 'en', label: 'English (en)' },
+                        { value: 'bn', label: 'বাংলা (bn)' },
+                      ]}
+                    />
                   </FormField>
 
-                  <FormField label={t('scopeLabel')}>
-                    <Select value={scope} onValueChange={(v) => setScope(v as 'TENANT' | 'GLOBAL')}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="TENANT">Tenant</SelectItem>
-                        <SelectItem value="GLOBAL">Global</SelectItem>
-                      </SelectContent>
-                    </Select>
+                  <FormField label={t('scopeLabel')} htmlFor="tpl-scope">
+                    <SelectField
+                      id="tpl-scope"
+                      value={scope}
+                      onValueChange={(v) => setScope(v as 'TENANT' | 'GLOBAL')}
+                      options={[
+                        { value: 'TENANT', label: 'Tenant' },
+                        { value: 'GLOBAL', label: 'Global' },
+                      ]}
+                    />
                   </FormField>
                 </div>
 
@@ -218,17 +209,19 @@ export function NotificationTemplatesView() {
                 </FormField>
 
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium text-foreground">{t('activeLabel')}</span>
-                  <Switch checked={isActive} onCheckedChange={setIsActive} />
+                  <Label htmlFor="tpl-active" className="cursor-pointer font-medium text-foreground">
+                    {t('activeLabel')}
+                  </Label>
+                  <Switch id="tpl-active" checked={isActive} onCheckedChange={setIsActive} />
                 </div>
 
                 {feedback ? (
-                  <p className="rounded-md border border-emerald-500/40 bg-emerald-50/70 px-2.5 py-1.5 text-emerald-800">
+                  <p className="rounded-xl bg-emerald-50/80 px-3 py-2 text-emerald-800">
                     {feedback}
                   </p>
                 ) : null}
                 {errMsg ? (
-                  <p className="rounded-md border border-rose-500/40 bg-rose-50/70 px-2.5 py-1.5 text-rose-800">
+                  <p className="rounded-xl bg-rose-50/80 px-3 py-2 text-rose-800">
                     {errMsg}
                   </p>
                 ) : null}
@@ -247,19 +240,19 @@ export function NotificationTemplatesView() {
                 <span>{t('templatesCatalogTitle')} ({filteredTemplates.length})</span>
               </CardTitle>
               <div className="w-40">
-                <Select value={channelFilter} onValueChange={setChannelFilter}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="ALL">{t('allChannels')}</SelectItem>
-                    {NotificationChannelSchema.options.map((ch) => (
-                      <SelectItem key={ch} value={ch}>
-                        {ch}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <SelectField
+                  size="sm"
+                  aria-label={t('channelLabel')}
+                  value={channelFilter}
+                  onValueChange={setChannelFilter}
+                  options={[
+                    { value: 'ALL', label: t('allChannels') },
+                    ...NotificationChannelSchema.options.map((ch) => ({
+                      value: ch,
+                      label: ch,
+                    })),
+                  ]}
+                />
               </div>
             </CardHeader>
             <CardContent className="divide-y divide-border/50 text-xs">

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { Plus } from 'lucide-react';
 import {
   CreateDirectClientSchema,
@@ -24,8 +24,8 @@ import {
   DialogTrigger,
   Input,
   Label,
-  NativeSelect,
   PageHeader,
+  SelectField,
   StatusBadge,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
@@ -143,7 +143,7 @@ export function ClientsDirectoryView() {
                 </DialogHeader>
                 <form onSubmit={form.handleSubmit(handleCreate)} className="space-y-3">
                   {submitErr ? (
-                    <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                    <div className="rounded-xl border-0 bg-rose-50/80 px-3 py-2 text-xs text-rose-700">
                       {submitErr}
                     </div>
                   ) : null}
@@ -174,14 +174,22 @@ export function ClientsDirectoryView() {
                     </div>
                     <div className="space-y-1">
                       <Label htmlFor="dir-plan">Plan</Label>
-                      <NativeSelect id="dir-plan" {...form.register('planId')} className="w-full">
-                        <option value="">Select plan...</option>
-                        {plansQuery.data?.data.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.name}
-                          </option>
-                        ))}
-                      </NativeSelect>
+                      <Controller
+                        control={form.control}
+                        name="planId"
+                        render={({ field }) => (
+                          <SelectField
+                            id="dir-plan"
+                            value={field.value ?? ''}
+                            onValueChange={field.onChange}
+                            placeholder="Select plan..."
+                            options={(plansQuery.data?.data ?? []).map((p) => ({
+                              value: p.id,
+                              label: p.name,
+                            }))}
+                          />
+                        )}
+                      />
                     </div>
                   </div>
                   <DialogFooter>
@@ -210,21 +218,23 @@ export function ClientsDirectoryView() {
           }}
           className="w-60"
         />
-        <NativeSelect
+        <SelectField
           aria-label="Filter clients by status"
           value={status}
-          onChange={(e) => {
-            setStatus((e.target.value || '') as TenantStatus | '');
+          onValueChange={(v) => {
+            setStatus((v || '') as TenantStatus | '');
             setPage(1);
           }}
-        >
-          <option value="">All Statuses</option>
-          <option value="PENDING_SETUP">PENDING SETUP</option>
-          <option value="ACTIVE">ACTIVE</option>
-          <option value="GRACE">GRACE</option>
-          <option value="SUSPENDED">SUSPENDED</option>
-          <option value="OFFBOARDED">OFFBOARDED</option>
-        </NativeSelect>
+          options={[
+            { value: '', label: 'All Statuses' },
+            { value: 'PENDING_SETUP', label: 'PENDING SETUP' },
+            { value: 'ACTIVE', label: 'ACTIVE' },
+            { value: 'GRACE', label: 'GRACE' },
+            { value: 'SUSPENDED', label: 'SUSPENDED' },
+            { value: 'OFFBOARDED', label: 'OFFBOARDED' },
+          ]}
+          className="w-44"
+        />
       </div>
 
       <DataTable

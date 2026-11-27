@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Bot, ShieldCheck, Sparkles, X } from 'lucide-react';
 import type { AiSuggestionDto, AiTaskType } from '@operix/contracts';
-import { Badge, Button, NativeSelect } from '@operix/ui';
+import { Badge, Button, SelectField } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
 import { useSuggestAiReplyMutation } from '../api/automation.api';
 
@@ -20,7 +20,7 @@ export function AiSuggestionPreviewCard({
   onDismiss,
 }: AiSuggestionPreviewCardProps) {
   return (
-    <div className="space-y-2 rounded-xl border border-violet-200/80 bg-violet-50/50 p-2.5 text-xs">
+    <div className="space-y-2 rounded-xl bg-violet-50/70 p-2.5 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <Badge tone="info" className="bg-violet-100 text-violet-900">
@@ -35,17 +35,19 @@ export function AiSuggestionPreviewCard({
           ) : null}
           {suggestion.fallbackUsed ? <Badge tone="warning">Safe Fallback</Badge> : null}
         </div>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-sm"
           aria-label="Dismiss AI draft"
           onClick={onDismiss}
-          className="text-muted-foreground hover:text-foreground cursor-pointer"
+          className="h-6 w-6 rounded-lg text-muted-foreground hover:text-foreground"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
+        </Button>
       </div>
 
-      <p className="rounded-lg border border-violet-200/60 bg-white/90 px-2.5 py-2 text-xs text-foreground">
+      <p className="rounded-xl bg-white/90 px-2.5 py-2 text-xs text-foreground">
         {suggestion.text}
       </p>
 
@@ -53,13 +55,14 @@ export function AiSuggestionPreviewCard({
         <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
           <span>Sources:</span>
           {suggestion.sources.map((src) => (
-            <Link
-              key={src.articleId}
-              href={`/app/knowledge/articles/${src.articleId}`}
-              className="rounded border border-violet-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-violet-800 hover:underline"
-            >
-              {src.title}
-            </Link>
+            <Badge key={src.articleId} tone="unknown" className="px-2 py-0.5 text-[10px]">
+              <Link
+                href={`/app/knowledge/articles/${src.articleId}`}
+                className="hover:underline"
+              >
+                {src.title}
+              </Link>
+            </Badge>
           ))}
         </div>
       ) : null}
@@ -118,34 +121,38 @@ export function AiSuggestBar({
     <div className="mb-2 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
-          <NativeSelect
+          <SelectField
+            size="sm"
             value={taskType}
-            onChange={(e) => setTaskType(e.target.value as AiTaskType)}
+            onValueChange={(v) => setTaskType(v as AiTaskType)}
+            options={[
+              { value: 'SUGGEST_REPLY', label: 'Suggest Reply' },
+              { value: 'SUMMARY', label: 'Thread Summary' },
+              { value: 'EXTRACT_ORDER', label: 'Extract Order Info' },
+            ]}
             className="h-7 w-36 text-[11px]"
             aria-label="AI task type"
             disabled={disabled}
-          >
-            <option value="SUGGEST_REPLY">Suggest Reply</option>
-            <option value="SUMMARY">Thread Summary</option>
-            <option value="EXTRACT_ORDER">Extract Order Info</option>
-          </NativeSelect>
-          <NativeSelect
+          />
+          <SelectField
+            size="sm"
             value={locale}
-            onChange={(e) => setLocale(e.target.value as 'bn' | 'en')}
+            onValueChange={(v) => setLocale(v as 'bn' | 'en')}
+            options={[
+              { value: 'bn', label: 'বাংলা' },
+              { value: 'en', label: 'English' },
+            ]}
             className="h-7 w-24 text-[11px]"
             aria-label="AI output language"
             disabled={disabled}
-          >
-            <option value="bn">বাংলা</option>
-            <option value="en">English</option>
-          </NativeSelect>
+          />
           <Button
             type="button"
             size="sm"
             variant="outline"
             disabled={disabled || suggestState.isLoading}
             onClick={() => void handleGenerate()}
-            className="h-7 border-violet-200 bg-violet-50/60 px-2.5 text-[11px] text-violet-900 hover:bg-violet-100/80"
+            className="h-7 rounded-lg border-violet-200/80 bg-violet-50/70 px-2.5 text-[11px] text-violet-900 hover:bg-violet-100/80"
           >
             <Bot className="h-3.5 w-3.5 text-violet-700" aria-hidden="true" />
             <span>{suggestState.isLoading ? 'Drafting...' : 'Suggest AI Reply'}</span>
@@ -154,7 +161,7 @@ export function AiSuggestBar({
       </div>
 
       {errorText ? (
-        <div className="rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 py-1.5 text-[11px] text-amber-900">
+        <div className="rounded-xl bg-amber-50/80 px-2.5 py-1.5 text-[11px] text-amber-900">
           {errorText}
         </div>
       ) : null}

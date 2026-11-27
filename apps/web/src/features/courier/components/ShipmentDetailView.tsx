@@ -17,8 +17,8 @@ import {
   DialogTitle,
   FormField,
   Input,
-  NativeSelect,
   PageHeader,
+  SelectField,
   StateBoundary,
   StatusBadge,
   Textarea,
@@ -127,12 +127,12 @@ export function ShipmentDetailView({
             description={`Order ${shipment.orderNumber} · ${shipment.providerName}`}
             actions={
               <div className="flex flex-wrap items-center gap-2">
-                <Link href={mode === 'staff' ? '/app/operations/courier' : '/portal/courier'}>
-                  <Button variant="outline" size="sm">
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={mode === 'staff' ? '/app/operations/courier' : '/portal/courier'}>
                     <ArrowLeft className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
                     Courier Board
-                  </Button>
-                </Link>
+                  </Link>
+                </Button>
                 <StatusBadge status={shipment.status} />
                 <Button
                   size="sm"
@@ -165,10 +165,10 @@ export function ShipmentDetailView({
           {banner ? (
             <div
               className={cn(
-                'rounded-xl border px-3.5 py-2.5 text-xs',
+                'rounded-xl border-0 px-3.5 py-2.5 text-xs',
                 banner.tone === 'ok'
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                  : 'border-destructive/30 bg-destructive/10 text-destructive',
+                  ? 'bg-emerald-50/80 text-emerald-900'
+                  : 'bg-rose-50/80 text-rose-800',
               )}
             >
               {banner.text}
@@ -176,7 +176,7 @@ export function ShipmentDetailView({
           ) : null}
 
           {shipment.status === 'UNKNOWN' || shipment.reconciliationRequired ? (
-            <Card className="border-violet-300/70 bg-violet-50/70">
+            <Card className="border-0 bg-violet-50/80">
               <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 text-xs">
                 <div className="flex items-center gap-2 text-violet-950">
                   <AlertTriangle className="h-4 w-4 text-violet-700" aria-hidden="true" />
@@ -219,7 +219,7 @@ export function ShipmentDetailView({
                     {events.map((evt) => (
                       <div
                         key={evt.id}
-                        className="rounded-lg border border-border/50 bg-muted/20 p-2.5"
+                        className="rounded-xl border-0 bg-muted/45 p-2.5"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
@@ -281,19 +281,21 @@ export function ShipmentDetailView({
                   <CardContent className="space-y-2.5 p-4 text-xs">
                     <h3 className="text-sm font-semibold text-foreground">Record Tracking Step</h3>
                     <form onSubmit={handleManualUpdate} className="space-y-2">
-                      <FormField label="Normalized Status">
-                        <NativeSelect
+                      <FormField label="Normalized Status" htmlFor="manual-shipment-status">
+                        <SelectField
+                          id="manual-shipment-status"
                           value={manualStatus}
-                          onChange={(e) => setManualStatus(e.target.value as ShipmentStatus)}
-                        >
-                          <option value="PICKED_UP">PICKED_UP</option>
-                          <option value="IN_TRANSIT">IN_TRANSIT</option>
-                          <option value="OUT_FOR_DELIVERY">OUT_FOR_DELIVERY</option>
-                          <option value="DELIVERED">DELIVERED</option>
-                          <option value="FAILED_ATTEMPT">FAILED_ATTEMPT</option>
-                          <option value="RTO_INITIATED">RTO_INITIATED</option>
-                          <option value="RETURNED">RETURNED</option>
-                        </NativeSelect>
+                          onValueChange={(value) => setManualStatus(value as ShipmentStatus)}
+                          options={[
+                            { value: 'PICKED_UP', label: 'PICKED_UP' },
+                            { value: 'IN_TRANSIT', label: 'IN_TRANSIT' },
+                            { value: 'OUT_FOR_DELIVERY', label: 'OUT_FOR_DELIVERY' },
+                            { value: 'DELIVERED', label: 'DELIVERED' },
+                            { value: 'FAILED_ATTEMPT', label: 'FAILED_ATTEMPT' },
+                            { value: 'RTO_INITIATED', label: 'RTO_INITIATED' },
+                            { value: 'RETURNED', label: 'RETURNED' },
+                          ]}
+                        />
                       </FormField>
                       <FormField label="Hub / Rider Note">
                         <Input

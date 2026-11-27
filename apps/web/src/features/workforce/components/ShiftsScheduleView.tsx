@@ -17,10 +17,17 @@ import {
   DialogTitle,
   FormField,
   Input,
-  NativeSelect,
+  Label,
   PageHeader,
+  SelectField,
   StateBoundary,
   StatusBadge,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
   Textarea,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
@@ -77,8 +84,9 @@ export function ShiftHandoverForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
-      <FormField label="Handover Notes">
+      <FormField label="Handover Notes" htmlFor="shift-handover-notes">
         <Textarea
+          id="shift-handover-notes"
           required
           minLength={5}
           value={notes}
@@ -87,30 +95,32 @@ export function ShiftHandoverForm({
         />
       </FormField>
 
-      <FormField label="Reassign Pending Tasks To">
-        <NativeSelect
+      <FormField label="Reassign Pending Tasks To" htmlFor="shift-handover-reassign">
+        <SelectField
+          id="shift-handover-reassign"
+          aria-label="Reassign Pending Tasks To"
           value={reassignToUserId}
-          onChange={(e) => setReassignToUserId(e.target.value)}
-        >
-          <option value="">No task reassignment (notes only)</option>
-          {colleagues.map((c) => (
-            <option key={c.userId} value={c.userId}>
-              {c.fullName} ({c.employeeCode})
-            </option>
-          ))}
-        </NativeSelect>
+          onValueChange={setReassignToUserId}
+          options={[
+            { value: '', label: 'No task reassignment (notes only)' },
+            ...colleagues.map((c) => ({
+              value: c.userId,
+              label: `${c.fullName} (${c.employeeCode})`,
+            })),
+          ]}
+        />
       </FormField>
 
       <div className="space-y-1.5">
         <div className="text-xs font-medium">
           Open Tasks to Hand Over ({selectedTaskIds.size})
         </div>
-        <div className="max-h-44 space-y-1.5 overflow-y-auto rounded-lg border border-border/60 p-2">
+        <div className="max-h-44 space-y-1.5 overflow-y-auto rounded-xl bg-muted/45 p-2.5">
           {openTasks.length === 0 ? (
             <p className="text-xs text-muted-foreground">No open tasks in current scope.</p>
           ) : (
             openTasks.map((t) => (
-              <label key={t.id} className="flex cursor-pointer items-center gap-2 text-xs">
+              <Label key={t.id} className="flex cursor-pointer items-center gap-2 text-xs font-normal">
                 <Checkbox
                   checked={selectedTaskIds.has(t.id)}
                   onCheckedChange={(checked) =>
@@ -124,7 +134,7 @@ export function ShiftHandoverForm({
                 />
                 <span className="flex-1 truncate font-medium">{t.title}</span>
                 <StatusBadge status={t.priority} />
-              </label>
+              </Label>
             ))
           )}
         </div>
@@ -242,10 +252,10 @@ export function ShiftsScheduleView() {
 
       {banner ? (
         <div
-          className={`rounded-xl border px-3.5 py-2.5 text-sm ${
+          className={`rounded-xl px-3.5 py-2.5 text-sm ${
             banner.tone === 'ok'
-              ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900'
-              : 'border-destructive/30 bg-destructive/10 text-destructive'
+              ? 'bg-emerald-50/80 text-emerald-900'
+              : 'bg-rose-50/80 text-destructive'
           }`}
         >
           {banner.text}
@@ -262,27 +272,27 @@ export function ShiftsScheduleView() {
         emptyTitle="No shifts scheduled"
         emptyDescription="Create upcoming operational shifts or inspect past shift handovers."
       >
-        <Card className="border-border/60 shadow-none">
-          <CardContent className="overflow-x-auto p-0">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border/60 bg-muted/40 text-xs font-medium text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-2.5">Date & Window</th>
-                  <th className="px-4 py-2.5">Employee</th>
-                  <th className="px-4 py-2.5">Status</th>
-                  <th className="px-4 py-2.5">Handover Summary</th>
-                  <th className="px-4 py-2.5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/50">
+        <Card className="overflow-hidden">
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>Date & Window</TableHead>
+                  <TableHead>Employee</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Handover Summary</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {shifts.map((shift) => {
                   const canHandover =
                     shift.status !== 'COMPLETED' &&
                     shift.status !== 'CANCELLED' &&
                     (canSchedule || shift.userId === me?.user.id);
                   return (
-                    <tr key={shift.id} className="hover:bg-muted/20">
-                      <td className="px-4 py-3 align-top">
+                    <TableRow key={shift.id}>
+                      <TableCell className="align-top">
                         <div className="flex items-center gap-1.5 font-medium text-foreground">
                           <CalendarClock className="h-3.5 w-3.5 text-primary" />
                           {shift.shiftDate}
@@ -298,12 +308,12 @@ export function ShiftsScheduleView() {
                             minute: '2-digit',
                           })}
                         </div>
-                      </td>
-                      <td className="px-4 py-3 align-top">
+                      </TableCell>
+                      <TableCell className="align-top">
                         <div className="font-medium text-foreground">{shift.employeeName}</div>
                         <div className="text-xs text-muted-foreground">{shift.employeeCode}</div>
-                      </td>
-                      <td className="px-4 py-3 align-top">
+                      </TableCell>
+                      <TableCell className="align-top">
                         <div className="flex flex-wrap gap-1.5">
                           <StatusBadge status={shift.status} />
                           {shift.leaveConflictWarning ? (
@@ -313,11 +323,11 @@ export function ShiftsScheduleView() {
                             </Badge>
                           ) : null}
                         </div>
-                      </td>
-                      <td className="max-w-md px-4 py-3 align-top text-xs text-muted-foreground">
+                      </TableCell>
+                      <TableCell className="max-w-md align-top text-xs text-muted-foreground">
                         {shift.handoverNotes ?? '—'}
-                      </td>
-                      <td className="px-4 py-3 align-top text-right">
+                      </TableCell>
+                      <TableCell className="align-top text-right">
                         {canHandover ? (
                           <Button
                             size="sm"
@@ -328,12 +338,12 @@ export function ShiftsScheduleView() {
                             Handover
                           </Button>
                         ) : null}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </CardContent>
         </Card>
       </StateBoundary>
@@ -347,17 +357,17 @@ export function ShiftsScheduleView() {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreateShift} className="space-y-3">
-            <FormField label="Employee">
-              <NativeSelect
+            <FormField label="Employee" htmlFor="create-shift-employee">
+              <SelectField
+                id="create-shift-employee"
+                aria-label="Employee"
                 value={empId || employees[0]?.id || ''}
-                onChange={(e) => setEmpId(e.target.value)}
-              >
-                {employees.map((emp) => (
-                  <option key={emp.id} value={emp.id}>
-                    {emp.fullName} ({emp.employeeCode})
-                  </option>
-                ))}
-              </NativeSelect>
+                onValueChange={setEmpId}
+                options={employees.map((emp) => ({
+                  value: emp.id,
+                  label: `${emp.fullName} (${emp.employeeCode})`,
+                }))}
+              />
             </FormField>
             <div className="grid gap-3 sm:grid-cols-3">
               <FormField label="Date">

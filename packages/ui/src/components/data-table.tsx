@@ -96,7 +96,7 @@ export function DataTable<T>({
           </Table>
 
           {pagination && pagination.totalPages > 1 ? (
-            <div className="flex items-center justify-between border-t border-border/60 bg-muted/25 px-3 py-2 text-xs text-muted-foreground">
+            <div className="flex items-center justify-between border-t border-border/30 bg-muted/20 px-4 py-2.5 text-xs text-muted-foreground">
               <span className="tabular-nums">Total: {pagination.total}</span>
               <div className="flex items-center gap-2">
                 <Button

@@ -13,8 +13,8 @@ import {
   Button,
   Card,
   CardContent,
-  NativeSelect,
   PageHeader,
+  SelectField,
   StateBoundary,
   StatusBadge,
   cn,
@@ -87,39 +87,37 @@ export function VerificationQueueView() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {(me?.tenants.length ?? 0) > 0 ? (
-              <NativeSelect
+              <SelectField
                 aria-label="Filter verification tenant"
+                size="sm"
                 value={resolvedTenantId}
-                onChange={(e) => {
-                  dispatch(setActiveTenantId(e.target.value || null));
+                onValueChange={(value) => {
+                  dispatch(setActiveTenantId(value || null));
                   setSelectedTaskId(null);
                 }}
+                options={(me?.tenants ?? []).map((t) => ({ value: t.id, label: t.name }))}
                 className="w-48"
-              >
-                {me?.tenants.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </NativeSelect>
+              />
             ) : null}
 
-            <NativeSelect
+            <SelectField
               aria-label="Filter verification status"
+              size="sm"
               value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value as VerificationTaskStatus | '');
+              onValueChange={(value) => {
+                setStatusFilter(value as VerificationTaskStatus | '');
                 setSelectedTaskId(null);
               }}
+              options={[
+                { value: '', label: 'All Queue States' },
+                { value: 'PENDING', label: 'Pending' },
+                { value: 'CALLBACK_SCHEDULED', label: 'Callback Scheduled' },
+                { value: 'ESCALATED', label: 'Escalated' },
+                { value: 'CONFIRMED', label: 'Confirmed' },
+                { value: 'CANCELLED', label: 'Cancelled' },
+              ]}
               className="w-44"
-            >
-              <option value="">All Queue States</option>
-              <option value="PENDING">Pending</option>
-              <option value="CALLBACK_SCHEDULED">Callback Scheduled</option>
-              <option value="ESCALATED">Escalated</option>
-              <option value="CONFIRMED">Confirmed</option>
-              <option value="CANCELLED">Cancelled</option>
-            </NativeSelect>
+            />
 
             <Button
               type="button"
@@ -154,8 +152,8 @@ export function VerificationQueueView() {
                   type="button"
                   onClick={() => setSelectedTaskId(task.id)}
                   className={cn(
-                    'w-full cursor-pointer rounded-xl border bg-card p-3 text-left transition-colors hover:bg-muted/35',
-                    isSelected ? 'border-primary/70 bg-primary/5' : 'border-border/60',
+                    'w-full cursor-pointer rounded-xl border bg-card p-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/25 hover:bg-muted/35',
+                    isSelected ? 'border-primary/60 bg-primary/5' : 'border-border/35',
                   )}
                 >
                   <div className="flex items-start justify-between gap-2">

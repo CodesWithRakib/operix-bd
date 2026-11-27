@@ -20,10 +20,16 @@ import {
   DialogTitle,
   FormField,
   Input,
-  NativeSelect,
   PageHeader,
+  SelectField,
   StateBoundary,
   StatusBadge,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
   Tabs,
   TabsContent,
   TabsList,
@@ -183,10 +189,10 @@ export function AttendanceLeavesView() {
 
       {banner ? (
         <div
-          className={`rounded-xl border px-3.5 py-2.5 text-sm ${
+          className={`rounded-xl px-3.5 py-2.5 text-sm ${
             banner.tone === 'ok'
-              ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900'
-              : 'border-destructive/30 bg-destructive/10 text-destructive'
+              ? 'bg-emerald-50/80 text-emerald-900'
+              : 'bg-rose-50/80 text-destructive'
           }`}
         >
           {banner.text}
@@ -210,34 +216,34 @@ export function AttendanceLeavesView() {
             emptyTitle="No attendance entries logged"
             emptyDescription="Click Clock In Now above to begin today's attendance log."
           >
-            <Card className="border-border/60 shadow-none">
-              <CardContent className="overflow-x-auto p-0">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-border/60 bg-muted/40 text-xs font-medium text-muted-foreground">
-                    <tr>
-                      <th className="px-4 py-2.5">Work Date</th>
-                      <th className="px-4 py-2.5">Employee</th>
-                      <th className="px-4 py-2.5">Clock In</th>
-                      <th className="px-4 py-2.5">Clock Out</th>
-                      <th className="px-4 py-2.5">Status & Audit Note</th>
-                      {canManage ? <th className="px-4 py-2.5 text-right">Actions</th> : null}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/50">
+            <Card className="overflow-hidden">
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead>Work Date</TableHead>
+                      <TableHead>Employee</TableHead>
+                      <TableHead>Clock In</TableHead>
+                      <TableHead>Clock Out</TableHead>
+                      <TableHead>Status & Audit Note</TableHead>
+                      {canManage ? <TableHead className="text-right">Actions</TableHead> : null}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {attendanceRows.map((row) => (
-                      <tr key={row.id} className="hover:bg-muted/20">
-                        <td className="px-4 py-3 font-medium text-foreground">{row.workDate}</td>
-                        <td className="px-4 py-3">
+                      <TableRow key={row.id}>
+                        <TableCell className="font-medium text-foreground">{row.workDate}</TableCell>
+                        <TableCell>
                           <div className="font-medium text-foreground">{row.employeeName}</div>
                           <div className="text-xs text-muted-foreground">{row.employeeCode}</div>
-                        </td>
-                        <td className="px-4 py-3 text-xs text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
                           {new Date(row.clockInAt).toLocaleString()}
-                        </td>
-                        <td className="px-4 py-3 text-xs text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
                           {row.clockOutAt ? new Date(row.clockOutAt).toLocaleString() : 'Active'}
-                        </td>
-                        <td className="px-4 py-3">
+                        </TableCell>
+                        <TableCell>
                           <div className="flex flex-col items-start gap-1">
                             <StatusBadge status={row.status} />
                             {row.correctionReason ? (
@@ -246,9 +252,9 @@ export function AttendanceLeavesView() {
                               </span>
                             ) : null}
                           </div>
-                        </td>
+                        </TableCell>
                         {canManage ? (
-                          <td className="px-4 py-3 text-right">
+                          <TableCell className="text-right">
                             <Button
                               size="sm"
                               variant="outline"
@@ -261,12 +267,12 @@ export function AttendanceLeavesView() {
                               <FileEdit className="h-3.5 w-3.5" />
                               Adjust
                             </Button>
-                          </td>
+                          </TableCell>
                         ) : null}
-                      </tr>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </CardContent>
             </Card>
           </StateBoundary>
@@ -283,42 +289,42 @@ export function AttendanceLeavesView() {
             emptyTitle="No leave requests"
             emptyDescription="Submitted annual, casual, or sick leave requests appear here."
           >
-            <Card className="border-border/60 shadow-none">
-              <CardContent className="overflow-x-auto p-0">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-border/60 bg-muted/40 text-xs font-medium text-muted-foreground">
-                    <tr>
-                      <th className="px-4 py-2.5">Dates</th>
-                      <th className="px-4 py-2.5">Employee</th>
-                      <th className="px-4 py-2.5">Type & Reason</th>
-                      <th className="px-4 py-2.5">Status</th>
-                      {canManage ? <th className="px-4 py-2.5 text-right">Decision</th> : null}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/50">
+            <Card className="overflow-hidden">
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead>Dates</TableHead>
+                      <TableHead>Employee</TableHead>
+                      <TableHead>Type & Reason</TableHead>
+                      <TableHead>Status</TableHead>
+                      {canManage ? <TableHead className="text-right">Decision</TableHead> : null}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {leaveRows.map((lv) => {
                       const canDecideRow =
                         canManage &&
                         lv.status === 'PENDING' &&
                         lv.employeeUserId !== me?.user.id;
                       return (
-                        <tr key={lv.id} className="hover:bg-muted/20">
-                          <td className="px-4 py-3 text-xs font-medium text-foreground">
+                        <TableRow key={lv.id}>
+                          <TableCell className="text-xs font-medium text-foreground">
                             {lv.startDate} → {lv.endDate}
-                          </td>
-                          <td className="px-4 py-3">
+                          </TableCell>
+                          <TableCell>
                             <div className="font-medium text-foreground">{lv.employeeName}</div>
                             <div className="text-xs text-muted-foreground">{lv.employeeCode}</div>
-                          </td>
-                          <td className="px-4 py-3">
+                          </TableCell>
+                          <TableCell>
                             <div className="text-xs font-medium text-foreground">{lv.leaveType}</div>
                             <div className="text-xs text-muted-foreground">{lv.reason}</div>
-                          </td>
-                          <td className="px-4 py-3">
+                          </TableCell>
+                          <TableCell>
                             <StatusBadge status={lv.status} />
-                          </td>
+                          </TableCell>
                           {canManage ? (
-                            <td className="px-4 py-3 text-right">
+                            <TableCell className="text-right">
                               {canDecideRow ? (
                                 <div className="flex justify-end gap-1.5">
                                   <Button
@@ -344,13 +350,13 @@ export function AttendanceLeavesView() {
                                   {lv.employeeUserId === me?.user.id ? 'Self-decision blocked' : '—'}
                                 </span>
                               )}
-                            </td>
+                            </TableCell>
                           ) : null}
-                        </tr>
+                        </TableRow>
                       );
                     })}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </CardContent>
             </Card>
           </StateBoundary>
@@ -366,19 +372,23 @@ export function AttendanceLeavesView() {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCorrectSubmit} className="space-y-3">
-            <FormField label="Status">
-              <NativeSelect
+            <FormField label="Status" htmlFor="attendance-correct-status">
+              <SelectField
+                id="attendance-correct-status"
+                aria-label="Status"
                 value={correctedStatus}
-                onChange={(e) => setCorrectedStatus(e.target.value as AttendanceStatus)}
-              >
-                <option value="ADJUSTED">ADJUSTED</option>
-                <option value="PRESENT">PRESENT</option>
-                <option value="LATE">LATE</option>
-                <option value="ABSENT">ABSENT</option>
-              </NativeSelect>
+                onValueChange={(v) => setCorrectedStatus(v as AttendanceStatus)}
+                options={[
+                  { value: 'ADJUSTED', label: 'ADJUSTED' },
+                  { value: 'PRESENT', label: 'PRESENT' },
+                  { value: 'LATE', label: 'LATE' },
+                  { value: 'ABSENT', label: 'ABSENT' },
+                ]}
+              />
             </FormField>
-            <FormField label="Audit Correction Reason (min 5 chars)">
+            <FormField label="Audit Correction Reason (min 5 chars)" htmlFor="attendance-correct-reason">
               <Textarea
+                id="attendance-correct-reason"
                 required
                 minLength={5}
                 value={correctionReason}
@@ -407,17 +417,20 @@ export function AttendanceLeavesView() {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleLeaveSubmit} className="space-y-3">
-            <FormField label="Leave Type">
-              <NativeSelect
+            <FormField label="Leave Type" htmlFor="leave-request-type">
+              <SelectField
+                id="leave-request-type"
+                aria-label="Leave Type"
                 value={leaveType}
-                onChange={(e) => setLeaveType(e.target.value as LeaveType)}
-              >
-                <option value="CASUAL">CASUAL</option>
-                <option value="SICK">SICK</option>
-                <option value="ANNUAL">ANNUAL</option>
-                <option value="EMERGENCY">EMERGENCY</option>
-                <option value="UNPAID">UNPAID</option>
-              </NativeSelect>
+                onValueChange={(v) => setLeaveType(v as LeaveType)}
+                options={[
+                  { value: 'CASUAL', label: 'CASUAL' },
+                  { value: 'SICK', label: 'SICK' },
+                  { value: 'ANNUAL', label: 'ANNUAL' },
+                  { value: 'EMERGENCY', label: 'EMERGENCY' },
+                  { value: 'UNPAID', label: 'UNPAID' },
+                ]}
+              />
             </FormField>
             <div className="grid gap-3 sm:grid-cols-2">
               <FormField label="Start Date">

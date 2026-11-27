@@ -15,7 +15,7 @@ import {
   type SavedReplyDto,
 } from '@operix/contracts';
 import { BookOpen, Lock, Paperclip, Send, Sparkles, X } from 'lucide-react';
-import { Badge, Button, Checkbox, Input, Label, Textarea, cn } from '@operix/ui';
+import { Badge, Button, Checkbox, Input, Label, Textarea, ToggleGroup, ToggleGroupItem, cn } from '@operix/ui';
 import { useAppSelector } from '../../../store/hooks';
 import { AiSuggestBar } from '../../automation/components/AiSuggestBar';
 import { KbQuickSearchDrawer } from '../../knowledge/components/KbQuickSearchDrawer';
@@ -198,46 +198,32 @@ export function ComposerPane({
   return (
     <div
       className={cn(
-        'border-t border-border/60 p-3 transition-colors',
+        'border-t border-border/35 p-3 transition-colors',
         mode === 'note' ? 'bg-amber-50/70' : 'bg-card',
       )}
     >
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex rounded-lg border border-border/60 bg-muted/50 p-0.5 text-xs">
-          <button
-            type="button"
-            onClick={() => {
-              setMode('reply');
-              setErrorMsg(null);
-            }}
-            className={cn(
-              'rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer',
-              mode === 'reply'
-                ? 'border border-border/60 bg-card text-foreground'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            Customer Reply
-          </button>
+        <ToggleGroup
+          type="single"
+          aria-label="Composer mode"
+          value={mode}
+          onValueChange={(val) => {
+            if (!val) return;
+            setMode(val as 'reply' | 'note');
+            setErrorMsg(null);
+          }}
+        >
+          <ToggleGroupItem value="reply">Customer Reply</ToggleGroupItem>
           {allowNoteMode ? (
-            <button
-              type="button"
-              onClick={() => {
-                setMode('note');
-                setErrorMsg(null);
-              }}
-              className={cn(
-                'inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer',
-                mode === 'note'
-                  ? 'border border-amber-300 bg-amber-100 text-amber-950'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
+            <ToggleGroupItem
+              value="note"
+              className="data-[state=on]:bg-amber-100 data-[state=on]:text-amber-950"
             >
               <Lock className="h-3 w-3" aria-hidden="true" />
               <span>Internal Note</span>
-            </button>
+            </ToggleGroupItem>
           ) : null}
-        </div>
+        </ToggleGroup>
 
         {mode === 'reply' ? (
           <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -261,12 +247,12 @@ export function ComposerPane({
       </div>
 
       {mode === 'note' ? (
-        <div className="mb-2 flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-100/80 px-2.5 py-1.5 text-xs font-medium text-amber-950">
+        <div className="mb-2 flex items-center gap-2 rounded-xl bg-amber-100/80 px-3 py-1.5 text-xs font-medium text-amber-950">
           <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>Internal Note Mode — Not visible to customer and never dispatched to channels.</span>
         </div>
       ) : !policyCheck.allowed ? (
-        <div className="mb-2 space-y-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+        <div className="mb-2 space-y-2 rounded-xl bg-amber-50/80 px-3 py-2 text-xs text-amber-900">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p>{policyCheck.messageEn}</p>
             {policyCheck.reasonCode === 'CHANNEL_INACTIVE' ? (
@@ -280,13 +266,14 @@ export function ComposerPane({
           </div>
           {(conversation.channel === 'MESSENGER' || conversation.channel === 'INSTAGRAM') &&
           conversation.humanAgentEligibleUntil ? (
-            <label className="flex items-center gap-2 text-[11px] font-medium cursor-pointer">
+            <Label htmlFor="human-agent-tag-checkbox" className="cursor-pointer gap-2 text-[11px]">
               <Checkbox
+                id="human-agent-tag-checkbox"
                 checked={useHumanAgentTag}
                 onCheckedChange={(checked) => setUseHumanAgentTag(Boolean(checked))}
               />
               <span>Enable Meta HUMAN_AGENT 7-day extended reply tag</span>
-            </label>
+            </Label>
           ) : null}
           {conversation.channel === 'WHATSAPP' ? (
             <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -310,17 +297,19 @@ export function ComposerPane({
       ) : null}
 
       {showSlashAutocomplete && slashMatches.length > 0 ? (
-        <div className="mb-2 max-h-40 overflow-y-auto rounded-lg border border-border/60 bg-popover p-1 text-xs">
+        <div className="mb-2 max-h-40 overflow-y-auto rounded-xl border border-border/35 bg-popover p-1 text-xs">
           {slashMatches.map((sr) => (
-            <button
+            <Button
               key={sr.id}
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={() => setText(sr.bodyEn)}
-              className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left hover:bg-muted cursor-pointer"
+              className="h-auto w-full justify-between gap-2 rounded-lg px-2 py-1.5 text-left font-normal"
             >
               <span className="font-mono text-[11px] font-semibold text-primary">/{sr.shortcut}</span>
               <span className="truncate text-muted-foreground">{sr.title}</span>
-            </button>
+            </Button>
           ))}
         </div>
       ) : null}
@@ -328,22 +317,25 @@ export function ComposerPane({
       {attachments.length > 0 && mode === 'reply' ? (
         <div className="mb-2 flex flex-wrap gap-1.5">
           {attachments.map((att) => (
-            <span
+            <Badge
               key={att.objectKey}
-              className="inline-flex items-center gap-1 rounded-md border border-border/60 bg-muted/40 px-2 py-0.5 text-[11px]"
+              tone="neutral"
+              className="gap-1 py-0.5 pr-1 text-[11px]"
             >
               <span className="max-w-44 truncate">{att.fileName}</span>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon-sm"
                 aria-label={`Remove ${att.fileName}`}
                 onClick={() =>
                   setAttachments((prev) => prev.filter((item) => item.objectKey !== att.objectKey))
                 }
-                className="text-muted-foreground hover:text-foreground cursor-pointer"
+                className="h-4 w-4 rounded-full p-0 text-muted-foreground hover:bg-muted-foreground/15 hover:text-foreground"
               >
                 <X className="h-3 w-3" aria-hidden="true" />
-              </button>
-            </span>
+              </Button>
+            </Badge>
           ))}
         </div>
       ) : null}
@@ -370,21 +362,22 @@ export function ComposerPane({
           disabled={mode === 'reply' ? !canSendMessage : !allowNoteMode}
           className={cn(
             'min-h-20 resize-none text-xs',
-            mode === 'note' ? 'border-amber-300 bg-white' : '',
+            mode === 'note' ? 'border-amber-200/80 bg-white' : '',
           )}
         />
 
         {errorMsg ? <p className="text-xs text-rose-600">{errorMsg}</p> : null}
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {mode === 'reply' ? (
               <>
-                <input
+                <Input
                   ref={fileInputRef}
                   type="file"
                   accept={ALLOWED_UPLOAD_MIME_TYPES.join(',')}
                   onChange={handleFileSelected}
+                  aria-label="Upload attachment"
                   className="hidden"
                 />
                 <Button

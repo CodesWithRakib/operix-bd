@@ -14,8 +14,8 @@ import {
   CardContent,
   DataTable,
   Input,
-  NativeSelect,
   PageHeader,
+  SelectField,
   StatusBadge,
   type DataTableColumn,
 } from '@operix/ui';
@@ -133,21 +133,17 @@ export function InventoryView() {
         description="Track low-stock thresholds and audit every append-only stock reserve, adjustment, and release."
         actions={
           (me?.tenants.length ?? 0) > 0 ? (
-            <NativeSelect
+            <SelectField
               aria-label="Select tenant workspace"
+              size="sm"
               value={resolvedTenantId}
-              onChange={(e) => {
-                dispatch(setActiveTenantId(e.target.value || null));
+              onValueChange={(value) => {
+                dispatch(setActiveTenantId(value || null));
                 setPage(1);
               }}
+              options={(me?.tenants ?? []).map((t) => ({ value: t.id, label: t.name }))}
               className="w-52"
-            >
-              {me?.tenants.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </NativeSelect>
+            />
           ) : null
         }
       />
@@ -168,7 +164,7 @@ export function InventoryView() {
               {lowStockVariants.map((v) => (
                 <div
                   key={v.id}
-                  className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/20 px-3 py-2"
+                  className="flex items-center justify-between rounded-xl border-0 bg-muted/45 px-3 py-2.5"
                 >
                   <div className="min-w-0">
                     <p className="truncate text-xs font-medium text-foreground">{v.productName}</p>
@@ -222,22 +218,23 @@ export function InventoryView() {
           />
         </div>
 
-        <NativeSelect
+        <SelectField
           aria-label="Filter by movement type"
           value={movementType}
-          onChange={(e) => {
-            setMovementType(e.target.value as InventoryMovementType | '');
+          onValueChange={(value) => {
+            setMovementType(value as InventoryMovementType | '');
             setPage(1);
           }}
+          options={[
+            { value: '', label: 'All Movements' },
+            { value: 'ORDER_RESERVE', label: 'Order Reserve' },
+            { value: 'ORDER_RELEASE', label: 'Order Release' },
+            { value: 'MANUAL_ADJUST', label: 'Manual Adjust' },
+            { value: 'CSV_IMPORT', label: 'CSV Import' },
+            { value: 'RETURN_RESTOCK', label: 'Return Restock' },
+          ]}
           className="w-48"
-        >
-          <option value="">All Movements</option>
-          <option value="ORDER_RESERVE">Order Reserve</option>
-          <option value="ORDER_RELEASE">Order Release</option>
-          <option value="MANUAL_ADJUST">Manual Adjust</option>
-          <option value="CSV_IMPORT">CSV Import</option>
-          <option value="RETURN_RESTOCK">Return Restock</option>
-        </NativeSelect>
+        />
       </div>
 
       <DataTable

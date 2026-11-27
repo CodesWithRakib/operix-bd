@@ -18,9 +18,9 @@ import {
   DialogTitle,
   FormField,
   Input,
-  NativeSelect,
   PageHeader,
   PermissionGate,
+  SelectField,
   StateBoundary,
   StatusBadge,
   type DataTableColumn,
@@ -140,15 +140,12 @@ export function PaymentsWorkspaceView() {
       className: 'text-right',
       render: (row) =>
         row.proofDownloadUrl ? (
-          <a
-            href={row.proofDownloadUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex h-7 items-center gap-1 rounded-md border border-border/60 px-2 text-[11px] font-medium hover:bg-muted/50"
-          >
-            <FileText className="h-3 w-3" aria-hidden="true" />
-            <span>Receipt</span>
-          </a>
+          <Button asChild variant="outline" size="sm" className="h-7 px-2 text-[11px]">
+            <a href={row.proofDownloadUrl} target="_blank" rel="noreferrer">
+              <FileText className="h-3 w-3" aria-hidden="true" />
+              <span>Receipt</span>
+            </a>
+          </Button>
         ) : (
           <span className="text-[11px] text-muted-foreground">—</span>
         ),
@@ -169,18 +166,21 @@ export function PaymentsWorkspaceView() {
           title="Subscription Payments & MFS Reconciliation"
           description="Server-validated SSLCommerz/gateway transactions and manual bKash/Nagad/Bank proof reconciliation."
           actions={
-            <div className="flex flex-wrap gap-2">
-              <NativeSelect
+            <div className="flex flex-wrap items-center gap-2">
+              <SelectField
+                size="sm"
                 aria-label="Filter payment status"
+                className="w-40"
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-              >
-                <option value="">All Statuses</option>
-                <option value="VALIDATED">VALIDATED</option>
-                <option value="PENDING">PENDING</option>
-                <option value="UNKNOWN">UNKNOWN</option>
-                <option value="FAILED">FAILED</option>
-              </NativeSelect>
+                onValueChange={setStatusFilter}
+                options={[
+                  { value: '', label: 'All Statuses' },
+                  { value: 'VALIDATED', label: 'VALIDATED' },
+                  { value: 'PENDING', label: 'PENDING' },
+                  { value: 'UNKNOWN', label: 'UNKNOWN' },
+                  { value: 'FAILED', label: 'FAILED' },
+                ]}
+              />
               <PermissionGate allowed={canReconcile}>
                 <Button type="button" size="sm" onClick={() => setReconcileOpen(true)}>
                   <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -192,7 +192,7 @@ export function PaymentsWorkspaceView() {
         />
 
         {unknownCount > 0 ? (
-          <div className="flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-xs text-amber-800 dark:text-amber-300">
+          <div className="flex items-center gap-2 rounded-xl bg-amber-50/80 px-4 py-2.5 text-xs text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
             <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
               {unknownCount} payment(s) returned gateway validation timeouts (`UNKNOWN`) and are queued for background reconciliation; invoices are never prematurely marked PAID.
@@ -201,22 +201,23 @@ export function PaymentsWorkspaceView() {
         ) : null}
 
         {bannerSuccess ? (
-          <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
+          <div className="rounded-xl bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200">
             {bannerSuccess}
           </div>
         ) : null}
         {bannerError ? (
-          <div className="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+          <div className="rounded-xl bg-rose-50/80 px-3.5 py-2.5 text-xs text-rose-800 dark:bg-rose-950/30 dark:text-rose-200">
             {bannerError}
           </div>
         ) : null}
 
-        <Card className="border-border/60 shadow-none">
+        <Card>
           <CardHeader>
             <CardTitle className="text-sm font-semibold">Transactions ({rows.length})</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             <DataTable
+              className="rounded-none border-0 border-t border-border/30"
               columns={columns}
               data={rows}
               getRowKey={(r) => r.id}
@@ -235,36 +236,39 @@ export function PaymentsWorkspaceView() {
               </DialogDescription>
             </DialogHeader>
             <form onSubmit={(e) => void handleReconcile(e)} className="space-y-3">
-              <FormField label="Open Invoice">
-                <NativeSelect
+              <FormField label="Open Invoice" htmlFor="rec-invoice">
+                <SelectField
+                  id="rec-invoice"
                   value={invoiceId}
-                  onChange={(e) => {
-                    const id = e.target.value;
+                  onValueChange={(id) => {
                     setInvoiceId(id);
                     const inv = openInvoices.find((i) => i.id === id);
                     if (inv) setAmountBdt((inv.balanceDueMinor / 100).toFixed(2));
                   }}
-                >
-                  <option value="">Select open invoice...</option>
-                  {openInvoices.map((inv) => (
-                    <option key={inv.id} value={inv.id}>
-                      {inv.invoiceNumber} — {inv.tenantName} (Due {formatMoney(inv.balanceDueMinor)})
-                    </option>
-                  ))}
-                </NativeSelect>
+                  options={[
+                    { value: '', label: 'Select open invoice...' },
+                    ...openInvoices.map((inv) => ({
+                      value: inv.id,
+                      label: `${inv.invoiceNumber} — ${inv.tenantName} (Due ${formatMoney(inv.balanceDueMinor)})`,
+                    })),
+                  ]}
+                />
               </FormField>
               <div className="grid grid-cols-2 gap-3">
-                <FormField label="Channel">
-                  <NativeSelect
+                <FormField label="Channel" htmlFor="rec-channel">
+                  <SelectField
+                    id="rec-channel"
                     value={provider}
-                    onChange={(e) => setProvider(e.target.value as 'MANUAL_MFS' | 'MANUAL_BANK')}
-                  >
-                    <option value="MANUAL_MFS">MANUAL MFS (bKash / Nagad)</option>
-                    <option value="MANUAL_BANK">MANUAL BANK (BEFTN / NPSB)</option>
-                  </NativeSelect>
+                    onValueChange={(v) => setProvider(v as 'MANUAL_MFS' | 'MANUAL_BANK')}
+                    options={[
+                      { value: 'MANUAL_MFS', label: 'MANUAL MFS (bKash / Nagad)' },
+                      { value: 'MANUAL_BANK', label: 'MANUAL BANK (BEFTN / NPSB)' },
+                    ]}
+                  />
                 </FormField>
-                <FormField label="Amount Paid (BDT)">
+                <FormField label="Amount Paid (BDT)" htmlFor="rec-amount">
                   <Input
+                    id="rec-amount"
                     type="number"
                     step="0.01"
                     min="1"
@@ -274,16 +278,18 @@ export function PaymentsWorkspaceView() {
                   />
                 </FormField>
               </div>
-              <FormField label="Bank Reference / MFS TxID">
+              <FormField label="Bank Reference / MFS TxID" htmlFor="rec-ref">
                 <Input
+                  id="rec-ref"
                   value={providerReference}
                   onChange={(e) => setProviderReference(e.target.value)}
                   placeholder="BKASH-TXN-8J92KL"
                   required
                 />
               </FormField>
-              <FormField label="Verification Notes">
+              <FormField label="Verification Notes" htmlFor="rec-notes">
                 <Input
+                  id="rec-notes"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Verified against Operix BRAC Bank statement"

@@ -74,7 +74,7 @@ export function CrmPipelineBoardView() {
       />
 
       {moveError ? (
-        <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+        <div className="rounded-xl border-0 bg-rose-50/80 px-3 py-2 text-xs text-rose-700">
           {moveError}
         </div>
       ) : null}
@@ -103,9 +103,9 @@ export function CrmPipelineBoardView() {
                   const found = leads.find((l) => l.id === draggedId);
                   if (found) void handleMove(found, stage);
                 }}
-                className="flex min-w-[210px] flex-col gap-2 rounded-lg border border-border/60 bg-muted/30 p-2.5"
+                className="flex min-w-[210px] flex-col gap-2 rounded-2xl border-0 bg-muted/45 p-2.5"
               >
-                <div className="flex items-center justify-between border-b border-border/50 pb-2">
+                <div className="flex items-center justify-between border-b border-border/30 pb-2">
                   <StatusBadge status={stage} />
                   <span className="text-[11px] font-medium tabular-nums text-muted-foreground">
                     {stageLeads.length} ({totalOrders})
@@ -120,7 +120,7 @@ export function CrmPipelineBoardView() {
                         key={lead.id}
                         draggable
                         onDragStart={(e) => e.dataTransfer.setData('text/plain', lead.id)}
-                        className="cursor-grab border-border/70 active:cursor-grabbing"
+                        className="cursor-grab active:cursor-grabbing"
                       >
                         <CardContent className="space-y-2 p-2.5 text-xs">
                           <Link

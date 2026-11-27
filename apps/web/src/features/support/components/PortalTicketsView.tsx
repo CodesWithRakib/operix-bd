@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import type { TicketCategory, PriorityLevel, TicketRelatedEntityType } from '@operix/contracts';
 import { ArrowLeft, LifeBuoy, Paperclip, Plus, Send } from 'lucide-react';
 import {
+  Badge,
   Button,
   Card,
   CardContent,
@@ -19,8 +20,8 @@ import {
   DialogTitle,
   Input,
   Label,
-  NativeSelect,
   PageHeader,
+  SelectField,
   StateBoundary,
   StatusBadge,
   Textarea,
@@ -169,63 +170,69 @@ function PortalTicketsQueueView() {
             <Label htmlFor="portal-ticket-status" className="text-[11px]">
               Status
             </Label>
-            <NativeSelect
+            <SelectField
               id="portal-ticket-status"
+              size="sm"
               value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
+              onValueChange={(v) => {
+                setStatusFilter(v);
                 setPage(1);
               }}
-            >
-              <option value="ALL">All Statuses</option>
-              <option value="OPEN">Open</option>
-              <option value="IN_PROGRESS">In Progress</option>
-              <option value="WAITING_ON_CLIENT">Waiting on You</option>
-              <option value="ESCALATED">Escalated</option>
-              <option value="RESOLVED">Resolved</option>
-              <option value="CLOSED">Closed</option>
-            </NativeSelect>
+              options={[
+                { value: 'ALL', label: 'All Statuses' },
+                { value: 'OPEN', label: 'Open' },
+                { value: 'IN_PROGRESS', label: 'In Progress' },
+                { value: 'WAITING_ON_CLIENT', label: 'Waiting on You' },
+                { value: 'ESCALATED', label: 'Escalated' },
+                { value: 'RESOLVED', label: 'Resolved' },
+                { value: 'CLOSED', label: 'Closed' },
+              ]}
+            />
           </div>
           <div className="w-36 space-y-1">
             <Label htmlFor="portal-ticket-priority" className="text-[11px]">
               Priority
             </Label>
-            <NativeSelect
+            <SelectField
               id="portal-ticket-priority"
+              size="sm"
               value={priorityFilter}
-              onChange={(e) => {
-                setPriorityFilter(e.target.value);
+              onValueChange={(v) => {
+                setPriorityFilter(v);
                 setPage(1);
               }}
-            >
-              <option value="ALL">All Priorities</option>
-              <option value="URGENT">Urgent</option>
-              <option value="HIGH">High</option>
-              <option value="NORMAL">Normal</option>
-              <option value="LOW">Low</option>
-            </NativeSelect>
+              options={[
+                { value: 'ALL', label: 'All Priorities' },
+                { value: 'URGENT', label: 'Urgent' },
+                { value: 'HIGH', label: 'High' },
+                { value: 'NORMAL', label: 'Normal' },
+                { value: 'LOW', label: 'Low' },
+              ]}
+            />
           </div>
           <div className="w-48 space-y-1">
             <Label htmlFor="portal-ticket-category" className="text-[11px]">
               Category
             </Label>
-            <NativeSelect
+            <SelectField
               id="portal-ticket-category"
+              size="sm"
               value={categoryFilter}
-              onChange={(e) => {
-                setCategoryFilter(e.target.value);
+              onValueChange={(v) => {
+                setCategoryFilter(v);
                 setPage(1);
               }}
-            >
-              <option value="ALL">All Categories</option>
-              <option value="ORDERS_DELIVERY">Orders & Delivery</option>
-              <option value="BILLING_INVOICE">Billing & Invoice</option>
-              <option value="RETURNS_REFUNDS">Returns & Refunds</option>
-              <option value="CHANNELS_INTEGRATION">Channels & Integration</option>
-              <option value="ACCOUNT_POLICY">Account & Policy</option>
-              <option value="TECHNICAL_ESCALATION">Technical Escalation</option>
-              <option value="GENERAL">General</option>
-            </NativeSelect>
+              options={[
+                { value: 'ALL', label: 'All Categories' },
+                { value: 'ORDERS_DELIVERY', label: 'Orders & Delivery' },
+                { value: 'BILLING_INVOICE', label: 'Billing & Invoice' },
+                { value: 'RETURNS_REFUNDS', label: 'Returns & Refunds' },
+                { value: 'CHANNELS_INTEGRATION', label: 'Channels & Integration' },
+                { value: 'ACCOUNT_POLICY', label: 'Account & Policy' },
+                { value: 'TECHNICAL_ESCALATION', label: 'Technical Escalation' },
+                { value: 'GENERAL', label: 'General' },
+              ]}
+            />
           </div>
         </CardContent>
       </Card>
@@ -240,63 +247,59 @@ function PortalTicketsQueueView() {
         emptyTitle="No support tickets found"
         emptyDescription="Click New Ticket above if you need assistance from your dedicated Operix operations team."
       >
-        <Card>
-          <CardContent className="p-0">
-            <DataTable
-              data={rows}
-              getRowKey={(r) => r.id}
-              columns={[
-                {
-                  key: 'ticket',
-                  header: 'Ticket',
-                  render: (row) => (
-                    <Link href={`/portal/tickets/${row.id}`} className="block hover:underline">
-                      <p className="font-mono text-[11px] font-semibold text-primary">
-                        {row.ticketNumber}
-                      </p>
-                      <p className="text-xs font-medium text-foreground">{row.subject}</p>
-                    </Link>
-                  ),
-                },
-                {
-                  key: 'category',
-                  header: 'Category',
-                  render: (row) => (
-                    <span className="text-xs text-muted-foreground">
-                      {row.category.replaceAll('_', ' ')}
-                    </span>
-                  ),
-                },
-                {
-                  key: 'priority',
-                  header: 'Priority',
-                  render: (row) => <StatusBadge status={row.priority} />,
-                },
-                {
-                  key: 'sla',
-                  header: 'SLA',
-                  render: (row) => (
-                    <TicketSlaBadge state={row.slaState} remainingMinutes={row.slaRemainingMinutes} />
-                  ),
-                },
-                {
-                  key: 'status',
-                  header: 'Status',
-                  render: (row) => <StatusBadge status={row.status} />,
-                },
-                {
-                  key: 'updated',
-                  header: 'Updated',
-                  render: (row) => (
-                    <span className="text-xs text-muted-foreground">
-                      {formatDhakaDateTime(row.updatedAt)}
-                    </span>
-                  ),
-                },
-              ]}
-            />
-          </CardContent>
-        </Card>
+        <DataTable
+          data={rows}
+          getRowKey={(r) => r.id}
+          columns={[
+            {
+              key: 'ticket',
+              header: 'Ticket',
+              render: (row) => (
+                <Link href={`/portal/tickets/${row.id}`} className="block hover:underline">
+                  <p className="font-mono text-[11px] font-semibold text-primary">
+                    {row.ticketNumber}
+                  </p>
+                  <p className="text-xs font-medium text-foreground">{row.subject}</p>
+                </Link>
+              ),
+            },
+            {
+              key: 'category',
+              header: 'Category',
+              render: (row) => (
+                <span className="text-xs text-muted-foreground">
+                  {row.category.replaceAll('_', ' ')}
+                </span>
+              ),
+            },
+            {
+              key: 'priority',
+              header: 'Priority',
+              render: (row) => <StatusBadge status={row.priority} />,
+            },
+            {
+              key: 'sla',
+              header: 'SLA',
+              render: (row) => (
+                <TicketSlaBadge state={row.slaState} remainingMinutes={row.slaRemainingMinutes} />
+              ),
+            },
+            {
+              key: 'status',
+              header: 'Status',
+              render: (row) => <StatusBadge status={row.status} />,
+            },
+            {
+              key: 'updated',
+              header: 'Updated',
+              render: (row) => (
+                <span className="text-xs text-muted-foreground">
+                  {formatDhakaDateTime(row.updatedAt)}
+                </span>
+              ),
+            },
+          ]}
+        />
 
         {pagination && pagination.type === 'offset' && pagination.totalPages > 1 ? (
           <div className="flex items-center justify-end gap-2 text-xs">
@@ -335,32 +338,34 @@ function PortalTicketsQueueView() {
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1">
                 <Label htmlFor="new-tkt-cat">Category</Label>
-                <NativeSelect
+                <SelectField
                   id="new-tkt-cat"
                   value={category}
-                  onChange={(e) => setCategory(e.target.value as TicketCategory)}
-                >
-                  <option value="ORDERS_DELIVERY">Orders & Delivery</option>
-                  <option value="BILLING_INVOICE">Billing & Invoice</option>
-                  <option value="RETURNS_REFUNDS">Returns & Refunds</option>
-                  <option value="CHANNELS_INTEGRATION">Channels & Integration</option>
-                  <option value="ACCOUNT_POLICY">Account & Policy</option>
-                  <option value="TECHNICAL_ESCALATION">Technical Escalation</option>
-                  <option value="GENERAL">General</option>
-                </NativeSelect>
+                  onValueChange={(v) => setCategory(v as TicketCategory)}
+                  options={[
+                    { value: 'ORDERS_DELIVERY', label: 'Orders & Delivery' },
+                    { value: 'BILLING_INVOICE', label: 'Billing & Invoice' },
+                    { value: 'RETURNS_REFUNDS', label: 'Returns & Refunds' },
+                    { value: 'CHANNELS_INTEGRATION', label: 'Channels & Integration' },
+                    { value: 'ACCOUNT_POLICY', label: 'Account & Policy' },
+                    { value: 'TECHNICAL_ESCALATION', label: 'Technical Escalation' },
+                    { value: 'GENERAL', label: 'General' },
+                  ]}
+                />
               </div>
               <div className="space-y-1">
                 <Label htmlFor="new-tkt-pri">Priority</Label>
-                <NativeSelect
+                <SelectField
                   id="new-tkt-pri"
                   value={priority}
-                  onChange={(e) => setPriority(e.target.value as PriorityLevel)}
-                >
-                  <option value="LOW">Low</option>
-                  <option value="NORMAL">Normal</option>
-                  <option value="HIGH">High</option>
-                  <option value="URGENT">Urgent</option>
-                </NativeSelect>
+                  onValueChange={(v) => setPriority(v as PriorityLevel)}
+                  options={[
+                    { value: 'LOW', label: 'Low' },
+                    { value: 'NORMAL', label: 'Normal' },
+                    { value: 'HIGH', label: 'High' },
+                    { value: 'URGENT', label: 'Urgent' },
+                  ]}
+                />
               </div>
             </div>
 
@@ -378,17 +383,18 @@ function PortalTicketsQueueView() {
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1">
                 <Label htmlFor="new-tkt-rel-type">Linked Record (Optional)</Label>
-                <NativeSelect
+                <SelectField
                   id="new-tkt-rel-type"
                   value={relatedType}
-                  onChange={(e) => setRelatedType(e.target.value)}
-                >
-                  <option value="NONE">No Linked Record</option>
-                  <option value="order">Order</option>
-                  <option value="shipment">Shipment</option>
-                  <option value="invoice">Invoice</option>
-                  <option value="return_request">Return Request</option>
-                </NativeSelect>
+                  onValueChange={setRelatedType}
+                  options={[
+                    { value: 'NONE', label: 'No Linked Record' },
+                    { value: 'order', label: 'Order' },
+                    { value: 'shipment', label: 'Shipment' },
+                    { value: 'invoice', label: 'Invoice' },
+                    { value: 'return_request', label: 'Return Request' },
+                  ]}
+                />
               </div>
               {relatedType !== 'NONE' ? (
                 <div className="space-y-1">
@@ -416,9 +422,10 @@ function PortalTicketsQueueView() {
             </div>
 
             <div className="space-y-2">
-              <input
+              <Input
                 ref={fileInputRef}
                 type="file"
+                aria-label="Attach ticket file"
                 className="hidden"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
@@ -541,9 +548,7 @@ function PortalTicketDetailView({ ticketId }: { ticketId: string }) {
             <StatusBadge status={ticket.priority} />
             <TicketSlaBadge state={ticket.sla.state} remainingMinutes={ticket.sla.remainingMinutes} />
             {ticket.relatedEntityLabel ? (
-              <span className="rounded-md border border-border/60 bg-muted/40 px-2 py-0.5 text-[11px] font-medium">
-                Ref: {ticket.relatedEntityLabel}
-              </span>
+              <Badge tone="neutral">Ref: {ticket.relatedEntityLabel}</Badge>
             ) : null}
           </div>
 
@@ -570,7 +575,7 @@ function PortalTicketDetailView({ ticketId }: { ticketId: string }) {
               {canReply && ticket.status !== 'CLOSED' ? (
                 <form
                   onSubmit={(e) => void handleReply(e)}
-                  className="space-y-2.5 border-t border-border/60 pt-4 text-xs"
+                  className="space-y-2.5 border-t border-border/35 pt-4 text-xs"
                 >
                   <Label htmlFor="portal-ticket-reply">Add Reply</Label>
                   <Textarea
@@ -580,9 +585,10 @@ function PortalTicketDetailView({ ticketId }: { ticketId: string }) {
                     value={replyBody}
                     onChange={(e) => setReplyBody(e.target.value)}
                   />
-                  <input
+                  <Input
                     ref={fileInputRef}
                     type="file"
+                    aria-label="Attach reply file"
                     className="hidden"
                     onChange={(e) => {
                       const file = e.target.files?.[0];

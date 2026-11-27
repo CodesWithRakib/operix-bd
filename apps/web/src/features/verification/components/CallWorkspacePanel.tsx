@@ -24,8 +24,14 @@ import {
   CardContent,
   FormField,
   Input,
-  NativeSelect,
+  SelectField,
   StatusBadge,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
   Textarea,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
@@ -116,7 +122,7 @@ export function CallWorkspacePanel({
   return (
     <Card>
       <CardContent className="space-y-4 p-4 text-xs">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/60 pb-3">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/35 pb-3">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <Link
@@ -158,22 +164,20 @@ export function CallWorkspacePanel({
         </div>
 
         {canAssign ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/50 bg-muted/20 px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-0 bg-muted/45 px-3 py-2">
             <span className="font-medium text-foreground">Assigned Agent</span>
-            <NativeSelect
+            <SelectField
               aria-label="Assign verification task"
+              size="sm"
               disabled={assignState.isLoading || isTerminal}
               value={task.assignedUserId ?? ''}
-              onChange={(e) => void handleAssigneeChange(e.target.value)}
+              onValueChange={(value) => void handleAssigneeChange(value)}
+              options={[
+                { value: '', label: 'Unassigned Queue' },
+                ...agents.map((a) => ({ value: a.userId, label: a.fullName })),
+              ]}
               className="w-60"
-            >
-              <option value="">Unassigned Queue</option>
-              {agents.map((a) => (
-                <option key={a.userId} value={a.userId}>
-                  {a.fullName}
-                </option>
-              ))}
-            </NativeSelect>
+            />
           </div>
         ) : null}
 
@@ -189,47 +193,47 @@ export function CallWorkspacePanel({
           </Button>
         </div>
 
-        <div className="rounded-xl border border-border/60 overflow-hidden">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-border/60 bg-muted/35 text-[11px] text-muted-foreground">
-              <tr>
-                <th className="px-3 py-1.5">Line Item</th>
-                <th className="px-3 py-1.5">SKU</th>
-                <th className="px-3 py-1.5 text-right">Qty</th>
-                <th className="px-3 py-1.5 text-right">Line Total</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/50">
+        <div className="overflow-hidden rounded-xl border border-border/35">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="h-8 px-3">Line Item</TableHead>
+                <TableHead className="h-8 px-3">SKU</TableHead>
+                <TableHead className="h-8 px-3 text-right">Qty</TableHead>
+                <TableHead className="h-8 px-3 text-right">Line Total</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {task.items.map((it) => (
-                <tr key={it.id}>
-                  <td className="px-3 py-1.5">
+                <TableRow key={it.id}>
+                  <TableCell className="px-3 py-2">
                     <span className="font-medium text-foreground">{it.productNameSnapshot}</span>{' '}
                     <span className="text-muted-foreground">({it.variantNameSnapshot})</span>
-                  </td>
-                  <td className="px-3 py-1.5 font-mono text-[11px]">{it.skuSnapshot}</td>
-                  <td className="px-3 py-1.5 text-right font-mono">{it.quantity}</td>
-                  <td className="px-3 py-1.5 text-right font-mono">
+                  </TableCell>
+                  <TableCell className="px-3 py-2 font-mono text-[11px]">{it.skuSnapshot}</TableCell>
+                  <TableCell className="px-3 py-2 text-right font-mono">{it.quantity}</TableCell>
+                  <TableCell className="px-3 py-2 text-right font-mono">
                     {formatBdtMinor(it.lineTotalMinor, 'en')}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
 
         {actionError ? (
-          <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+          <div className="rounded-xl border-0 bg-rose-50/80 px-3.5 py-2.5 text-xs text-rose-800">
             {actionError}
           </div>
         ) : null}
         {actionMessage ? (
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900">
+          <div className="rounded-xl border-0 bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-900">
             {actionMessage}
           </div>
         ) : null}
 
         {canLogAttempt && !isTerminal ? (
-          <div className="space-y-3 rounded-xl border border-border/60 p-3">
+          <div className="space-y-3 rounded-xl border-0 bg-muted/45 p-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
               <div className="sm:col-span-3">
                 <FormField label="Call Outcome Notes" htmlFor="verify-call-notes">
@@ -319,7 +323,7 @@ export function CallWorkspacePanel({
           </div>
         ) : null}
 
-        <div className="space-y-2 border-t border-border/60 pt-3">
+        <div className="space-y-2 border-t border-border/35 pt-3">
           <div className="flex items-center justify-between">
             <h4 className="font-semibold text-foreground">
               Immutable Call Attempts ({task.attempts.length})
@@ -332,7 +336,7 @@ export function CallWorkspacePanel({
           </div>
 
           {task.attempts.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-border/60 px-3 py-2 text-[11px] text-muted-foreground">
+            <p className="rounded-xl border border-dashed border-border/35 px-3 py-2 text-[11px] text-muted-foreground">
               No call attempts logged yet for this order.
             </p>
           ) : (
@@ -340,7 +344,7 @@ export function CallWorkspacePanel({
               {task.attempts.map((att) => (
                 <div
                   key={att.id}
-                  className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-border/50 bg-muted/20 px-3 py-2"
+                  className="flex flex-wrap items-start justify-between gap-2 rounded-xl border-0 bg-muted/45 px-3 py-2"
                 >
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-2">

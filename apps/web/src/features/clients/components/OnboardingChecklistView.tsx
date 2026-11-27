@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
   Checkbox,
+  Label,
   PageHeader,
   Progress,
   StateBoundary,
@@ -107,7 +108,7 @@ export function OnboardingChecklistView({ tenantId }: { tenantId: string }) {
           />
 
           {errorMsg ? (
-            <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+            <div className="rounded-xl border-0 bg-rose-50/80 px-3 py-2 text-xs text-rose-700">
               {errorMsg}
             </div>
           ) : null}
@@ -142,7 +143,7 @@ export function OnboardingChecklistView({ tenantId }: { tenantId: string }) {
             <CardHeader>
               <CardTitle>Readiness Checklist</CardTitle>
             </CardHeader>
-            <CardContent className="divide-y divide-border/50 p-0">
+            <CardContent className="divide-y divide-border/30 p-0">
               {checklist.items.map((item) => (
                 <div
                   key={item.id}
@@ -159,9 +160,9 @@ export function OnboardingChecklistView({ tenantId }: { tenantId: string }) {
                       className="mt-0.5"
                     />
                     <div>
-                      <label htmlFor={`onb-${item.itemKey}`} className="font-medium text-foreground cursor-pointer">
+                      <Label htmlFor={`onb-${item.itemKey}`} className="cursor-pointer font-medium text-foreground">
                         {item.title}
-                      </label>
+                      </Label>
                       <p className="font-mono text-[10px] text-muted-foreground">{item.itemKey}</p>
                     </div>
                   </div>

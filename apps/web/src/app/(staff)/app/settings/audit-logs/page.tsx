@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Button, Card, CardContent, CardHeader, CardTitle, Input, StateBoundary } from '@operix/ui';
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Input, StateBoundary } from '@operix/ui';
 import { formatDhakaDateTime } from '../../../../../lib/datetime';
 import { parseRtkError } from '../../../../../lib/auth-routing';
 import { useGetAuditLogsQuery } from '../../../../../store/api-slice';
@@ -74,7 +74,7 @@ export default function AuditLogsExplorerPage() {
         isEmpty={logs.length === 0}
         emptyTitle="No audit events match current filters"
       >
-        <Card className="border-border/70">
+        <Card>
           <CardHeader>
             <CardTitle className="flex items-center justify-between text-sm">
               <span>Audit Events ({logs.length})</span>
@@ -102,7 +102,7 @@ export default function AuditLogsExplorerPage() {
               </div>
             </CardTitle>
           </CardHeader>
-          <CardContent className="divide-y divide-border/60 p-0">
+          <CardContent className="divide-y divide-border/30 p-0">
             {logs.map((entry) => {
               const isExpanded = expandedId === entry.id;
               return (
@@ -111,9 +111,9 @@ export default function AuditLogsExplorerPage() {
                     <div className="space-y-0.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono font-semibold text-primary">{entry.action}</span>
-                        <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                        <Badge tone="neutral" className="px-2 py-0.5 text-[10px]">
                           {entry.entityType}
-                        </span>
+                        </Badge>
                         <span className="text-[11px] text-muted-foreground">{entry.actorType}</span>
                       </div>
                       <p className="text-[11px] text-muted-foreground">
@@ -132,7 +132,7 @@ export default function AuditLogsExplorerPage() {
                   </div>
 
                   {isExpanded ? (
-                    <pre className="mt-2 overflow-x-auto rounded border border-border/60 bg-muted/40 p-2.5 font-mono text-[11px] text-foreground">
+                    <pre className="mt-2 overflow-x-auto rounded-xl bg-muted/45 p-3 font-mono text-[11px] text-foreground">
                       {JSON.stringify(
                         {
                           entityId: entry.entityId,

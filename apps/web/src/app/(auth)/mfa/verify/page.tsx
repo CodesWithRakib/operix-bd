@@ -8,7 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { AlertCircle, ArrowLeft, KeyRound, Loader2, ShieldCheck, Smartphone } from 'lucide-react';
 import { z } from 'zod';
-import { Button, cn, Input } from '@operix/ui';
+import { Badge, Button, cn, Input, Label } from '@operix/ui';
 import { AuthTopBar } from '../../../../components/auth-shell';
 import { parseRtkError, resolvePostLoginRoute } from '../../../../lib/auth-routing';
 import { apiSlice, useVerifyMfaMutation } from '../../../../store/api-slice';
@@ -78,9 +78,9 @@ export default function MfaVerifyPage() {
             <h3 className="text-lg font-semibold tracking-tight text-foreground">{t('mfaTitle')}</h3>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t('mfaSubtitle')}</p>
             {pendingMfaEmail ? (
-              <span className="mt-2.5 inline-block rounded-full bg-muted px-3 py-1 text-[11px] font-medium text-foreground">
+              <Badge tone="neutral" className="mt-2.5 px-3 py-1 text-[11px]">
                 {pendingMfaEmail}
-              </span>
+              </Badge>
             ) : null}
           </div>
 
@@ -111,17 +111,19 @@ export default function MfaVerifyPage() {
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <label htmlFor="mfa-code" className="text-xs font-medium text-foreground">
+                  <Label htmlFor="mfa-code">
                     {useBackupMode ? t('mfaBackupLabel') : t('mfaCodeLabel')}
-                  </label>
-                  <button
+                  </Label>
+                  <Button
                     type="button"
+                    variant="link"
+                    size="sm"
                     onClick={() => {
                       setUseBackupMode((prev) => !prev);
                       setServerError(null);
                       form.reset({ code: '' });
                     }}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline cursor-pointer"
+                    className="h-auto gap-1 p-0 text-xs"
                   >
                     {useBackupMode ? (
                       <Smartphone className="h-3 w-3" aria-hidden="true" />
@@ -129,7 +131,7 @@ export default function MfaVerifyPage() {
                       <KeyRound className="h-3 w-3" aria-hidden="true" />
                     )}
                     <span>{useBackupMode ? t('mfaUseTotp') : t('mfaUseBackup')}</span>
-                  </button>
+                  </Button>
                 </div>
 
                 <Input

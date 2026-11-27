@@ -106,7 +106,7 @@ export function MessageTimelinePane({
           return (
             <div
               key={`note-${item.id}`}
-              className="mx-auto max-w-2xl rounded-xl border border-amber-300/80 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-950"
+              className="mx-auto max-w-2xl rounded-xl bg-amber-50/80 px-3.5 py-2.5 text-xs text-amber-950"
             >
               <div className="mb-1 flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-semibold text-amber-900">
@@ -132,7 +132,7 @@ export function MessageTimelinePane({
           return (
             <div
               key={`msg-${msg.id}`}
-              className="mx-auto max-w-md rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs text-emerald-950"
+              className="mx-auto max-w-md rounded-xl bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-950"
             >
               <div className="mb-1 flex items-center justify-between gap-2 text-[10px] text-emerald-800">
                 <span className="inline-flex items-center gap-1.5 font-semibold">
@@ -153,10 +153,10 @@ export function MessageTimelinePane({
           >
             <div
               className={cn(
-                'max-w-[82%] rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed',
+                'max-w-[82%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed',
                 isOutbound
-                  ? 'border-primary/25 bg-primary/10 text-foreground'
-                  : 'border-border/60 bg-muted/40 text-foreground',
+                  ? 'bg-primary/10 text-foreground'
+                  : 'bg-muted/45 text-foreground',
               )}
             >
               <div className="mb-1 flex items-center justify-between gap-3 text-[10px] text-muted-foreground">
@@ -177,7 +177,7 @@ export function MessageTimelinePane({
                         href={att.signedUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="block overflow-hidden rounded-lg border border-border/60 bg-card"
+                        className="block overflow-hidden rounded-xl border border-border/35 bg-card"
                       >
                         <img
                           src={att.signedUrl}
@@ -191,7 +191,7 @@ export function MessageTimelinePane({
                         href={att.signedUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-md border border-border/60 bg-card px-2 py-1 text-[11px] font-medium text-primary hover:underline"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-border/35 bg-card px-2 py-1 text-[11px] font-medium text-primary hover:underline"
                       >
                         <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span>{att.fileName}</span>

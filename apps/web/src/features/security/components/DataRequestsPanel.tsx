@@ -13,11 +13,7 @@ import {
   CardTitle,
   Input,
   Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  SelectField,
   StateBoundary,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
@@ -180,7 +176,7 @@ export function DataRequestsPanel({ tenantId, compactPortal = false }: DataReque
 
   if (!canRequest) {
     return (
-      <Card className="border-border/60 shadow-none">
+      <Card>
         <CardContent className="flex items-center gap-2 py-5 text-xs text-muted-foreground">
           <ShieldAlert className="h-4 w-4 text-amber-600" aria-hidden="true" />
           <span>Requires `security.data_requests.request` permission to manage privacy requests.</span>
@@ -191,7 +187,7 @@ export function DataRequestsPanel({ tenantId, compactPortal = false }: DataReque
 
   return (
     <div className="space-y-4">
-      <Card className="border-border/60 shadow-none">
+      <Card>
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-sm">
             <FileArchive className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -201,10 +197,10 @@ export function DataRequestsPanel({ tenantId, compactPortal = false }: DataReque
         <CardContent className="space-y-3">
           {feedback ? (
             <div
-              className={`rounded-lg border px-3 py-2 text-xs ${
+              className={`rounded-xl px-3.5 py-2.5 text-xs ${
                 feedback.type === 'ok'
-                  ? 'border-emerald-200 bg-emerald-50/70 text-emerald-800'
-                  : 'border-rose-200 bg-rose-50/70 text-rose-700'
+                  ? 'bg-emerald-50/80 text-emerald-800'
+                  : 'bg-rose-50/80 text-rose-700'
               }`}
             >
               {feedback.text}
@@ -215,18 +211,15 @@ export function DataRequestsPanel({ tenantId, compactPortal = false }: DataReque
             {!compactPortal ? (
               <div className="space-y-1 md:col-span-3">
                 <Label htmlFor="privacy-request-type">Request Type</Label>
-                <Select
+                <SelectField
+                  id="privacy-request-type"
                   value={requestType}
                   onValueChange={(v) => setRequestType(v as DataRequestType)}
-                >
-                  <SelectTrigger id="privacy-request-type">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="EXPORT">EXPORT (Data Archive)</SelectItem>
-                    <SelectItem value="DELETION">DELETION (Customer PII Erasure)</SelectItem>
-                  </SelectContent>
-                </Select>
+                  options={[
+                    { value: 'EXPORT', label: 'EXPORT (Data Archive)' },
+                    { value: 'DELETION', label: 'DELETION (Customer PII Erasure)' },
+                  ]}
+                />
               </div>
             ) : null}
 
@@ -263,7 +256,7 @@ export function DataRequestsPanel({ tenantId, compactPortal = false }: DataReque
         </CardContent>
       </Card>
 
-      <Card className="border-border/60 shadow-none">
+      <Card>
         <CardHeader className="flex flex-wrap items-center justify-between gap-2 pb-3 sm:flex-row">
           <CardTitle className="text-sm">Request Queue &amp; Maker-Checker Approvals</CardTitle>
           {!compactPortal ? (
@@ -277,42 +270,40 @@ export function DataRequestsPanel({ tenantId, compactPortal = false }: DataReque
                   className="h-8 w-52 text-xs"
                 />
               ) : null}
-              <Select
+              <SelectField
+                size="sm"
+                aria-label="Filter by request type"
+                className="w-32"
                 value={typeFilter}
                 onValueChange={(v) => setTypeFilter(v as 'ALL' | DataRequestType)}
-              >
-                <SelectTrigger aria-label="Filter by request type" className="h-8 w-32 text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">All Types</SelectItem>
-                  <SelectItem value="EXPORT">Export</SelectItem>
-                  <SelectItem value="DELETION">Deletion</SelectItem>
-                </SelectContent>
-              </Select>
-              <Select
+                options={[
+                  { value: 'ALL', label: 'All Types' },
+                  { value: 'EXPORT', label: 'Export' },
+                  { value: 'DELETION', label: 'Deletion' },
+                ]}
+              />
+              <SelectField
+                size="sm"
+                aria-label="Filter by request status"
+                className="w-36"
                 value={statusFilter}
                 onValueChange={(v) => setStatusFilter(v as 'ALL' | DataRequestStatus)}
-              >
-                <SelectTrigger aria-label="Filter by request status" className="h-8 w-36 text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">All Statuses</SelectItem>
-                  <SelectItem value="REQUESTED">Requested</SelectItem>
-                  <SelectItem value="APPROVED">Approved</SelectItem>
-                  <SelectItem value="PROCESSING">Processing</SelectItem>
-                  <SelectItem value="COMPLETED">Completed</SelectItem>
-                  <SelectItem value="REJECTED">Rejected</SelectItem>
-                  <SelectItem value="FAILED">Failed</SelectItem>
-                </SelectContent>
-              </Select>
+                options={[
+                  { value: 'ALL', label: 'All Statuses' },
+                  { value: 'REQUESTED', label: 'Requested' },
+                  { value: 'APPROVED', label: 'Approved' },
+                  { value: 'PROCESSING', label: 'Processing' },
+                  { value: 'COMPLETED', label: 'Completed' },
+                  { value: 'REJECTED', label: 'Rejected' },
+                  { value: 'FAILED', label: 'Failed' },
+                ]}
+              />
             </div>
           ) : null}
         </CardHeader>
         <CardContent>
           {signedLink ? (
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-900">
               <div className="min-w-0 flex-1">
                 <span className="font-medium">Short-lived download link ready</span> (expires{' '}
                 {formatDhakaDateTime(signedLink.expiresAt)}):{' '}
@@ -339,7 +330,7 @@ export function DataRequestsPanel({ tenantId, compactPortal = false }: DataReque
             emptyTitle="No privacy requests found"
             emptyDescription="Submitted data exports and deletion requests appear here with maker-checker sign-off."
           >
-            <div className="divide-y divide-border/60 rounded-lg border border-border/60">
+            <div className="divide-y divide-border/35 rounded-xl border border-border/35">
               {listQuery.data?.data.map((row) => {
                 const isSelfRequester = row.requestedBy === me?.user.id;
                 return (

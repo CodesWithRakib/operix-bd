@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { cn } from '@operix/ui';
+import { Button, cn } from '@operix/ui';
 
 export interface DevCredentialAccount {
   email: string;
@@ -51,14 +51,15 @@ export function DevLoginCredentials({ selectedEmail, onSelect }: DevLoginCredent
         {DEV_SEEDED_ACCOUNTS.map((account) => {
           const isSelected = selectedEmail.toLowerCase() === account.email.toLowerCase();
           return (
-            <button
+            <Button
               key={account.email}
               type="button"
+              variant="ghost"
               onClick={() => onSelect(account.email, DEV_SEEDED_PASSWORD)}
               className={cn(
-                'flex flex-col items-start rounded-lg px-2.5 py-1 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
+                'h-auto w-full flex-col items-start justify-start gap-0.5 rounded-xl px-2.5 py-1.5 text-left font-normal',
                 isSelected
-                  ? 'bg-primary text-primary-foreground'
+                  ? 'bg-primary text-primary-foreground hover:bg-primary/95 hover:text-primary-foreground'
                   : 'bg-card text-foreground hover:bg-teal-50',
               )}
             >
@@ -81,7 +82,7 @@ export function DevLoginCredentials({ selectedEmail, onSelect }: DevLoginCredent
               >
                 {account.email}
               </span>
-            </button>
+            </Button>
           );
         })}
       </div>

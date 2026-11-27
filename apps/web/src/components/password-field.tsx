@@ -3,7 +3,7 @@
 import { forwardRef, useState, type ComponentProps, type KeyboardEvent } from 'react';
 import { AlertTriangle, Eye, EyeOff, Lock } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { cn, Input } from '@operix/ui';
+import { Button, cn, Input } from '@operix/ui';
 
 interface PasswordFieldProps extends Omit<ComponentProps<'input'>, 'type'> {
   showCapsWarning?: boolean;
@@ -48,19 +48,21 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
             }}
             {...props}
           />
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-sm"
             onClick={() => setVisible((prev) => !prev)}
             aria-label={visible ? t('hidePassword') : t('showPassword')}
             title={visible ? t('hidePassword') : t('showPassword')}
-            className="absolute right-1.5 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+            className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 rounded-lg text-muted-foreground hover:text-foreground"
           >
             {visible ? (
               <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
             ) : (
               <Eye className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-          </button>
+          </Button>
         </div>
         {showCapsWarning && capsLockOn ? (
           <p className="flex items-center gap-1 text-[11px] font-medium text-amber-700" role="status">

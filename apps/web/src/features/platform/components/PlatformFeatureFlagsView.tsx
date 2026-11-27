@@ -13,8 +13,9 @@ import {
   CardTitle,
   FormField,
   Input,
-  NativeSelect,
+  Label,
   PageHeader,
+  SelectField,
   StateBoundary,
   Switch,
 } from '@operix/ui';
@@ -187,15 +188,15 @@ export function PlatformFeatureFlagsView() {
           role="status"
           className={
             banner.tone === 'ok'
-              ? 'rounded-xl border border-emerald-500/40 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200'
-              : 'rounded-xl border border-rose-500/40 bg-rose-50/70 px-3 py-2 text-xs text-rose-900 dark:bg-rose-950/30 dark:text-rose-200'
+              ? 'rounded-xl bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200'
+              : 'rounded-xl bg-rose-50/80 px-3.5 py-2.5 text-xs text-rose-900 dark:bg-rose-950/30 dark:text-rose-200'
           }
         >
           {banner.text}
         </div>
       ) : null}
 
-      <Card className="border-border/60 shadow-none">
+      <Card>
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-sm">
             <ShieldAlert className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -208,14 +209,17 @@ export function PlatformFeatureFlagsView() {
         </CardHeader>
         <CardContent>
           <form onSubmit={(e) => void handleSaveSettings(e)} className="grid gap-3 md:grid-cols-2">
-            <div className="flex items-center justify-between rounded-lg border border-border/60 px-3 py-2">
+            <div className="flex items-center justify-between rounded-xl bg-muted/45 px-3.5 py-2.5">
               <div>
-                <p className="text-xs font-medium text-foreground">Maintenance Mode</p>
+                <Label htmlFor="maint-mode" className="cursor-pointer text-xs font-medium text-foreground">
+                  Maintenance Mode
+                </Label>
                 <p className="text-[11px] text-muted-foreground">
                   Global mutation freeze for maintenance windows
                 </p>
               </div>
               <Switch
+                id="maint-mode"
                 aria-label="Toggle global maintenance mode"
                 checked={effectiveMaintenanceMode}
                 onCheckedChange={(checked) =>
@@ -288,7 +292,7 @@ export function PlatformFeatureFlagsView() {
             };
 
             return (
-              <Card key={flag.id} className="border-border/60 shadow-none">
+              <Card key={flag.id}>
                 <CardHeader className="pb-2">
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -317,7 +321,7 @@ export function PlatformFeatureFlagsView() {
                     <span>Updated {formatDhakaDateTime(flag.updatedAt)}</span>
                   </div>
 
-                  <div className="space-y-1.5 rounded-lg border border-border/50 bg-muted/30 p-2.5">
+                  <div className="space-y-1.5 rounded-xl bg-muted/45 p-3">
                     <p className="text-[11px] font-medium text-foreground">
                       Per-Tenant Overrides ({overrideEntries.length})
                     </p>
@@ -327,7 +331,7 @@ export function PlatformFeatureFlagsView() {
                         {overrideEntries.map(([tid, enabled]) => (
                           <div
                             key={tid}
-                            className="flex items-center justify-between rounded bg-card px-2 py-1 text-[11px]"
+                            className="flex items-center justify-between rounded-lg bg-card px-2.5 py-1.5 text-[11px]"
                           >
                             <span className="truncate font-medium">
                               {tenantNameMap.get(tid) ?? tid.slice(0, 8)}
@@ -336,14 +340,16 @@ export function PlatformFeatureFlagsView() {
                               <Badge tone={enabled ? 'success' : 'danger'}>
                                 {enabled ? 'FORCED ON' : 'FORCED OFF'}
                               </Badge>
-                              <button
+                              <Button
                                 type="button"
+                                variant="ghost"
+                                size="icon-sm"
                                 aria-label={`Remove override for ${tid}`}
-                                className="text-muted-foreground hover:text-destructive"
+                                className="h-6 w-6 text-muted-foreground hover:text-destructive"
                                 onClick={() => void handleRemoveOverride(flag, tid)}
                               >
                                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                              </button>
+                              </Button>
                             </div>
                           </div>
                         ))}
@@ -356,44 +362,42 @@ export function PlatformFeatureFlagsView() {
 
                     {tenants.length > 0 ? (
                       <div className="flex items-center gap-1.5 pt-1">
-                        <NativeSelect
+                        <SelectField
+                          size="sm"
                           aria-label={`Select tenant override for ${flag.flagKey}`}
                           value={draft.tenantId}
-                          onChange={(e) =>
+                          onValueChange={(v) =>
                             setOverrideDrafts((prev) => ({
                               ...prev,
-                              [flag.flagKey]: { ...draft, tenantId: e.target.value },
+                              [flag.flagKey]: { ...draft, tenantId: v },
                             }))
                           }
-                          className="h-7 flex-1 text-[11px]"
-                        >
-                          {tenants.map((t) => (
-                            <option key={t.id} value={t.id}>
-                              {t.name}
-                            </option>
-                          ))}
-                        </NativeSelect>
-                        <NativeSelect
+                          className="min-w-0 flex-1 text-[11px]"
+                          options={tenants.map((t) => ({ value: t.id, label: t.name }))}
+                        />
+                        <SelectField
+                          size="sm"
                           aria-label={`Override state for ${flag.flagKey}`}
                           value={draft.enabled}
-                          onChange={(e) =>
+                          onValueChange={(v) =>
                             setOverrideDrafts((prev) => ({
                               ...prev,
                               [flag.flagKey]: {
                                 ...draft,
-                                enabled: e.target.value === 'false' ? 'false' : 'true',
+                                enabled: v === 'false' ? 'false' : 'true',
                               },
                             }))
                           }
-                          className="h-7 w-28 text-[11px]"
-                        >
-                          <option value="true">FORCE ON</option>
-                          <option value="false">FORCE OFF</option>
-                        </NativeSelect>
+                          className="w-28 shrink-0 text-[11px]"
+                          options={[
+                            { value: 'true', label: 'FORCE ON' },
+                            { value: 'false', label: 'FORCE OFF' },
+                          ]}
+                        />
                         <Button
                           variant="outline"
-                          size="sm"
-                          className="h-7"
+                          size="icon-sm"
+                          aria-label={`Add override for ${flag.flagKey}`}
                           disabled={isSavingFlag || !draft.tenantId}
                           onClick={() => void handleAddOverride(flag)}
                         >

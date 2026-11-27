@@ -9,7 +9,7 @@ import { useForm } from 'react-hook-form';
 import { AlertCircle, ArrowLeft, Check, Loader2, LockKeyhole } from 'lucide-react';
 import { z } from 'zod';
 import { PasswordStrengthSchema } from '@operix/contracts';
-import { Button, Skeleton } from '@operix/ui';
+import { Button, Label, Skeleton } from '@operix/ui';
 import { AuthTopBar } from '../../../components/auth-shell';
 import { PasswordField } from '../../../components/password-field';
 import { PasswordStrengthMeter } from '../../../components/password-strength-meter';
@@ -116,9 +116,7 @@ function ResetPasswordFormContent() {
               ) : null}
 
               <div className="space-y-1.5">
-                <label htmlFor="newPassword" className="block text-xs font-medium text-foreground">
-                  {t('newPasswordLabel')}
-                </label>
+                <Label htmlFor="newPassword">{t('newPasswordLabel')}</Label>
                 <PasswordField
                   id="newPassword"
                   autoComplete="new-password"
@@ -131,9 +129,7 @@ function ResetPasswordFormContent() {
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="confirmPassword" className="block text-xs font-medium text-foreground">
-                  {t('confirmPasswordLabel')}
-                </label>
+                <Label htmlFor="confirmPassword">{t('confirmPasswordLabel')}</Label>
                 <PasswordField
                   id="confirmPassword"
                   autoComplete="new-password"

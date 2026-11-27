@@ -25,6 +25,7 @@ import {
   Button,
   Card,
   CardContent,
+  Checkbox,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -33,10 +34,18 @@ import {
   DialogTitle,
   FormField,
   Input,
-  NativeSelect,
   PageHeader,
+  SelectField,
   StateBoundary,
   StatusBadge,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  ToggleGroup,
+  ToggleGroupItem,
   cn,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
@@ -324,33 +333,28 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {(me?.tenants.length ?? 0) > 1 ? (
-              <NativeSelect
+              <SelectField
                 aria-label="Filter courier tenant"
+                size="sm"
                 value={resolvedTenantId}
-                onChange={(e) => dispatch(setActiveTenantId(e.target.value))}
+                onValueChange={(value) => dispatch(setActiveTenantId(value))}
+                options={(me?.tenants ?? []).map((t) => ({ value: t.id, label: t.name }))}
                 className="w-44"
-              >
-                {me?.tenants.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </NativeSelect>
+              />
             ) : null}
 
             {accounts.length > 0 ? (
-              <NativeSelect
+              <SelectField
                 aria-label="Default dispatch courier account"
+                size="sm"
                 value={defaultAccountId}
-                onChange={(e) => setSelectedAccountId(e.target.value)}
+                onValueChange={setSelectedAccountId}
+                options={accounts.map((acc) => ({
+                  value: acc.id,
+                  label: `${acc.accountLabel} (${acc.providerCode})`,
+                }))}
                 className="w-56"
-              >
-                {accounts.map((acc) => (
-                  <option key={acc.id} value={acc.id}>
-                    {acc.accountLabel} ({acc.providerCode})
-                  </option>
-                ))}
-              </NativeSelect>
+              />
             ) : null}
 
             <Button variant="outline" size="sm" onClick={() => setAccountModalOpen(true)}>
@@ -377,10 +381,10 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
       {banner ? (
         <div
           className={cn(
-            'rounded-xl border px-3.5 py-2.5 text-xs',
+            'rounded-xl border-0 px-3.5 py-2.5 text-xs',
             banner.tone === 'ok'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-              : 'border-destructive/30 bg-destructive/10 text-destructive',
+              ? 'bg-emerald-50/80 text-emerald-900'
+              : 'bg-rose-50/80 text-rose-800',
           )}
         >
           {banner.text}
@@ -388,7 +392,7 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
       ) : null}
 
       {unknownShipments.length > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-300/70 bg-violet-50/70 px-4 py-2.5 text-xs text-violet-950">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-0 bg-violet-50/80 px-4 py-2.5 text-xs text-violet-950">
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 shrink-0 text-violet-700" aria-hidden="true" />
             <span>
@@ -400,267 +404,258 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
             size="sm"
             variant="outline"
             onClick={() => setTab('UNKNOWN')}
-            className="border-violet-300 bg-background text-violet-900"
+            className="border-violet-200/70 bg-card text-violet-900"
           >
             Review Unknown ({unknownShipments.length})
           </Button>
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-border/60 pb-2.5">
-        {(
-          [
-            { key: 'READY_TO_SHIP', label: `Ready to Ship (${readyOrders.length})` },
-            {
-              key: 'ACTIVE',
-              label: `Booked / In Transit (${filterShipmentsForBoardTab(allShipments, 'ACTIVE').length})`,
-            },
-            {
-              key: 'FAILED_RTO',
-              label: `Failed / RTO (${filterShipmentsForBoardTab(allShipments, 'FAILED_RTO').length})`,
-            },
-            {
-              key: 'UNKNOWN',
-              label: `Unknown / Needs Reconciliation (${unknownShipments.length})`,
-            },
-            ...(canReconcileSettlement
-              ? [{ key: 'SETTLEMENTS' as const, label: 'Settlements Reconciliation' }]
-              : []),
-          ] as const
-        ).map((item) => (
-          <Button
-            key={item.key}
-            size="sm"
-            variant={tab === item.key ? 'default' : 'outline'}
-            onClick={() => setTab(item.key)}
+      <div className="space-y-3">
+        <ToggleGroup
+          type="single"
+          aria-label="Courier board section"
+          value={tab}
+          onValueChange={(value) => {
+            if (value) setTab(value as CourierTabKey);
+          }}
+        >
+          <ToggleGroupItem value="READY_TO_SHIP">Ready to Ship ({readyOrders.length})</ToggleGroupItem>
+          <ToggleGroupItem value="ACTIVE">
+            Booked / In Transit ({filterShipmentsForBoardTab(allShipments, 'ACTIVE').length})
+          </ToggleGroupItem>
+          <ToggleGroupItem value="FAILED_RTO">
+            Failed / RTO ({filterShipmentsForBoardTab(allShipments, 'FAILED_RTO').length})
+          </ToggleGroupItem>
+          <ToggleGroupItem
+            value="UNKNOWN"
             className={cn(
-              item.key === 'UNKNOWN' &&
-                tab !== 'UNKNOWN' &&
-                unknownShipments.length > 0 &&
-                'border-violet-300 text-violet-800',
+              tab !== 'UNKNOWN' && unknownShipments.length > 0 && 'text-violet-800',
             )}
           >
-            {item.label}
-          </Button>
-        ))}
-      </div>
+            Unknown / Needs Reconciliation ({unknownShipments.length})
+          </ToggleGroupItem>
+          {canReconcileSettlement ? (
+            <ToggleGroupItem value="SETTLEMENTS">Settlements Reconciliation</ToggleGroupItem>
+          ) : null}
+        </ToggleGroup>
 
-      <StateBoundary
-        isLoading={shipmentsQuery.isLoading}
-        isForbidden={parseRtkError(shipmentsQuery.error)?.code === 'PERMISSION_DENIED'}
-        errorMessage={
-          shipmentsQuery.isError
-            ? (parseRtkError(shipmentsQuery.error)?.message ?? 'Failed to load shipments.')
-            : null
-        }
-      >
-        {tab === 'READY_TO_SHIP' ? (
-          <Card>
-            <CardContent className="p-0">
-              {readyOrders.length === 0 ? (
-                <div className="p-8 text-center text-xs text-muted-foreground">
-                  No orders in Ready-to-Ship queue right now.
+        <StateBoundary
+          isLoading={shipmentsQuery.isLoading}
+          isForbidden={parseRtkError(shipmentsQuery.error)?.code === 'PERMISSION_DENIED'}
+          errorMessage={
+            shipmentsQuery.isError
+              ? (parseRtkError(shipmentsQuery.error)?.message ?? 'Failed to load shipments.')
+              : null
+          }
+        >
+            {tab === 'READY_TO_SHIP' ? (
+              <Card>
+                <CardContent className="p-0">
+                  {readyOrders.length === 0 ? (
+                    <div className="p-8 text-center text-xs text-muted-foreground">
+                      No orders in Ready-to-Ship queue right now.
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-border/35">
+                      {readyOrders.map((ord) => {
+                        const checked = selectedOrderIds.includes(ord.id);
+                        return (
+                          <div
+                            key={ord.id}
+                            className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs"
+                          >
+                            <div className="flex items-center gap-3">
+                              {canBook ? (
+                                <Checkbox
+                                  aria-label={`Select order ${ord.orderNumber}`}
+                                  checked={checked}
+                                  onCheckedChange={(isChecked) => {
+                                    setSelectedOrderIds((prev) =>
+                                      isChecked === true
+                                        ? [...prev, ord.id]
+                                        : prev.filter((id) => id !== ord.id),
+                                    );
+                                  }}
+                                />
+                              ) : null}
+                              <div>
+                                <Link
+                                  href={
+                                    mode === 'staff'
+                                      ? `/app/operations/orders/${ord.id}`
+                                      : `/portal/orders/${ord.id}`
+                                  }
+                                  className="font-mono font-semibold text-foreground hover:underline"
+                                >
+                                  {ord.orderNumber}
+                                </Link>
+                                <p className="text-[11px] text-muted-foreground">
+                                  {ord.customerDisplayName} · {ord.itemCount} item(s) · {ord.paymentMethod}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-3">
+                              <span className="font-mono font-medium text-foreground">
+                                COD {formatBdtMinor(ord.codCollectibleMinor, 'en')}
+                              </span>
+                              <StatusBadge status={ord.status} />
+                              {canBook ? (
+                                <Button
+                                  size="sm"
+                                  disabled={bookState.isLoading || !defaultAccountId}
+                                  onClick={() => void handleSingleBook(ord.id)}
+                                >
+                                  <Truck className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                                  Book Courier
+                                </Button>
+                              ) : null}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            ) : tab === 'SETTLEMENTS' ? (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs text-muted-foreground">
+                    Append-only courier COD collection & deduction ledger (separate from Operix SaaS billing).
+                  </p>
+                  <Button size="sm" onClick={() => setSettleModalOpen(true)}>
+                    <Banknote className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                    Record Settlement
+                  </Button>
                 </div>
-              ) : (
-                <div className="divide-y divide-border/50">
-                  {readyOrders.map((ord) => {
-                    const checked = selectedOrderIds.includes(ord.id);
-                    return (
-                      <div
-                        key={ord.id}
-                        className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs"
-                      >
-                        <div className="flex items-center gap-3">
-                          {canBook ? (
-                            <input
-                              type="checkbox"
-                              aria-label={`Select order ${ord.orderNumber}`}
-                              checked={checked}
-                              onChange={(e) => {
-                                setSelectedOrderIds((prev) =>
-                                  e.target.checked
-                                    ? [...prev, ord.id]
-                                    : prev.filter((id) => id !== ord.id),
-                                );
-                              }}
-                            />
-                          ) : null}
-                          <div>
-                            <Link
-                              href={
-                                mode === 'staff'
-                                  ? `/app/operations/orders/${ord.id}`
-                                  : `/portal/orders/${ord.id}`
-                              }
-                              className="font-mono font-semibold text-foreground hover:underline"
-                            >
-                              {ord.orderNumber}
-                            </Link>
+                <Card className="overflow-hidden">
+                  <CardContent className="p-0">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="hover:bg-transparent">
+                          <TableHead>Reference</TableHead>
+                          <TableHead>Courier</TableHead>
+                          <TableHead>Shipment / Order</TableHead>
+                          <TableHead>COD Collected</TableHead>
+                          <TableHead>Courier Fee</TableHead>
+                          <TableHead>Net Payout</TableHead>
+                          <TableHead>Settled At</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {(settlementsQuery.data?.data ?? []).length === 0 ? (
+                          <TableRow className="hover:bg-transparent">
+                            <TableCell colSpan={7} className="py-6 text-center text-muted-foreground">
+                              No courier COD settlements recorded yet.
+                            </TableCell>
+                          </TableRow>
+                        ) : (
+                          (settlementsQuery.data?.data ?? []).map((stl) => (
+                            <TableRow key={stl.id}>
+                              <TableCell className="font-mono font-semibold text-foreground">
+                                {stl.settlementReference}
+                              </TableCell>
+                              <TableCell>{stl.providerName}</TableCell>
+                              <TableCell className="font-mono text-[11px]">
+                                {stl.orderNumber ?? 'Batch'} {stl.trackingNumber ? `(${stl.trackingNumber})` : ''}
+                              </TableCell>
+                              <TableCell className="font-mono">
+                                {formatBdtMinor(stl.codCollectedMinor, 'en')}
+                              </TableCell>
+                              <TableCell className="font-mono text-muted-foreground">
+                                - {formatBdtMinor(stl.courierFeeMinor, 'en')}
+                              </TableCell>
+                              <TableCell className="font-mono font-semibold text-emerald-700">
+                                {formatBdtMinor(stl.netPayoutMinor, 'en')}
+                              </TableCell>
+                              <TableCell className="text-[11px] text-muted-foreground">
+                                {new Date(stl.settledAt).toLocaleString()}
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        )}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
+              </div>
+            ) : (
+              <Card>
+                <CardContent className="p-0">
+                  {displayedShipments.length === 0 ? (
+                    <div className="p-8 text-center text-xs text-muted-foreground">
+                      No shipments in this queue state.
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-border/35">
+                      {displayedShipments.map((s) => (
+                        <div
+                          key={s.id}
+                          className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs"
+                        >
+                          <div className="space-y-0.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Link
+                                href={
+                                  mode === 'staff'
+                                    ? `/app/operations/shipments/${s.id}`
+                                    : `/portal/orders/${s.orderId}`
+                                }
+                                className="font-mono font-semibold text-foreground hover:underline"
+                              >
+                                {s.trackingNumber ?? s.id.slice(0, 8)}
+                              </Link>
+                              <StatusBadge status={s.status} />
+                              {s.reconciliationRequired ? (
+                                <Badge tone="unknown">Reconciliation Required</Badge>
+                              ) : null}
+                              <Badge tone="neutral">{s.providerName}</Badge>
+                            </div>
                             <p className="text-[11px] text-muted-foreground">
-                              {ord.customerDisplayName} · {ord.itemCount} item(s) · {ord.paymentMethod}
+                              Order {s.orderNumber} · {s.customerName} ({s.recipientArea}, {s.recipientDistrict})
                             </p>
                           </div>
-                        </div>
 
-                        <div className="flex items-center gap-3">
-                          <span className="font-mono font-medium text-foreground">
-                            COD {formatBdtMinor(ord.codCollectibleMinor, 'en')}
-                          </span>
-                          <StatusBadge status={ord.status} />
-                          {canBook ? (
-                            <Button
-                              size="sm"
-                              disabled={bookState.isLoading || !defaultAccountId}
-                              onClick={() => void handleSingleBook(ord.id)}
-                            >
-                              <Truck className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                              Book Courier
-                            </Button>
-                          ) : null}
+                          <div className="flex items-center gap-2.5">
+                            <span className="font-mono text-foreground">
+                              COD {formatBdtMinor(s.codAmountMinor, 'en')}
+                            </span>
+                            {(s.status === 'UNKNOWN' || s.reconciliationRequired) && canBook ? (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={reconcileState.isLoading}
+                                onClick={() => void handleReconcile(s.id)}
+                                className="border-violet-200/70 text-violet-900"
+                              >
+                                <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                                Reconcile Now
+                              </Button>
+                            ) : (
+                              <Button size="sm" variant="outline" asChild>
+                                <Link
+                                  href={
+                                    mode === 'staff'
+                                      ? `/app/operations/shipments/${s.id}`
+                                      : `/portal/orders/${s.orderId}`
+                                  }
+                                >
+                                  Inspect
+                                </Link>
+                              </Button>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        ) : tab === 'SETTLEMENTS' ? (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <p className="text-xs text-muted-foreground">
-                Append-only courier COD collection & deduction ledger (separate from Operix SaaS billing).
-              </p>
-              <Button size="sm" onClick={() => setSettleModalOpen(true)}>
-                <Banknote className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                Record Settlement
-              </Button>
-            </div>
-            <Card>
-              <CardContent className="overflow-x-auto p-0">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-border/60 bg-muted/30 text-[11px] text-muted-foreground">
-                    <tr>
-                      <th className="px-4 py-2.5 font-medium">Reference</th>
-                      <th className="px-4 py-2.5 font-medium">Courier</th>
-                      <th className="px-4 py-2.5 font-medium">Shipment / Order</th>
-                      <th className="px-4 py-2.5 font-medium">COD Collected</th>
-                      <th className="px-4 py-2.5 font-medium">Courier Fee</th>
-                      <th className="px-4 py-2.5 font-medium">Net Payout</th>
-                      <th className="px-4 py-2.5 font-medium">Settled At</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/50">
-                    {(settlementsQuery.data?.data ?? []).length === 0 ? (
-                      <tr>
-                        <td colSpan={7} className="px-4 py-6 text-center text-muted-foreground">
-                          No courier COD settlements recorded yet.
-                        </td>
-                      </tr>
-                    ) : (
-                      (settlementsQuery.data?.data ?? []).map((stl) => (
-                        <tr key={stl.id}>
-                          <td className="px-4 py-2.5 font-mono font-semibold text-foreground">
-                            {stl.settlementReference}
-                          </td>
-                          <td className="px-4 py-2.5">{stl.providerName}</td>
-                          <td className="px-4 py-2.5 font-mono text-[11px]">
-                            {stl.orderNumber ?? 'Batch'} {stl.trackingNumber ? `(${stl.trackingNumber})` : ''}
-                          </td>
-                          <td className="px-4 py-2.5 font-mono">
-                            {formatBdtMinor(stl.codCollectedMinor, 'en')}
-                          </td>
-                          <td className="px-4 py-2.5 font-mono text-muted-foreground">
-                            - {formatBdtMinor(stl.courierFeeMinor, 'en')}
-                          </td>
-                          <td className="px-4 py-2.5 font-mono font-semibold text-emerald-700">
-                            {formatBdtMinor(stl.netPayoutMinor, 'en')}
-                          </td>
-                          <td className="px-4 py-2.5 text-[11px] text-muted-foreground">
-                            {new Date(stl.settledAt).toLocaleString()}
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </CardContent>
-            </Card>
-          </div>
-        ) : (
-          <Card>
-            <CardContent className="p-0">
-              {displayedShipments.length === 0 ? (
-                <div className="p-8 text-center text-xs text-muted-foreground">
-                  No shipments in this queue state.
-                </div>
-              ) : (
-                <div className="divide-y divide-border/50">
-                  {displayedShipments.map((s) => (
-                    <div
-                      key={s.id}
-                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs"
-                    >
-                      <div className="space-y-0.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Link
-                            href={
-                              mode === 'staff'
-                                ? `/app/operations/shipments/${s.id}`
-                                : `/portal/orders/${s.orderId}`
-                            }
-                            className="font-mono font-semibold text-foreground hover:underline"
-                          >
-                            {s.trackingNumber ?? s.id.slice(0, 8)}
-                          </Link>
-                          <StatusBadge status={s.status} />
-                          {s.reconciliationRequired ? (
-                            <Badge tone="unknown">Reconciliation Required</Badge>
-                          ) : null}
-                          <Badge tone="neutral">{s.providerName}</Badge>
-                        </div>
-                        <p className="text-[11px] text-muted-foreground">
-                          Order {s.orderNumber} · {s.customerName} ({s.recipientArea}, {s.recipientDistrict})
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-2.5">
-                        <span className="font-mono text-foreground">
-                          COD {formatBdtMinor(s.codAmountMinor, 'en')}
-                        </span>
-                        {(s.status === 'UNKNOWN' || s.reconciliationRequired) && canBook ? (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={reconcileState.isLoading}
-                            onClick={() => void handleReconcile(s.id)}
-                            className="border-violet-300 text-violet-900"
-                          >
-                            <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                            Reconcile Now
-                          </Button>
-                        ) : (
-                          <Link
-                            href={
-                              mode === 'staff'
-                                ? `/app/operations/shipments/${s.id}`
-                                : `/portal/orders/${s.orderId}`
-                            }
-                          >
-                            <Button size="sm" variant="outline">
-                              Inspect
-                            </Button>
-                          </Link>
-                        )}
-                      </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        )}
-      </StateBoundary>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+        </StateBoundary>
+      </div>
 
       <Dialog open={bulkModalOpen} onOpenChange={setBulkModalOpen}>
         <DialogContent className="max-w-lg">
@@ -672,15 +667,15 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
           </DialogHeader>
           {preflightResult ? (
             <div className="space-y-3 text-xs">
-              <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-emerald-900">
+              <div className="flex items-center gap-2 rounded-xl border-0 bg-emerald-50/80 p-3 text-emerald-900">
                 <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
                   <strong>{preflightResult.acceptedOrderIds.length}</strong> order(s) ready to queue.
                 </span>
               </div>
               {preflightResult.rejected.length > 0 ? (
-                <div className="space-y-1.5 rounded-lg border border-destructive/30 bg-destructive/5 p-2.5">
-                  <p className="font-semibold text-destructive">
+                <div className="space-y-1.5 rounded-xl border-0 bg-rose-50/80 p-3">
+                  <p className="font-semibold text-rose-800">
                     Excluded ({preflightResult.rejected.length}):
                   </p>
                   {preflightResult.rejected.map((rej) => (
@@ -726,7 +721,7 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
               {accounts.map((acc) => (
                 <div
                   key={acc.id}
-                  className="flex items-center justify-between rounded-lg border border-border/60 px-3 py-2"
+                  className="flex items-center justify-between rounded-xl border-0 bg-muted/45 px-3 py-2.5"
                 >
                   <div>
                     <p className="font-semibold text-foreground">{acc.accountLabel}</p>
@@ -741,29 +736,33 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
             </div>
 
             {canManageAccounts ? (
-              <form onSubmit={handleSaveAccount} className="space-y-2.5 border-t border-border/60 pt-3">
+              <form onSubmit={handleSaveAccount} className="space-y-2.5 border-t border-border/35 pt-3">
                 <p className="font-semibold text-foreground">Add Courier Account</p>
                 <div className="grid grid-cols-2 gap-2">
-                  <FormField label="Provider">
-                    <NativeSelect
+                  <FormField label="Provider" htmlFor="acc-provider">
+                    <SelectField
+                      id="acc-provider"
                       value={providerCode}
-                      onChange={(e) => setProviderCode(e.target.value as CourierProviderCode)}
-                    >
-                      <option value="MANUAL">Manual Courier / Rider</option>
-                      <option value="STEADFAST">Steadfast Courier</option>
-                      <option value="PATHAO">Pathao Courier</option>
-                      <option value="REDX">RedX Logistics</option>
-                      <option value="PAPERFLY">Paperfly WINGS (Gated)</option>
-                    </NativeSelect>
+                      onValueChange={(value) => setProviderCode(value as CourierProviderCode)}
+                      options={[
+                        { value: 'MANUAL', label: 'Manual Courier / Rider' },
+                        { value: 'STEADFAST', label: 'Steadfast Courier' },
+                        { value: 'PATHAO', label: 'Pathao Courier' },
+                        { value: 'REDX', label: 'RedX Logistics' },
+                        { value: 'PAPERFLY', label: 'Paperfly WINGS (Gated)' },
+                      ]}
+                    />
                   </FormField>
-                  <FormField label="Ownership">
-                    <NativeSelect
+                  <FormField label="Ownership" htmlFor="acc-ownership">
+                    <SelectField
+                      id="acc-ownership"
                       value={ownershipType}
-                      onChange={(e) => setOwnershipType(e.target.value as CourierOwnershipType)}
-                    >
-                      <option value="CLIENT_OWNED">Client Owned</option>
-                      <option value="OPERIX_OWNED">Operix Managed</option>
-                    </NativeSelect>
+                      onValueChange={(value) => setOwnershipType(value as CourierOwnershipType)}
+                      options={[
+                        { value: 'CLIENT_OWNED', label: 'Client Owned' },
+                        { value: 'OPERIX_OWNED', label: 'Operix Managed' },
+                      ]}
+                    />
                   </FormField>
                 </div>
                 <FormField label="Account Label">
@@ -853,32 +852,30 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleRecordSettlement} className="space-y-2.5 text-xs">
-            <FormField label="Courier Provider">
-              <NativeSelect
+            <FormField label="Courier Provider" htmlFor="settle-provider">
+              <SelectField
+                id="settle-provider"
                 value={settleProviderId || providers.find((p) => p.isActive)?.id || ''}
-                onChange={(e) => setSettleProviderId(e.target.value)}
-              >
-                {providers
+                placeholder="Select courier provider..."
+                onValueChange={setSettleProviderId}
+                options={providers
                   .filter((p) => p.isActive)
-                  .map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-              </NativeSelect>
+                  .map((p) => ({ value: p.id, label: p.name }))}
+              />
             </FormField>
-            <FormField label="Optional Linked Shipment">
-              <NativeSelect
+            <FormField label="Optional Linked Shipment" htmlFor="settle-shipment">
+              <SelectField
+                id="settle-shipment"
                 value={settleShipmentId}
-                onChange={(e) => setSettleShipmentId(e.target.value)}
-              >
-                <option value="">Batch settlement (no single shipment)</option>
-                {allShipments.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.orderNumber} · {s.trackingNumber ?? s.id.slice(0, 8)}
-                  </option>
-                ))}
-              </NativeSelect>
+                onValueChange={setSettleShipmentId}
+                options={[
+                  { value: '', label: 'Batch settlement (no single shipment)' },
+                  ...allShipments.map((s) => ({
+                    value: s.id,
+                    label: `${s.orderNumber} · ${s.trackingNumber ?? s.id.slice(0, 8)}`,
+                  })),
+                ]}
+              />
             </FormField>
             <FormField label="Settlement Reference">
               <Input

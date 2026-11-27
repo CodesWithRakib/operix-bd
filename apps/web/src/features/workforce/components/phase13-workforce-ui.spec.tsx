@@ -60,7 +60,8 @@ describe('Phase 13 Workforce & Tasks UI Components (TEST-053)', () => {
     expect(html).toContain('Handover Notes');
     expect(html).toContain('Reassign Pending Tasks To');
     expect(html).toContain('Follow up Steadfast UNKNOWN parcel');
-    expect(html).toContain('Tariqul Haque (Team Lead)');
+    expect(html).toContain('role="combobox"');
+    expect(html).toContain('No task reassignment (notes only)');
     expect(html).toContain('Complete Shift Handover');
   });
 });

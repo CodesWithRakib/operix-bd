@@ -295,7 +295,7 @@ describe('Phase 18 Platform Admin Console UI (UI-077 to UI-086, TEST-119)', () =
     // ConfirmDialog SSR smoke check accepts reasonMinLength={10}
     const jobsHtml = renderToStaticMarkup(<PlatformJobsView />);
     expect(jobsHtml).toContain('seed-dlq-001');
-    expect(jobsHtml).toContain('DEAD_LETTERED');
+    expect(jobsHtml).toContain('DEAD LETTERED');
     expect(jobsHtml).toContain('SMTP relay timeout after 5 retry attempts');
 
     // ConfirmDialog component contract with min 10 char requirement compiles cleanly

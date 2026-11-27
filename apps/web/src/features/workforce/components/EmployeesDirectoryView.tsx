@@ -31,10 +31,17 @@ import {
   DialogTitle,
   FormField,
   Input,
-  NativeSelect,
+  Label,
   PageHeader,
+  SelectField,
   StateBoundary,
   StatusBadge,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
 import { useGetMeQuery } from '../../../store/api-slice';
@@ -253,10 +260,10 @@ export function EmployeesDirectoryView() {
 
       {banner ? (
         <div
-          className={`rounded-xl border px-3.5 py-2.5 text-sm ${
+          className={`rounded-xl px-3.5 py-2.5 text-sm ${
             banner.tone === 'ok'
-              ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900'
-              : 'border-destructive/30 bg-destructive/10 text-destructive'
+              ? 'bg-emerald-50/80 text-emerald-900'
+              : 'bg-rose-50/80 text-destructive'
           }`}
         >
           {banner.text}
@@ -264,12 +271,12 @@ export function EmployeesDirectoryView() {
       ) : null}
 
       {issuedInviteToken ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50/80 px-3.5 py-2.5 text-xs text-amber-950">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-0 bg-amber-50/80 px-3.5 py-2.5 text-xs text-amber-950">
           <div className="flex items-center gap-2">
             <KeyRound className="h-4 w-4 text-amber-700" />
             <span>
               Dev invite acceptance link:{' '}
-              <code className="rounded bg-white px-1.5 py-0.5 font-mono">
+              <code className="rounded-lg bg-card px-1.5 py-0.5 font-mono">
                 /invite/accept?token={issuedInviteToken}
               </code>
             </span>
@@ -291,18 +298,19 @@ export function EmployeesDirectoryView() {
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <NativeSelect
+        <SelectField
           aria-label="Filter employment status"
           className="w-48"
           value={statusFilter}
-          onChange={(e) => setStatusFilter((e.target.value || '') as '' | EmploymentStatus)}
-        >
-          <option value="">All Statuses</option>
-          <option value="ACTIVE">ACTIVE</option>
-          <option value="ON_LEAVE">ON LEAVE</option>
-          <option value="SUSPENDED">SUSPENDED</option>
-          <option value="TERMINATED">TERMINATED</option>
-        </NativeSelect>
+          onValueChange={(v) => setStatusFilter((v || '') as '' | EmploymentStatus)}
+          options={[
+            { value: '', label: 'All Statuses' },
+            { value: 'ACTIVE', label: 'ACTIVE' },
+            { value: 'ON_LEAVE', label: 'ON LEAVE' },
+            { value: 'SUSPENDED', label: 'SUSPENDED' },
+            { value: 'TERMINATED', label: 'TERMINATED' },
+          ]}
+        />
       </div>
 
       <StateBoundary
@@ -315,29 +323,29 @@ export function EmployeesDirectoryView() {
         emptyTitle="No employees match filters"
         emptyDescription="Invite operational staff or adjust search criteria."
       >
-        <Card className="border-border/60 shadow-none">
-          <CardContent className="overflow-x-auto p-0">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border/60 bg-muted/40 text-xs font-medium text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-2.5">Employee</th>
-                  <th className="px-4 py-2.5">Department / Role</th>
-                  <th className="px-4 py-2.5">Status</th>
-                  <th className="px-4 py-2.5">Teams & Scope</th>
-                  <th className="px-4 py-2.5">Joined</th>
-                  {canManage ? <th className="px-4 py-2.5 text-right">Actions</th> : null}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/50">
+        <Card className="overflow-hidden">
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>Employee</TableHead>
+                  <TableHead>Department / Role</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Teams & Scope</TableHead>
+                  <TableHead>Joined</TableHead>
+                  {canManage ? <TableHead className="text-right">Actions</TableHead> : null}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {rows.map((emp) => (
-                  <tr key={emp.id} className="hover:bg-muted/20">
-                    <td className="px-4 py-3 align-top">
+                  <TableRow key={emp.id}>
+                    <TableCell className="align-top">
                       <div className="font-medium text-foreground">{emp.fullName}</div>
                       <div className="text-xs text-muted-foreground">
                         {emp.employeeCode} · {emp.email}
                       </div>
-                    </td>
-                    <td className="px-4 py-3 align-top">
+                    </TableCell>
+                    <TableCell className="align-top">
                       <div className="text-foreground">{emp.jobTitle}</div>
                       <div className="mt-1 flex flex-wrap gap-1">
                         <Badge tone="neutral">{emp.department}</Badge>
@@ -347,16 +355,16 @@ export function EmployeesDirectoryView() {
                           </Badge>
                         ))}
                       </div>
-                    </td>
-                    <td className="px-4 py-3 align-top">
+                    </TableCell>
+                    <TableCell className="align-top">
                       <div className="flex flex-col items-start gap-1">
                         <StatusBadge status={emp.employmentStatus} />
                         {emp.userStatus !== 'ACTIVE' ? (
                           <StatusBadge status={emp.userStatus} />
                         ) : null}
                       </div>
-                    </td>
-                    <td className="px-4 py-3 align-top">
+                    </TableCell>
+                    <TableCell className="align-top">
                       <div className="flex flex-wrap gap-1">
                         {emp.teams.map((t) => (
                           <Badge key={t.teamId} tone="neutral">
@@ -367,15 +375,15 @@ export function EmployeesDirectoryView() {
                           {emp.assignedTenantCount} Direct Client(s)
                         </Badge>
                       </div>
-                    </td>
-                    <td className="px-4 py-3 align-top text-xs text-muted-foreground">
+                    </TableCell>
+                    <TableCell className="align-top text-xs text-muted-foreground">
                       <div>{emp.joinedOn}</div>
                       {emp.terminatedOn ? (
                         <div className="text-destructive">Left {emp.terminatedOn}</div>
                       ) : null}
-                    </td>
+                    </TableCell>
                     {canManage ? (
-                      <td className="px-4 py-3 align-top text-right">
+                      <TableCell className="align-top text-right">
                         <div className="flex justify-end gap-1.5">
                           <Button
                             size="sm"
@@ -405,12 +413,12 @@ export function EmployeesDirectoryView() {
                             Offboard
                           </Button>
                         </div>
-                      </td>
+                      </TableCell>
                     ) : null}
-                  </tr>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </CardContent>
         </Card>
       </StateBoundary>
@@ -478,17 +486,14 @@ export function EmployeesDirectoryView() {
               </FormField>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <FormField label="Platform Role">
-                <NativeSelect
+              <FormField label="Platform Role" htmlFor="invite-platform-role">
+                <SelectField
+                  id="invite-platform-role"
+                  aria-label="Platform Role"
                   value={roleCode}
-                  onChange={(e) => setRoleCode(e.target.value as PlatformRoleCode)}
-                >
-                  {STAFF_ROLES.map((rc) => (
-                    <option key={rc} value={rc}>
-                      {rc}
-                    </option>
-                  ))}
-                </NativeSelect>
+                  onValueChange={(v) => setRoleCode(v as PlatformRoleCode)}
+                  options={STAFF_ROLES.map((rc) => ({ value: rc, label: rc }))}
+                />
               </FormField>
               <FormField label="Joined On">
                 <Input
@@ -528,9 +533,9 @@ export function EmployeesDirectoryView() {
                 return (
                   <div
                     key={t.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/60 p-2.5"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/45 p-2.5"
                   >
-                    <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
+                    <Label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
                       <Checkbox
                         checked={cfg.enabled}
                         onCheckedChange={(checked) =>
@@ -542,7 +547,7 @@ export function EmployeesDirectoryView() {
                       />
                       <span>{t.name}</span>
                       <StatusBadge status={t.status} />
-                    </label>
+                    </Label>
                     {cfg.enabled ? (
                       <div className="flex items-center gap-2">
                         <Input
@@ -585,20 +590,23 @@ export function EmployeesDirectoryView() {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleStatusSubmit} className="space-y-3">
-            <FormField label="Target Employment Status">
-              <NativeSelect
+            <FormField label="Target Employment Status" htmlFor="offboard-target-status">
+              <SelectField
+                id="offboard-target-status"
+                aria-label="Target Employment Status"
                 value={nextStatus}
-                onChange={(e) => setNextStatus(e.target.value as EmploymentStatus)}
-              >
-                <option value="ACTIVE">ACTIVE</option>
-                <option value="ON_LEAVE">ON_LEAVE</option>
-                <option value="SUSPENDED">SUSPENDED</option>
-                <option value="TERMINATED">TERMINATED</option>
-              </NativeSelect>
+                onValueChange={(v) => setNextStatus(v as EmploymentStatus)}
+                options={[
+                  { value: 'ACTIVE', label: 'ACTIVE' },
+                  { value: 'ON_LEAVE', label: 'ON_LEAVE' },
+                  { value: 'SUSPENDED', label: 'SUSPENDED' },
+                  { value: 'TERMINATED', label: 'TERMINATED' },
+                ]}
+              />
             </FormField>
 
             {offboardImpact ? (
-              <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50/70 p-3 text-xs text-amber-950">
+              <div className="space-y-2 rounded-xl border-0 bg-amber-50/80 p-3.5 text-xs text-amber-950">
                 <div className="flex items-center gap-1.5 font-semibold">
                   <AlertTriangle className="h-4 w-4 text-amber-700" />
                   Offboarding Impact Summary
@@ -613,7 +621,7 @@ export function EmployeesDirectoryView() {
                   <div className="space-y-1 pt-1">
                     <div className="font-medium">Tasks requiring immediate reassignment:</div>
                     {offboardImpact.openTasks.map((t) => (
-                      <div key={t.id} className="rounded bg-white/80 px-2 py-1">
+                      <div key={t.id} className="rounded-lg bg-card/90 px-2.5 py-1">
                         {t.label} ({t.status})
                       </div>
                     ))}

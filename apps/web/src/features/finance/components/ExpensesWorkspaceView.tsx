@@ -19,9 +19,9 @@ import {
   DialogTitle,
   FormField,
   Input,
-  NativeSelect,
   PageHeader,
   PermissionGate,
+  SelectField,
   StateBoundary,
   StatusBadge,
   type DataTableColumn,
@@ -253,21 +253,24 @@ export function ExpensesWorkspaceView() {
           title="Operix Operating Expenses & Maker-Checker"
           description="Internal corporate expenses with optional client allocation and two-actor approval control (staff-only)."
           actions={
-            <div className="flex flex-wrap gap-2">
-              <NativeSelect
+            <div className="flex flex-wrap items-center gap-2">
+              <SelectField
+                size="sm"
                 aria-label="Filter expense status"
+                className="w-40"
                 value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value);
+                onValueChange={(v) => {
+                  setStatusFilter(v);
                   setPage(1);
                 }}
-              >
-                <option value="">All Statuses</option>
-                <option value="SUBMITTED">SUBMITTED</option>
-                <option value="APPROVED">APPROVED</option>
-                <option value="PAID">PAID</option>
-                <option value="REJECTED">REJECTED</option>
-              </NativeSelect>
+                options={[
+                  { value: '', label: 'All Statuses' },
+                  { value: 'SUBMITTED', label: 'SUBMITTED' },
+                  { value: 'APPROVED', label: 'APPROVED' },
+                  { value: 'PAID', label: 'PAID' },
+                  { value: 'REJECTED', label: 'REJECTED' },
+                ]}
+              />
               <PermissionGate allowed={canCreate}>
                 <Button type="button" variant="outline" size="sm" onClick={() => setVendorOpen(true)}>
                   Add Vendor
@@ -289,17 +292,17 @@ export function ExpensesWorkspaceView() {
         />
 
         {bannerSuccess ? (
-          <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
+          <div className="rounded-xl bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200">
             {bannerSuccess}
           </div>
         ) : null}
         {bannerError ? (
-          <div className="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+          <div className="rounded-xl bg-rose-50/80 px-3.5 py-2.5 text-xs text-rose-800 dark:bg-rose-950/30 dark:text-rose-200">
             {bannerError}
           </div>
         ) : null}
 
-        <Card className="border-border/60 shadow-none">
+        <Card>
           <CardHeader>
             <CardTitle className="text-sm font-semibold">
               Expense Ledger ({rows.length})
@@ -307,6 +310,7 @@ export function ExpensesWorkspaceView() {
           </CardHeader>
           <CardContent className="p-0">
             <DataTable
+              className="rounded-none border-0 border-t border-border/30"
               columns={columns}
               data={rows}
               getRowKey={(r) => r.id}
@@ -325,42 +329,44 @@ export function ExpensesWorkspaceView() {
               </DialogDescription>
             </DialogHeader>
             <form onSubmit={(e) => void handleCreateExpense(e)} className="space-y-3">
-              <FormField label="Category">
-                <NativeSelect value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} ({c.code})
-                    </option>
-                  ))}
-                </NativeSelect>
+              <FormField label="Category" htmlFor="exp-category">
+                <SelectField
+                  id="exp-category"
+                  value={categoryId}
+                  onValueChange={setCategoryId}
+                  options={categories.map((c) => ({
+                    value: c.id,
+                    label: `${c.name} (${c.code})`,
+                  }))}
+                />
               </FormField>
               <div className="grid grid-cols-2 gap-3">
-                <FormField label="Vendor (Optional)">
-                  <NativeSelect value={vendorId} onChange={(e) => setVendorId(e.target.value)}>
-                    <option value="">None</option>
-                    {vendors.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {v.name}
-                      </option>
-                    ))}
-                  </NativeSelect>
+                <FormField label="Vendor (Optional)" htmlFor="exp-vendor">
+                  <SelectField
+                    id="exp-vendor"
+                    value={vendorId}
+                    onValueChange={setVendorId}
+                    options={[
+                      { value: '', label: 'None' },
+                      ...vendors.map((v) => ({ value: v.id, label: v.name })),
+                    ]}
+                  />
                 </FormField>
-                <FormField label="Allocate to Client (Optional)">
-                  <NativeSelect
+                <FormField label="Allocate to Client (Optional)" htmlFor="exp-tenant">
+                  <SelectField
+                    id="exp-tenant"
                     value={allocatedTenantId}
-                    onChange={(e) => setAllocatedTenantId(e.target.value)}
-                  >
-                    <option value="">General Overhead</option>
-                    {clients.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </NativeSelect>
+                    onValueChange={setAllocatedTenantId}
+                    options={[
+                      { value: '', label: 'General Overhead' },
+                      ...clients.map((c) => ({ value: c.id, label: c.name })),
+                    ]}
+                  />
                 </FormField>
               </div>
-              <FormField label="Description">
+              <FormField label="Description" htmlFor="exp-description">
                 <Input
+                  id="exp-description"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Cloudflare R2 & API Gateway Usage"
@@ -368,8 +374,9 @@ export function ExpensesWorkspaceView() {
                 />
               </FormField>
               <div className="grid grid-cols-2 gap-3">
-                <FormField label="Amount (BDT)">
+                <FormField label="Amount (BDT)" htmlFor="exp-amount">
                   <Input
+                    id="exp-amount"
                     type="number"
                     step="0.01"
                     min="1"
@@ -378,8 +385,9 @@ export function ExpensesWorkspaceView() {
                     required
                   />
                 </FormField>
-                <FormField label="Incurred Date">
+                <FormField label="Incurred Date" htmlFor="exp-incurred">
                   <Input
+                    id="exp-incurred"
                     type="date"
                     value={incurredOn}
                     onChange={(e) => setIncurredOn(e.target.value)}
@@ -406,17 +414,17 @@ export function ExpensesWorkspaceView() {
               <DialogDescription>Vendors appear when categorizing operating expenses.</DialogDescription>
             </DialogHeader>
             <form onSubmit={(e) => void handleCreateVendor(e)} className="space-y-3">
-              <FormField label="Vendor Name">
-                <Input value={vendorName} onChange={(e) => setVendorName(e.target.value)} required />
+              <FormField label="Vendor Name" htmlFor="vendor-name">
+                <Input id="vendor-name" value={vendorName} onChange={(e) => setVendorName(e.target.value)} required />
               </FormField>
-              <FormField label="Phone">
-                <Input value={vendorPhone} onChange={(e) => setVendorPhone(e.target.value)} />
+              <FormField label="Phone" htmlFor="vendor-phone">
+                <Input id="vendor-phone" value={vendorPhone} onChange={(e) => setVendorPhone(e.target.value)} />
               </FormField>
-              <FormField label="Email">
-                <Input type="email" value={vendorEmail} onChange={(e) => setVendorEmail(e.target.value)} />
+              <FormField label="Email" htmlFor="vendor-email">
+                <Input id="vendor-email" type="email" value={vendorEmail} onChange={(e) => setVendorEmail(e.target.value)} />
               </FormField>
-              <FormField label="Tax ID / BIN">
-                <Input value={vendorTaxId} onChange={(e) => setVendorTaxId(e.target.value)} />
+              <FormField label="Tax ID / BIN" htmlFor="vendor-tax">
+                <Input id="vendor-tax" value={vendorTaxId} onChange={(e) => setVendorTaxId(e.target.value)} />
               </FormField>
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setVendorOpen(false)}>

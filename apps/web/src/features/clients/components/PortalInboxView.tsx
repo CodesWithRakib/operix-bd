@@ -8,7 +8,16 @@ import type {
   PermissionKey,
 } from '@operix/contracts';
 import { EyeOff, MessageSquareDot } from 'lucide-react';
-import { Button, Card, CardContent, PageHeader, Skeleton } from '@operix/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  PageHeader,
+  Skeleton,
+  ToggleGroup,
+  ToggleGroupItem,
+} from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
 import { useGetMeQuery } from '../../../store/api-slice';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
@@ -198,39 +207,33 @@ export function PortalInboxView({ initialConversationId }: PortalInboxViewProps)
           description="Customer-facing conversations only — internal operations notes stay strictly hidden."
         />
         <div className="flex items-center gap-2 text-xs">
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
-              socketConnected
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                : 'border-border/60 bg-muted text-muted-foreground'
-            }`}
-          >
+          <Badge tone={socketConnected ? 'success' : 'neutral'} className="gap-1.5 text-[11px]">
             <span
               className={`h-1.5 w-1.5 rounded-full ${
                 socketConnected ? 'bg-emerald-500' : 'bg-slate-400'
               }`}
+              aria-hidden="true"
             />
             {socketConnected ? 'Realtime Connected' : 'Connecting...'}
-          </span>
+          </Badge>
         </div>
       </div>
 
-      <div className="flex items-center gap-1 rounded-lg border border-border/60 bg-muted/50 p-1 lg:hidden">
+      <ToggleGroup
+        type="single"
+        aria-label="Portal inbox pane view"
+        value={mobileTab}
+        onValueChange={(v) => {
+          if (v) setMobileTab(v as 'threads' | 'chat');
+        }}
+        className="grid w-full grid-cols-2 lg:hidden"
+      >
         {(['threads', 'chat'] as const).map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            onClick={() => setMobileTab(tab)}
-            className={`flex-1 rounded-md px-2.5 py-1 text-xs font-medium capitalize cursor-pointer ${
-              mobileTab === tab
-                ? 'border border-border/60 bg-card text-foreground'
-                : 'text-muted-foreground'
-            }`}
-          >
+          <ToggleGroupItem key={tab} value={tab} className="capitalize">
             {tab}
-          </button>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
 
       <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[320px_minmax(0,1fr)]">
         <div className={`min-h-0 ${mobileTab === 'threads' ? 'flex flex-col' : 'hidden lg:flex lg:flex-col'}`}>
@@ -257,7 +260,7 @@ export function PortalInboxView({ initialConversationId }: PortalInboxViewProps)
           />
         </div>
 
-        <div className={`min-h-0 overflow-hidden rounded-xl border border-border/60 bg-card ${mobileTab === 'chat' ? 'flex flex-col' : 'hidden lg:flex lg:flex-col'}`}>
+        <div className={`min-h-0 overflow-hidden rounded-2xl border border-border/35 bg-card ${mobileTab === 'chat' ? 'flex flex-col' : 'hidden lg:flex lg:flex-col'}`}>
           {!selectedConversationId ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-xs text-muted-foreground">
               <MessageSquareDot className="h-6 w-6 text-muted-foreground/70" aria-hidden="true" />
@@ -274,7 +277,7 @@ export function PortalInboxView({ initialConversationId }: PortalInboxViewProps)
             </div>
           ) : (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-4 py-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/30 px-4 py-2.5">
                 <div className="flex items-center gap-2.5">
                   <ChannelBadge channel={detail.channel} />
                   <div>

@@ -8,7 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { AlertCircle, ArrowRight, CheckCircle2, Clock, Loader2, Mail } from 'lucide-react';
 import { LoginSchema, type LoginDto } from '@operix/contracts';
-import { Button, Input, Skeleton } from '@operix/ui';
+import { Button, Input, Label, Skeleton } from '@operix/ui';
 import { AuthIllustration } from '../../../components/auth-illustration';
 import { AuthShell } from '../../../components/auth-shell';
 import { DevLoginCredentials } from '../../../components/dev-login-credentials';
@@ -145,9 +145,7 @@ function LoginFormContent() {
         ) : null}
 
         <div className="space-y-1.5">
-          <label htmlFor="email" className="block text-xs font-medium text-foreground">
-            {t('emailLabel')}
-          </label>
+          <Label htmlFor="email">{t('emailLabel')}</Label>
           <div className="relative">
             <Mail
               className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
@@ -173,9 +171,7 @@ function LoginFormContent() {
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <label htmlFor="password" className="text-xs font-medium text-foreground">
-              {t('passwordLabel')}
-            </label>
+            <Label htmlFor="password">{t('passwordLabel')}</Label>
             <Link
               href="/forgot-password"
               className="text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 rounded"

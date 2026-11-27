@@ -9,8 +9,8 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  NativeSelect,
   PageHeader,
+  SelectField,
   StateBoundary,
   StatusBadge,
 } from '@operix/ui';
@@ -80,8 +80,8 @@ export function PlatformIntegrationsView() {
           role="status"
           className={
             banner.tone === 'ok'
-              ? 'rounded-xl border border-emerald-500/40 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200'
-              : 'rounded-xl border border-rose-500/40 bg-rose-50/70 px-3 py-2 text-xs text-rose-900 dark:bg-rose-950/30 dark:text-rose-200'
+              ? 'rounded-xl bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200'
+              : 'rounded-xl bg-rose-50/80 px-3.5 py-2.5 text-xs text-rose-900 dark:bg-rose-950/30 dark:text-rose-200'
           }
         >
           {banner.text}
@@ -102,7 +102,7 @@ export function PlatformIntegrationsView() {
             const selectedStatus = statusEdits[item.provider] ?? item.healthStatus;
             const changed = selectedStatus !== item.healthStatus;
             return (
-              <Card key={item.provider} className="border-border/60 shadow-none">
+              <Card key={item.provider}>
                 <CardHeader className="pb-2">
                   <CardTitle className="flex items-center justify-between text-sm">
                     <span className="flex items-center gap-2">
@@ -117,28 +117,24 @@ export function PlatformIntegrationsView() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <pre className="max-h-28 overflow-auto rounded-lg border border-border/50 bg-muted/40 p-2 font-mono text-[11px] text-muted-foreground">
+                  <pre className="max-h-28 overflow-auto rounded-xl bg-muted/45 p-2.5 font-mono text-[11px] text-muted-foreground">
                     {JSON.stringify(item.configJson, null, 2)}
                   </pre>
 
                   <div className="flex items-center gap-2">
-                    <NativeSelect
+                    <SelectField
+                      size="sm"
                       aria-label={`Health status for ${item.provider}`}
                       value={selectedStatus}
-                      onChange={(e) =>
+                      onValueChange={(v) =>
                         setStatusEdits((prev) => ({
                           ...prev,
-                          [item.provider]: e.target.value as ProviderHealthStatus,
+                          [item.provider]: v as ProviderHealthStatus,
                         }))
                       }
-                      className="flex-1"
-                    >
-                      {HEALTH_OPTIONS.map((opt) => (
-                        <option key={opt} value={opt}>
-                          {opt}
-                        </option>
-                      ))}
-                    </NativeSelect>
+                      className="min-w-0 flex-1"
+                      options={HEALTH_OPTIONS.map((opt) => ({ value: opt, label: opt }))}
+                    />
                     <Button
                       size="sm"
                       disabled={!changed || isUpdating}

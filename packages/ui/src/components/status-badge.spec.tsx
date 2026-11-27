@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { SelectField } from './select';
 import {
   Sidebar,
   SidebarContent,
@@ -63,5 +64,22 @@ describe('@operix/ui components', () => {
     expect(html).toContain('data-slot="sidebar-inset"');
     expect(html).toContain('Leads');
     expect(html).toContain('Main Content');
+  });
+
+  it('renders SelectField cleanly with empty-string filter option using Radix Select primitives', () => {
+    const html = renderToStaticMarkup(
+      <SelectField
+        aria-label="Filter status"
+        value=""
+        onValueChange={() => {}}
+        options={[
+          { value: '', label: 'All Statuses' },
+          { value: 'ACTIVE', label: 'Active' },
+        ]}
+      />,
+    );
+
+    expect(html).toContain('data-slot="select-trigger"');
+    expect(html).toContain('All Statuses');
   });
 });

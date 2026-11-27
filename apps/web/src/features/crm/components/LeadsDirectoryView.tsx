@@ -10,8 +10,8 @@ import {
   DataTable,
   type DataTableColumn,
   Input,
-  NativeSelect,
   PageHeader,
+  SelectField,
   StatusBadge,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
@@ -130,38 +130,37 @@ export function LeadsDirectoryView() {
           }}
           className="w-64"
         />
-        <NativeSelect
+        <SelectField
           id="crm-leads-stage-filter"
           aria-label="Filter by stage"
           value={stage}
-          onChange={(e) => {
-            setStage((e.target.value || '') as LeadStage | '');
+          onValueChange={(v) => {
+            setStage((v || '') as LeadStage | '');
             setPage(1);
           }}
-        >
-          <option value="">All Stages</option>
-          {STAGES.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </NativeSelect>
-        <NativeSelect
+          options={[
+            { value: '', label: 'All Stages' },
+            ...STAGES.map((s) => ({ value: s, label: s })),
+          ]}
+          className="w-44"
+        />
+        <SelectField
           id="crm-leads-source-filter"
           aria-label="Filter by source"
           value={sourceId}
-          onChange={(e) => {
-            setSourceId(e.target.value);
+          onValueChange={(v) => {
+            setSourceId(v);
             setPage(1);
           }}
-        >
-          <option value="">All Sources</option>
-          {sourcesQuery.data?.data.map((src) => (
-            <option key={src.id} value={src.id}>
-              {src.name}
-            </option>
-          ))}
-        </NativeSelect>
+          options={[
+            { value: '', label: 'All Sources' },
+            ...(sourcesQuery.data?.data ?? []).map((src) => ({
+              value: src.id,
+              label: src.name,
+            })),
+          ]}
+          className="w-48"
+        />
       </div>
 
       <DataTable

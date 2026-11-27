@@ -11,9 +11,11 @@ import {
 import {
   Badge,
   Button,
+  Checkbox,
   FormField,
   Input,
-  NativeSelect,
+  Label,
+  SelectField,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -227,26 +229,25 @@ export function CreateOrderDrawer({
 
         <form onSubmit={handleSubmit} className="space-y-4 p-4">
           {formError ? (
-            <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            <div className="rounded-xl border-0 bg-rose-50/80 px-3.5 py-2.5 text-xs text-rose-800">
               {formError}
             </div>
           ) : null}
 
           {duplicateNotice ? (
-            <div className="space-y-1.5 rounded-lg border border-amber-400/70 bg-amber-50/70 px-3 py-2 text-xs text-amber-950">
+            <div className="space-y-1.5 rounded-xl border-0 bg-amber-50/80 px-3.5 py-2.5 text-xs text-amber-950">
               <p className="flex items-center gap-1.5 font-semibold">
                 <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>24h Duplicate Order Detected</span>
               </p>
               <p>{duplicateNotice}</p>
-              <label className="flex items-center gap-2 font-medium">
-                <input
-                  type="checkbox"
+              <Label className="flex cursor-pointer items-center gap-2 font-medium text-amber-950">
+                <Checkbox
                   checked={confirmDuplicate}
-                  onChange={(e) => setConfirmDuplicate(e.target.checked)}
+                  onCheckedChange={(checked) => setConfirmDuplicate(checked === true)}
                 />
                 <span>Confirm creating duplicate order anyway</span>
-              </label>
+              </Label>
             </div>
           ) : null}
 
@@ -255,12 +256,11 @@ export function CreateOrderDrawer({
               {presetCustomer ? (
                 <Input id="ord-customer" value={presetCustomer.displayName} disabled />
               ) : (
-                <NativeSelect
+                <SelectField
                   id="ord-customer"
-                  required
                   value={customerId}
-                  onChange={(e) => {
-                    const nextId = e.target.value;
+                  placeholder="Select customer..."
+                  onValueChange={(nextId) => {
                     setCustomerId(nextId);
                     const c = customersQuery.data?.data.find((x) => x.id === nextId);
                     if (c) {
@@ -269,31 +269,30 @@ export function CreateOrderDrawer({
                       if (c.defaultArea) setArea(c.defaultArea);
                     }
                   }}
-                >
-                  {(customersQuery.data?.data ?? []).map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.displayName} ({c.phoneMasked ?? 'no phone'})
-                    </option>
-                  ))}
-                </NativeSelect>
+                  options={(customersQuery.data?.data ?? []).map((c) => ({
+                    value: c.id,
+                    label: `${c.displayName} (${c.phoneMasked ?? 'no phone'})`,
+                  }))}
+                />
               )}
             </FormField>
 
             <FormField label="Payment Method" htmlFor="ord-payment">
-              <NativeSelect
+              <SelectField
                 id="ord-payment"
                 value={paymentMethod}
-                onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
-              >
-                <option value="COD">Cash on Delivery (COD)</option>
-                <option value="PREPAID_MFS">Prepaid bKash / Nagad</option>
-                <option value="PREPAID_BANK">Prepaid Bank Transfer</option>
-                <option value="PREPAID_CARD">Prepaid Card</option>
-              </NativeSelect>
+                onValueChange={(value) => setPaymentMethod(value as PaymentMethod)}
+                options={[
+                  { value: 'COD', label: 'Cash on Delivery (COD)' },
+                  { value: 'PREPAID_MFS', label: 'Prepaid bKash / Nagad' },
+                  { value: 'PREPAID_BANK', label: 'Prepaid Bank Transfer' },
+                  { value: 'PREPAID_CARD', label: 'Prepaid Card' },
+                ]}
+              />
             </FormField>
           </div>
 
-          <div className="space-y-2 rounded-lg border border-border/60 bg-muted/20 p-3">
+          <div className="space-y-2 rounded-xl border-0 bg-muted/45 p-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-foreground">Order Items</span>
               <Button
@@ -316,24 +315,22 @@ export function CreateOrderDrawer({
               <div key={idx} className="grid grid-cols-12 items-end gap-2">
                 <div className="col-span-8">
                   <FormField label={idx === 0 ? 'SKU Variant' : undefined} htmlFor={`var-${idx}`}>
-                    <NativeSelect
+                    <SelectField
                       id={`var-${idx}`}
-                      required
                       value={line.productVariantId}
-                      onChange={(e) =>
+                      placeholder="Select SKU variant..."
+                      onValueChange={(value) =>
                         setLines((prev) =>
                           prev.map((row, i) =>
-                            i === idx ? { ...row, productVariantId: e.target.value } : row,
+                            i === idx ? { ...row, productVariantId: value } : row,
                           ),
                         )
                       }
-                    >
-                      {variantOptions.map((vo) => (
-                        <option key={vo.id} value={vo.id}>
-                          {vo.label}
-                        </option>
-                      ))}
-                    </NativeSelect>
+                      options={variantOptions.map((vo) => ({
+                        value: vo.id,
+                        label: vo.label,
+                      }))}
+                    />
                   </FormField>
                 </div>
                 <div className="col-span-3">
@@ -355,16 +352,18 @@ export function CreateOrderDrawer({
                     />
                   </FormField>
                 </div>
-                <div className="col-span-1 pb-2 text-right">
+                <div className="col-span-1 pb-0.5 text-right">
                   {lines.length > 1 ? (
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="icon-sm"
                       aria-label={`Remove item ${idx + 1}`}
                       onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}
-                      className="text-muted-foreground hover:text-destructive cursor-pointer"
+                      className="text-muted-foreground hover:text-destructive"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    </button>
+                    </Button>
                   ) : null}
                 </div>
               </div>
@@ -450,7 +449,7 @@ export function CreateOrderDrawer({
           </FormField>
 
           {previewPricing ? (
-            <div className="space-y-1 rounded-lg border border-border/60 bg-muted/30 px-3 py-2.5 text-xs">
+            <div className="space-y-1 rounded-xl border-0 bg-muted/45 px-3 py-2.5 text-xs">
               <div className="flex justify-between text-muted-foreground">
                 <span>Subtotal</span>
                 <span>{formatBdtMinor(previewPricing.subtotalMinor, 'en')}</span>
@@ -463,7 +462,7 @@ export function CreateOrderDrawer({
                 <span>Delivery Fee</span>
                 <span>+ {formatBdtMinor(previewPricing.deliveryFeeMinor, 'en')}</span>
               </div>
-              <div className="flex justify-between border-t border-border/50 pt-1.5 font-semibold text-foreground">
+              <div className="flex justify-between border-t border-border/35 pt-1.5 font-semibold text-foreground">
                 <span>Calculated Total</span>
                 <div className="flex items-center gap-2">
                   <Badge tone={paymentMethod === 'COD' ? 'warning' : 'success'}>

@@ -41,7 +41,7 @@ export function StateBoundary({
 
   if (isForbidden) {
     return (
-      <Card data-slot="state-forbidden" className="border-amber-200/80 bg-amber-50/40">
+      <Card data-slot="state-forbidden" className="border-0 bg-amber-50/70">
         <CardContent className="flex items-start gap-3 py-5">
           <Lock className="mt-0.5 h-4 w-4 text-amber-700" aria-hidden="true" />
           <div>
@@ -55,7 +55,7 @@ export function StateBoundary({
 
   if (errorMessage) {
     return (
-      <Card data-slot="state-error" className="border-rose-200/80 bg-rose-50/40">
+      <Card data-slot="state-error" className="border-0 bg-rose-50/70">
         <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
           <div className="flex items-start gap-2.5">
             <AlertCircle className="mt-0.5 h-4 w-4 text-rose-700" aria-hidden="true" />

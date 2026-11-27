@@ -15,6 +15,7 @@ import {
   Button,
   Card,
   CardContent,
+  Checkbox,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -23,10 +24,17 @@ import {
   DialogTitle,
   FormField,
   Input,
-  NativeSelect,
+  Label,
   PageHeader,
+  SelectField,
   StateBoundary,
   StatusBadge,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
   Tabs,
   TabsContent,
   TabsList,
@@ -137,45 +145,49 @@ function SubmitReviewModal({
         {activeChecklist ? (
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
             {errMsg ? (
-              <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+              <div className="rounded-xl bg-rose-50/80 px-3 py-2 text-xs text-destructive">
                 {errMsg}
               </div>
             ) : null}
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <FormField label="Checklist Template">
-                <NativeSelect
+              <FormField label="Checklist Template" htmlFor="qa-checklist-template">
+                <SelectField
+                  id="qa-checklist-template"
+                  aria-label="Checklist Template"
                   value={activeTemplate?.id ?? ''}
-                  onChange={(e) => setSelectedTemplateId(e.target.value)}
-                >
-                  {matchingTemplates.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name} (v{t.latestChecklist?.version ?? 1})
-                    </option>
-                  ))}
-                </NativeSelect>
+                  onValueChange={setSelectedTemplateId}
+                  options={matchingTemplates.map((t) => ({
+                    value: t.id,
+                    label: `${t.name} (v${t.latestChecklist?.version ?? 1})`,
+                  }))}
+                />
               </FormField>
 
-              <FormField label="Severity">
-                <NativeSelect
+              <FormField label="Severity" htmlFor="qa-review-severity">
+                <SelectField
+                  id="qa-review-severity"
+                  aria-label="Severity"
                   value={severity}
-                  onChange={(e) => setSeverity(e.target.value as QaSeverity)}
-                >
-                  <option value="LOW">LOW</option>
-                  <option value="MEDIUM">MEDIUM</option>
-                  <option value="HIGH">HIGH</option>
-                  <option value="CRITICAL">CRITICAL</option>
-                </NativeSelect>
+                  onValueChange={(v) => setSeverity(v as QaSeverity)}
+                  options={[
+                    { value: 'LOW', label: 'LOW' },
+                    { value: 'MEDIUM', label: 'MEDIUM' },
+                    { value: 'HIGH', label: 'HIGH' },
+                    { value: 'CRITICAL', label: 'CRITICAL' },
+                  ]}
+                />
               </FormField>
             </div>
 
             {candidate ? (
-              <div className="rounded-lg border border-border/60 bg-muted/20 px-3 py-2 text-xs">
+              <div className="rounded-xl bg-muted/45 px-3 py-2 text-xs">
                 Target: <strong>{candidate.title}</strong> ({candidate.targetType})
               </div>
             ) : (
-              <FormField label="Target Entity UUID">
+              <FormField label="Target Entity UUID" htmlFor="qa-target-uuid">
                 <Input
+                  id="qa-target-uuid"
                   value={targetIdInput}
                   onChange={(e) => setTargetIdInput(e.target.value)}
                   placeholder="UUID of Conversation, Order, or COD Task"
@@ -188,7 +200,7 @@ function SubmitReviewModal({
               {criteria.map((c) => (
                 <div
                   key={c.key}
-                  className="space-y-1.5 rounded-lg border border-border/60 bg-card p-2.5"
+                  className="space-y-1.5 rounded-xl bg-muted/45 p-2.5"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium">{c.label}</span>
@@ -216,7 +228,7 @@ function SubmitReviewModal({
               ))}
             </div>
 
-            <div className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/20 px-3 py-2 text-xs">
+            <div className="flex items-center justify-between rounded-xl bg-muted/45 px-3 py-2 text-xs">
               <span>
                 Calculated Total: <strong>{totalPreview} / 100</strong> (Pass ≥{' '}
                 {activeChecklist.passThreshold})
@@ -230,8 +242,9 @@ function SubmitReviewModal({
               />
             </div>
 
-            <FormField label="Coaching Feedback">
+            <FormField label="Coaching Feedback" htmlFor="qa-coaching-feedback">
               <Textarea
+                id="qa-coaching-feedback"
                 rows={2}
                 value={feedback}
                 onChange={(e) => setFeedback(e.target.value)}
@@ -239,14 +252,13 @@ function SubmitReviewModal({
               />
             </FormField>
 
-            <label className="flex items-center gap-2 text-xs text-foreground">
-              <input
-                type="checkbox"
+            <Label className="flex cursor-pointer items-center gap-2 text-xs font-normal text-foreground">
+              <Checkbox
                 checked={createReworkTask}
-                onChange={(e) => setCreateReworkTask(e.target.checked)}
+                onCheckedChange={(checked) => setCreateReworkTask(checked === true)}
               />
-              Force rework task creation even if score meets pass threshold
-            </label>
+              <span>Force rework task creation even if score meets pass threshold</span>
+            </Label>
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={onClose}>
@@ -343,41 +355,46 @@ export function QaReviewsQueueView() {
       />
 
       {banner ? (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-800">
+        <div className="rounded-xl bg-emerald-50/80 px-3 py-2 text-xs text-emerald-800">
           {banner}
         </div>
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
-        <NativeSelect
+        <SelectField
           aria-label="Filter QA target"
+          size="sm"
+          className="w-44"
           value={targetFilter}
-          onChange={(e) => setTargetFilter(e.target.value)}
-        >
-          <option value="">All Targets</option>
-          <option value="CONVERSATION">CONVERSATION</option>
-          <option value="ORDER">ORDER</option>
-          <option value="COD_CALL">COD_CALL</option>
-        </NativeSelect>
+          onValueChange={setTargetFilter}
+          options={[
+            { value: '', label: 'All Targets' },
+            { value: 'CONVERSATION', label: 'CONVERSATION' },
+            { value: 'ORDER', label: 'ORDER' },
+            { value: 'COD_CALL', label: 'COD_CALL' },
+          ]}
+        />
 
-        <NativeSelect
+        <SelectField
           aria-label="Filter QA pass/fail"
+          size="sm"
+          className="w-40"
           value={passFilter}
-          onChange={(e) => setPassFilter(e.target.value)}
-        >
-          <option value="">All Outcomes</option>
-          <option value="true">PASSED</option>
-          <option value="false">FAILED</option>
-        </NativeSelect>
+          onValueChange={setPassFilter}
+          options={[
+            { value: '', label: 'All Outcomes' },
+            { value: 'true', label: 'PASSED' },
+            { value: 'false', label: 'FAILED' },
+          ]}
+        />
 
-        <label className="flex items-center gap-1.5 rounded-lg border border-border/60 bg-card px-2.5 py-1.5 text-xs">
-          <input
-            type="checkbox"
+        <Label className="flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-border/45 bg-card px-2.5 text-xs font-normal">
+          <Checkbox
             checked={unackOnly}
-            onChange={(e) => setUnackOnly(e.target.checked)}
+            onCheckedChange={(checked) => setUnackOnly(checked === true)}
           />
-          Pending Acknowledgment
-        </label>
+          <span>Pending Acknowledgment</span>
+        </Label>
       </div>
 
       <Tabs defaultValue="reviews">
@@ -399,68 +416,65 @@ export function QaReviewsQueueView() {
             emptyTitle="No QA reviews recorded"
             emptyDescription="Start scoring sampled conversations, orders, or COD calls from the Sampling Queue."
           >
-            <Card className="border-border/60 shadow-none">
+            <Card className="overflow-hidden">
               <CardContent className="p-0">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="border-b border-border/60 bg-muted/30 text-[11px] uppercase tracking-wide text-muted-foreground">
-                      <tr>
-                        <th className="px-4 py-2.5 font-medium">Review & Checklist</th>
-                        <th className="px-4 py-2.5 font-medium">Reviewed Agent</th>
-                        <th className="px-4 py-2.5 font-medium">Score</th>
-                        <th className="px-4 py-2.5 font-medium">Severity & Rework</th>
-                        <th className="px-4 py-2.5 font-medium">Ack</th>
-                        <th className="px-4 py-2.5 text-right font-medium">Inspect</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border/50">
-                      {reviews.map((rev) => (
-                        <tr key={rev.id} className="hover:bg-muted/20">
-                          <td className="px-4 py-2.5">
-                            <div className="font-medium text-foreground">{rev.templateName}</div>
-                            <div className="text-[11px] text-muted-foreground">
-                              {rev.targetType} · v{rev.checklistVersion} ·{' '}
-                              {new Date(rev.createdAt).toLocaleDateString()}
-                            </div>
-                          </td>
-                          <td className="px-4 py-2.5">
-                            {rev.reviewedUserName ?? 'Specialist'}
-                          </td>
-                          <td className="px-4 py-2.5">
-                            <div className="flex items-center gap-1.5">
-                              <span className="font-semibold text-foreground">
-                                {rev.totalScore}/100
-                              </span>
-                              <StatusBadge status={rev.passed ? 'PASSED' : 'FAILED'} />
-                            </div>
-                          </td>
-                          <td className="px-4 py-2.5">
-                            <div className="flex items-center gap-1.5">
-                              <StatusBadge status={rev.severity} />
-                              {rev.reworkTaskStatus ? (
-                                <Badge tone="warning">Task: {rev.reworkTaskStatus}</Badge>
-                              ) : null}
-                            </div>
-                          </td>
-                          <td className="px-4 py-2.5">
-                            <StatusBadge
-                              status={rev.acknowledgedAt ? 'ACKNOWLEDGED' : 'PENDING'}
-                            />
-                          </td>
-                          <td className="px-4 py-2.5 text-right">
-                            <Link
-                              href={`/app/quality/reviews/${rev.id}`}
-                              className="inline-flex items-center gap-1 rounded-md border border-border/70 px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted"
-                            >
+                <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead>Review & Checklist</TableHead>
+                      <TableHead>Reviewed Agent</TableHead>
+                      <TableHead>Score</TableHead>
+                      <TableHead>Severity & Rework</TableHead>
+                      <TableHead>Ack</TableHead>
+                      <TableHead className="text-right">Inspect</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {reviews.map((rev) => (
+                      <TableRow key={rev.id}>
+                        <TableCell>
+                          <div className="font-medium text-foreground">{rev.templateName}</div>
+                          <div className="text-[11px] text-muted-foreground">
+                            {rev.targetType} · v{rev.checklistVersion} ·{' '}
+                            {new Date(rev.createdAt).toLocaleDateString()}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          {rev.reviewedUserName ?? 'Specialist'}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-semibold text-foreground">
+                              {rev.totalScore}/100
+                            </span>
+                            <StatusBadge status={rev.passed ? 'PASSED' : 'FAILED'} />
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1.5">
+                            <StatusBadge status={rev.severity} />
+                            {rev.reworkTaskStatus ? (
+                              <Badge tone="warning">Task: {rev.reworkTaskStatus}</Badge>
+                            ) : null}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <StatusBadge
+                            status={rev.acknowledgedAt ? 'ACKNOWLEDGED' : 'PENDING'}
+                          />
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button size="sm" variant="outline" asChild>
+                            <Link href={`/app/quality/reviews/${rev.id}`}>
                               <ClipboardCheck className="h-3.5 w-3.5" />
                               Open Split View
                             </Link>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
               </CardContent>
             </Card>
           </StateBoundary>
@@ -476,7 +490,7 @@ export function QaReviewsQueueView() {
             >
               <div className="grid gap-3 md:grid-cols-2">
                 {samples.map((cand) => (
-                  <Card key={`${cand.targetType}:${cand.targetId}`} className="border-border/60 shadow-none">
+                  <Card key={`${cand.targetType}:${cand.targetId}`}>
                     <CardContent className="flex items-center justify-between gap-3 p-4">
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">

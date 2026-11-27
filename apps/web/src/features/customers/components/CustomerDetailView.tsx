@@ -37,9 +37,9 @@ import {
   DialogTitle,
   Input,
   Label,
-  NativeSelect,
   PageHeader,
   PermissionGate,
+  SelectField,
   StateBoundary,
   Textarea,
 } from '@operix/ui';
@@ -236,7 +236,7 @@ export function CustomerDetailView({ customerId }: { customerId: string }) {
                   </Badge>
                 </CardHeader>
                 <CardContent className="grid gap-3 text-xs sm:grid-cols-2">
-                  <div className="rounded-lg border border-border/50 bg-muted/20 p-3">
+                  <div className="rounded-xl bg-muted/45 p-3">
                     <p className="text-[11px] text-muted-foreground">Mobile Phone</p>
                     <p className="mt-0.5 font-mono text-sm font-medium text-foreground">
                       {customer.piiUnmasked
@@ -244,7 +244,7 @@ export function CustomerDetailView({ customerId }: { customerId: string }) {
                         : customer.phoneMasked ?? 'Not provided'}
                     </p>
                   </div>
-                  <div className="rounded-lg border border-border/50 bg-muted/20 p-3">
+                  <div className="rounded-xl bg-muted/45 p-3">
                     <p className="text-[11px] text-muted-foreground">Email Address</p>
                     <p className="mt-0.5 font-mono text-sm font-medium text-foreground">
                       {customer.piiUnmasked
@@ -252,7 +252,7 @@ export function CustomerDetailView({ customerId }: { customerId: string }) {
                         : customer.emailMasked ?? 'Not provided'}
                     </p>
                   </div>
-                  <div className="rounded-lg border border-border/50 bg-muted/20 p-3 sm:col-span-2">
+                  <div className="rounded-xl bg-muted/45 p-3 sm:col-span-2">
                     <p className="text-[11px] text-muted-foreground">Default Delivery Address</p>
                     <p className="mt-0.5 text-sm text-foreground">
                       {customer.piiUnmasked
@@ -267,7 +267,7 @@ export function CustomerDetailView({ customerId }: { customerId: string }) {
                     ) : null}
                   </div>
                   {customer.notes ? (
-                    <div className="rounded-lg border border-border/50 bg-muted/20 p-3 sm:col-span-2">
+                    <div className="rounded-xl bg-muted/45 p-3 sm:col-span-2">
                       <p className="text-[11px] text-muted-foreground">Agent Notes</p>
                       <p className="mt-1 whitespace-pre-line text-xs text-foreground">
                         {customer.notes}
@@ -285,13 +285,13 @@ export function CustomerDetailView({ customerId }: { customerId: string }) {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3 text-xs">
-                  <div className="flex items-center justify-between rounded-lg border border-border/50 px-3 py-2">
+                  <div className="flex items-center justify-between rounded-xl bg-muted/45 px-3 py-2">
                     <span className="text-muted-foreground">Total Orders</span>
                     <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
                       {customer.totalOrdersCount}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between rounded-lg border border-border/50 px-3 py-2">
+                  <div className="flex items-center justify-between rounded-xl bg-muted/45 px-3 py-2">
                     <span className="text-muted-foreground">Returned / RTO Count</span>
                     <Badge tone={customer.rtoCount > 0 ? 'warning' : 'success'}>
                       {customer.rtoCount}
@@ -335,7 +335,7 @@ export function CustomerDetailView({ customerId }: { customerId: string }) {
                     {customer.identities.map((idItem) => (
                       <div
                         key={idItem.id}
-                        className="rounded-lg border border-border/60 bg-muted/20 p-3 text-xs"
+                        className="rounded-xl bg-muted/45 p-3 text-xs"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <Badge tone="info">{idItem.channel}</Badge>
@@ -466,16 +466,17 @@ export function CustomerDetailView({ customerId }: { customerId: string }) {
                 <form onSubmit={(e) => void handleLinkIdentity(e)} className="space-y-3">
                   <div className="space-y-1">
                     <Label htmlFor="link-id-channel">Channel</Label>
-                    <NativeSelect
+                    <SelectField
                       id="link-id-channel"
                       value={idChannel}
-                      onChange={(e) => setIdChannel(e.target.value as ChannelType)}
-                    >
-                      <option value="MESSENGER">Facebook Messenger</option>
-                      <option value="INSTAGRAM">Instagram DM</option>
-                      <option value="WHATSAPP">WhatsApp Business</option>
-                      <option value="WEBSITE_CHAT">Website Live Chat</option>
-                    </NativeSelect>
+                      onValueChange={(v) => setIdChannel(v as ChannelType)}
+                      options={[
+                        { value: 'MESSENGER', label: 'Facebook Messenger' },
+                        { value: 'INSTAGRAM', label: 'Instagram DM' },
+                        { value: 'WHATSAPP', label: 'WhatsApp Business' },
+                        { value: 'WEBSITE_CHAT', label: 'Website Live Chat' },
+                      ]}
+                    />
                   </div>
                   <div className="space-y-1">
                     <Label htmlFor="link-id-ext">External User ID</Label>

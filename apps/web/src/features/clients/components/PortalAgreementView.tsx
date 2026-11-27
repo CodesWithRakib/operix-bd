@@ -9,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
   Checkbox,
+  Label,
   PageHeader,
   StateBoundary,
   StatusBadge,
@@ -78,12 +79,12 @@ export function PortalAgreementView() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-xs">
-              <div className="rounded-md border border-border/60 bg-muted/25 p-3 leading-relaxed text-muted-foreground">
+              <div className="rounded-xl border-0 bg-muted/45 p-3 leading-relaxed text-muted-foreground">
                 Operix BD operates customer messaging inbox workflows, COD confirmation outreach, and courier shipment coordination strictly under seller-configured thresholds, Bangladesh PDPA privacy safeguards, and tenant data isolation controls.
               </div>
 
               {detail.latestAgreement ? (
-                <div className="flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-emerald-800">
+                <div className="flex items-center gap-2 rounded-xl border-0 bg-emerald-50/80 px-3 py-2 text-emerald-800">
                   <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>
                     Accepted v{detail.latestAgreement.version} on{' '}
@@ -98,9 +99,9 @@ export function PortalAgreementView() {
                       checked={confirmedRead}
                       onCheckedChange={(c) => setConfirmedRead(Boolean(c))}
                     />
-                    <label htmlFor="agree-terms-check" className="cursor-pointer font-medium">
+                    <Label htmlFor="agree-terms-check" className="cursor-pointer font-medium">
                       I accept the Operix BD Service Agreement v{AGREEMENT_VERSION} on behalf of {detail.tenant.name}.
-                    </label>
+                    </Label>
                   </div>
                   <Button
                     size="sm"
@@ -122,10 +123,11 @@ export function PortalAgreementView() {
               {detail.businessHours.map((h) => (
                 <div
                   key={h.dayOfWeek}
-                  className="flex items-center justify-between rounded border border-border/50 px-3 py-2"
+                  className="flex items-center justify-between rounded-xl border border-border/35 px-3 py-2"
                 >
                   <div className="flex items-center gap-2">
                     <Checkbox
+                      id={`agree-day-${h.dayOfWeek}`}
                       checked={h.isOpen}
                       disabled={isSavingHours}
                       onCheckedChange={(checked) => {
@@ -144,7 +146,9 @@ export function PortalAgreementView() {
                         });
                       }}
                     />
-                    <span className="font-medium">{DAY_NAMES[h.dayOfWeek]}</span>
+                    <Label htmlFor={`agree-day-${h.dayOfWeek}`} className="cursor-pointer font-medium">
+                      {DAY_NAMES[h.dayOfWeek]}
+                    </Label>
                   </div>
                   <span className="font-mono text-[11px] text-muted-foreground">
                     {h.isOpen ? `${h.openTime} – ${h.closeTime}` : 'Closed'}

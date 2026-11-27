@@ -13,7 +13,14 @@ import {
   DialogHeader,
   DialogTitle,
   FormField,
-  NativeSelect,
+  Input,
+  SelectField,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
   Textarea,
 } from '@operix/ui';
 
@@ -36,7 +43,7 @@ interface CsvImportModalProps {
 
 export function CsvImportFeedbackPanel({ result }: { result: CsvImportFeedback }) {
   return (
-    <div className="space-y-2 rounded-lg border border-border/60 bg-muted/20 p-3 text-xs">
+    <div className="space-y-2 rounded-xl border-0 bg-muted/45 p-3 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Badge tone="success">Imported: {result.importedCount}</Badge>
@@ -45,39 +52,43 @@ export function CsvImportFeedbackPanel({ result }: { result: CsvImportFeedback }
           </Badge>
         </div>
         {result.errorReportUrl ? (
-          <a
-            href={result.errorReportUrl}
-            download="import-errors.csv"
-            className="inline-flex items-center gap-1.5 rounded-md border border-border/60 bg-card px-2.5 py-1 text-xs font-medium text-primary hover:bg-muted"
-          >
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Download Error CSV</span>
-          </a>
+          <Button variant="outline" size="sm" asChild className="text-primary">
+            <a href={result.errorReportUrl} download="import-errors.csv">
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Download Error CSV</span>
+            </a>
+          </Button>
         ) : null}
       </div>
 
       {result.errors.length > 0 ? (
-        <div className="max-h-36 overflow-y-auto rounded-md border border-border/50 bg-card">
-          <table className="w-full text-left text-[11px]">
-            <thead className="border-b border-border/50 bg-muted/40 text-muted-foreground">
-              <tr>
-                <th className="px-2 py-1">Row</th>
-                <th className="px-2 py-1">Identifier</th>
-                <th className="px-2 py-1">Field</th>
-                <th className="px-2 py-1">Error</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div className="max-h-36 overflow-y-auto rounded-xl border border-border/35 bg-card">
+          <Table className="text-[11px]">
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="h-7 px-2.5">Row</TableHead>
+                <TableHead className="h-7 px-2.5">Identifier</TableHead>
+                <TableHead className="h-7 px-2.5">Field</TableHead>
+                <TableHead className="h-7 px-2.5">Error</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {result.errors.map((err, idx) => (
-                <tr key={`${err.rowNumber}-${idx}`} className="border-b border-border/40">
-                  <td className="px-2 py-1 font-mono">{err.rowNumber}</td>
-                  <td className="px-2 py-1 font-mono">{err.identifier}</td>
-                  <td className="px-2 py-1">{err.field}</td>
-                  <td className="px-2 py-1 text-destructive">{err.message}</td>
-                </tr>
+                <TableRow key={`${err.rowNumber}-${idx}`}>
+                  <TableCell className="px-2.5 py-1.5 font-mono text-[11px]">
+                    {err.rowNumber}
+                  </TableCell>
+                  <TableCell className="px-2.5 py-1.5 font-mono text-[11px]">
+                    {err.identifier}
+                  </TableCell>
+                  <TableCell className="px-2.5 py-1.5 text-[11px]">{err.field}</TableCell>
+                  <TableCell className="px-2.5 py-1.5 text-[11px] text-destructive">
+                    {err.message}
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       ) : null}
     </div>
@@ -132,24 +143,25 @@ export function CsvImportModal({
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <FormField label="Upload CSV File (<= 5 MB)" htmlFor="csv-file-input">
-              <input
+              <Input
                 id="csv-file-input"
                 type="file"
                 accept=".csv,text/csv"
                 onChange={(e) => void handleFileSelect(e)}
-                className="block w-full rounded-md border border-border/60 bg-background px-2.5 py-1.5 text-xs text-foreground"
+                className="text-xs"
               />
             </FormField>
 
             <FormField label="Validation Mode" htmlFor="csv-mode">
-              <NativeSelect
+              <SelectField
                 id="csv-mode"
                 value={mode}
-                onChange={(e) => setMode(e.target.value as CsvImportMode)}
-              >
-                <option value="ATOMIC_ALL_OR_NOTHING">Atomic (All or Nothing)</option>
-                <option value="SKIP_INVALID_ROWS">Commit Valid & Skip Errors</option>
-              </NativeSelect>
+                onValueChange={(value) => setMode(value as CsvImportMode)}
+                options={[
+                  { value: 'ATOMIC_ALL_OR_NOTHING', label: 'Atomic (All or Nothing)' },
+                  { value: 'SKIP_INVALID_ROWS', label: 'Commit Valid & Skip Errors' },
+                ]}
+              />
             </FormField>
           </div>
 
@@ -164,7 +176,7 @@ export function CsvImportModal({
           </FormField>
 
           {submitError ? (
-            <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            <div className="rounded-xl border-0 bg-rose-50/80 px-3.5 py-2.5 text-xs text-rose-800">
               {submitError}
             </div>
           ) : null}

@@ -29,11 +29,20 @@ import {
   DialogTitle,
   FormField,
   Input,
-  NativeSelect,
+  Label,
   PageHeader,
+  SelectField,
   StateBoundary,
   StatusBadge,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
   Textarea,
+  ToggleGroup,
+  ToggleGroupItem,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
 import { useGetMeQuery } from '../../../store/api-slice';
@@ -194,24 +203,23 @@ export function TasksBoardView() {
         description="Cross-module follow-ups, courier reconciliations, COD escalations, and shift handover actions."
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-lg border border-border/60 bg-muted/40 p-0.5">
-              <Button
-                size="sm"
-                variant={viewMode === 'board' ? 'secondary' : 'ghost'}
-                onClick={() => setViewMode('board')}
-              >
+            <ToggleGroup
+              type="single"
+              aria-label="Task view mode"
+              value={viewMode}
+              onValueChange={(v) => {
+                if (v) setViewMode(v as 'board' | 'table');
+              }}
+            >
+              <ToggleGroupItem value="board">
                 <Kanban className="h-3.5 w-3.5" />
                 Board
-              </Button>
-              <Button
-                size="sm"
-                variant={viewMode === 'table' ? 'secondary' : 'ghost'}
-                onClick={() => setViewMode('table')}
-              >
+              </ToggleGroupItem>
+              <ToggleGroupItem value="table">
                 <List className="h-3.5 w-3.5" />
                 Table
-              </Button>
-            </div>
+              </ToggleGroupItem>
+            </ToggleGroup>
             {canCreate ? (
               <Button size="sm" onClick={() => setCreateOpen(true)}>
                 <Plus className="h-3.5 w-3.5" />
@@ -224,10 +232,10 @@ export function TasksBoardView() {
 
       {banner ? (
         <div
-          className={`rounded-xl border px-3.5 py-2.5 text-sm ${
+          className={`rounded-xl px-3.5 py-2.5 text-sm ${
             banner.tone === 'ok'
-              ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900'
-              : 'border-destructive/30 bg-destructive/10 text-destructive'
+              ? 'bg-emerald-50/80 text-emerald-900'
+              : 'bg-rose-50/80 text-destructive'
           }`}
         >
           {banner.text}
@@ -235,38 +243,42 @@ export function TasksBoardView() {
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2.5">
-        <NativeSelect
+        <SelectField
           aria-label="Filter task status"
+          size="sm"
           className="w-40"
           value={statusFilter}
-          onChange={(e) => setStatusFilter((e.target.value || '') as '' | TaskStatus)}
-        >
-          <option value="">All Status</option>
-          <option value="OPEN">OPEN</option>
-          <option value="IN_PROGRESS">IN PROGRESS</option>
-          <option value="BLOCKED">BLOCKED</option>
-          <option value="COMPLETED">COMPLETED</option>
-        </NativeSelect>
-        <NativeSelect
+          onValueChange={(v) => setStatusFilter((v || '') as '' | TaskStatus)}
+          options={[
+            { value: '', label: 'All Status' },
+            { value: 'OPEN', label: 'OPEN' },
+            { value: 'IN_PROGRESS', label: 'IN PROGRESS' },
+            { value: 'BLOCKED', label: 'BLOCKED' },
+            { value: 'COMPLETED', label: 'COMPLETED' },
+          ]}
+        />
+        <SelectField
           aria-label="Filter task priority"
+          size="sm"
           className="w-40"
           value={priorityFilter}
-          onChange={(e) => setPriorityFilter((e.target.value || '') as '' | PriorityLevel)}
-        >
-          <option value="">All Priority</option>
-          <option value="URGENT">URGENT</option>
-          <option value="HIGH">HIGH</option>
-          <option value="NORMAL">NORMAL</option>
-          <option value="LOW">LOW</option>
-        </NativeSelect>
-        <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-border/60 bg-card px-3 py-1.5 text-xs">
+          onValueChange={(v) => setPriorityFilter((v || '') as '' | PriorityLevel)}
+          options={[
+            { value: '', label: 'All Priority' },
+            { value: 'URGENT', label: 'URGENT' },
+            { value: 'HIGH', label: 'HIGH' },
+            { value: 'NORMAL', label: 'NORMAL' },
+            { value: 'LOW', label: 'LOW' },
+          ]}
+        />
+        <Label className="flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-border/45 bg-card px-3 text-xs font-normal">
           <Checkbox checked={overdueOnly} onCheckedChange={(c) => setOverdueOnly(c === true)} />
-          Overdue Only
-        </label>
-        <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-border/60 bg-card px-3 py-1.5 text-xs">
+          <span>Overdue Only</span>
+        </Label>
+        <Label className="flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-border/45 bg-card px-3 text-xs font-normal">
           <Checkbox checked={mineOnly} onCheckedChange={(c) => setMineOnly(c === true)} />
-          Assigned to Me
-        </label>
+          <span>Assigned to Me</span>
+        </Label>
       </div>
 
       <StateBoundary
@@ -286,7 +298,7 @@ export function TasksBoardView() {
               return (
                 <div
                   key={col}
-                  className="space-y-2.5 rounded-xl border border-border/60 bg-muted/20 p-3"
+                  className="space-y-2.5 rounded-2xl bg-muted/45 p-3"
                 >
                   <div className="flex items-center justify-between">
                     <StatusBadge status={col} />
@@ -296,19 +308,20 @@ export function TasksBoardView() {
                   </div>
                   <div className="space-y-2">
                     {colTasks.map((task) => (
-                      <Card key={task.id} className="border-border/60 shadow-none">
+                      <Card key={task.id}>
                         <CardContent className="space-y-2 p-3">
                           <div className="flex items-start justify-between gap-2">
-                            <button
+                            <Button
                               type="button"
+                              variant="link"
                               onClick={() => {
                                 setSelectedTask(task);
                                 setReassignId(task.assignedUserId ?? '');
                               }}
-                              className="text-left text-xs font-semibold text-foreground hover:text-primary hover:underline"
+                              className="h-auto justify-start p-0 text-left text-xs font-semibold whitespace-normal text-foreground hover:text-primary"
                             >
                               {task.title}
-                            </button>
+                            </Button>
                             <StatusBadge status={task.priority} />
                           </div>
                           <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
@@ -341,40 +354,40 @@ export function TasksBoardView() {
             })}
           </div>
         ) : (
-          <Card className="border-border/60 shadow-none">
-            <CardContent className="overflow-x-auto p-0">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-border/60 bg-muted/40 text-xs font-medium text-muted-foreground">
-                  <tr>
-                    <th className="px-4 py-2.5">Task</th>
-                    <th className="px-4 py-2.5">Priority & Status</th>
-                    <th className="px-4 py-2.5">Assignee</th>
-                    <th className="px-4 py-2.5">Due</th>
-                    <th className="px-4 py-2.5 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/50">
+          <Card className="overflow-hidden">
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead>Task</TableHead>
+                    <TableHead>Priority & Status</TableHead>
+                    <TableHead>Assignee</TableHead>
+                    <TableHead>Due</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {tasks.map((task) => (
-                    <tr key={task.id} className="hover:bg-muted/20">
-                      <td className="px-4 py-3">
+                    <TableRow key={task.id}>
+                      <TableCell>
                         <div className="font-medium text-foreground">{task.title}</div>
                         <div className="text-xs text-muted-foreground">
                           {task.taskType} · {task.commentsCount} comment(s)
                         </div>
-                      </td>
-                      <td className="px-4 py-3">
+                      </TableCell>
+                      <TableCell>
                         <div className="flex flex-wrap gap-1.5">
                           <StatusBadge status={task.priority} />
                           <StatusBadge status={task.status} />
                         </div>
-                      </td>
-                      <td className="px-4 py-3 text-xs text-foreground">
+                      </TableCell>
+                      <TableCell className="text-xs text-foreground">
                         {task.assignedUserName ?? 'Unassigned'}
-                      </td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground">
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
                         {task.dueAt ? new Date(task.dueAt).toLocaleDateString() : '—'}
-                      </td>
-                      <td className="px-4 py-3 text-right">
+                      </TableCell>
+                      <TableCell className="text-right">
                         <Button
                           size="sm"
                           variant="outline"
@@ -385,11 +398,11 @@ export function TasksBoardView() {
                         >
                           Inspect
                         </Button>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </CardContent>
           </Card>
         )}
@@ -404,59 +417,73 @@ export function TasksBoardView() {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreateSubmit} className="space-y-3">
-            <FormField label="Task Title">
+            <FormField label="Task Title" htmlFor="create-task-title">
               <Input
+                id="create-task-title"
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Reconcile Steadfast invoice & call buyer"
               />
             </FormField>
-            <FormField label="Instructions / Context">
+            <FormField label="Instructions / Context" htmlFor="create-task-desc">
               <Textarea
+                id="create-task-desc"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Include order ID, invoice reference, or customer phone policy..."
               />
             </FormField>
             <div className="grid gap-3 sm:grid-cols-2">
-              <FormField label="Task Type">
-                <NativeSelect
+              <FormField label="Task Type" htmlFor="create-task-type">
+                <SelectField
+                  id="create-task-type"
+                  aria-label="Task Type"
                   value={taskType}
-                  onChange={(e) => setTaskType(e.target.value as TaskType)}
-                >
-                  <option value="FOLLOW_UP">FOLLOW_UP</option>
-                  <option value="COD_ESCALATION">COD_ESCALATION</option>
-                  <option value="COURIER_RECONCILE">COURIER_RECONCILE</option>
-                  <option value="SHIFT_HANDOVER">SHIFT_HANDOVER</option>
-                  <option value="GENERAL">GENERAL</option>
-                </NativeSelect>
+                  onValueChange={(v) => setTaskType(v as TaskType)}
+                  options={[
+                    { value: 'FOLLOW_UP', label: 'FOLLOW_UP' },
+                    { value: 'COD_ESCALATION', label: 'COD_ESCALATION' },
+                    { value: 'COURIER_RECONCILE', label: 'COURIER_RECONCILE' },
+                    { value: 'SHIFT_HANDOVER', label: 'SHIFT_HANDOVER' },
+                    { value: 'GENERAL', label: 'GENERAL' },
+                  ]}
+                />
               </FormField>
-              <FormField label="Priority">
-                <NativeSelect
+              <FormField label="Priority" htmlFor="create-task-priority">
+                <SelectField
+                  id="create-task-priority"
+                  aria-label="Priority"
                   value={priority}
-                  onChange={(e) => setPriority(e.target.value as PriorityLevel)}
-                >
-                  <option value="LOW">LOW</option>
-                  <option value="NORMAL">NORMAL</option>
-                  <option value="HIGH">HIGH</option>
-                  <option value="URGENT">URGENT</option>
-                </NativeSelect>
+                  onValueChange={(v) => setPriority(v as PriorityLevel)}
+                  options={[
+                    { value: 'LOW', label: 'LOW' },
+                    { value: 'NORMAL', label: 'NORMAL' },
+                    { value: 'HIGH', label: 'HIGH' },
+                    { value: 'URGENT', label: 'URGENT' },
+                  ]}
+                />
               </FormField>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <FormField label="Assignee">
-                <NativeSelect value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
-                  <option value="">Unassigned</option>
-                  {staffOptions.map((s) => (
-                    <option key={s.userId} value={s.userId}>
-                      {s.fullName}
-                    </option>
-                  ))}
-                </NativeSelect>
+              <FormField label="Assignee" htmlFor="create-task-assignee">
+                <SelectField
+                  id="create-task-assignee"
+                  aria-label="Assignee"
+                  value={assigneeId}
+                  onValueChange={setAssigneeId}
+                  options={[
+                    { value: '', label: 'Unassigned' },
+                    ...staffOptions.map((s) => ({
+                      value: s.userId,
+                      label: s.fullName,
+                    })),
+                  ]}
+                />
               </FormField>
-              <FormField label="Due At (Optional)">
+              <FormField label="Due At (Optional)" htmlFor="create-task-due">
                 <Input
+                  id="create-task-due"
                   type="datetime-local"
                   value={dueAt}
                   onChange={(e) => setDueAt(e.target.value)}
@@ -486,7 +513,7 @@ export function TasksBoardView() {
           </DialogHeader>
           <div className="space-y-3">
             {(detail?.description ?? selectedTask?.description) ? (
-              <p className="rounded-lg border border-border/60 bg-muted/30 p-3 text-xs text-foreground">
+              <p className="rounded-xl bg-muted/45 p-3 text-xs text-foreground">
                 {detail?.description ?? selectedTask?.description}
               </p>
             ) : null}
@@ -523,15 +550,20 @@ export function TasksBoardView() {
 
             {canAssign ? (
               <form onSubmit={handleReassign} className="flex items-end gap-2">
-                <FormField label="Reassign Staff Member" className="flex-1">
-                  <NativeSelect value={reassignId} onChange={(e) => setReassignId(e.target.value)}>
-                    <option value="">Select staff...</option>
-                    {staffOptions.map((s) => (
-                      <option key={s.userId} value={s.userId}>
-                        {s.fullName}
-                      </option>
-                    ))}
-                  </NativeSelect>
+                <FormField label="Reassign Staff Member" htmlFor="task-reassign-select" className="flex-1">
+                  <SelectField
+                    id="task-reassign-select"
+                    aria-label="Reassign Staff Member"
+                    value={reassignId}
+                    onValueChange={setReassignId}
+                    options={[
+                      { value: '', label: 'Select staff...' },
+                      ...staffOptions.map((s) => ({
+                        value: s.userId,
+                        label: s.fullName,
+                      })),
+                    ]}
+                  />
                 </FormField>
                 <Button size="sm" type="submit" variant="outline" disabled={assignState.isLoading || !reassignId}>
                   Reassign
@@ -539,13 +571,13 @@ export function TasksBoardView() {
               </form>
             ) : null}
 
-            <div className="space-y-2 border-t border-border/60 pt-3">
+            <div className="space-y-2 border-t border-border/35 pt-3">
               <div className="text-xs font-semibold">
                 Comments ({detail?.comments.length ?? 0})
               </div>
               <div className="max-h-40 space-y-1.5 overflow-y-auto">
                 {(detail?.comments ?? []).map((c) => (
-                  <div key={c.id} className="rounded-lg border border-border/60 bg-card p-2 text-xs">
+                  <div key={c.id} className="rounded-xl bg-muted/45 p-2.5 text-xs">
                     <div className="flex justify-between text-[11px] text-muted-foreground">
                       <span className="font-medium text-foreground">{c.authorName}</span>
                       <span>{new Date(c.createdAt).toLocaleString()}</span>

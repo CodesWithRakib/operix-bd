@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
   FormField,
-  NativeSelect,
+  SelectField,
   StatusBadge,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
@@ -95,7 +95,7 @@ export function ExportDrawer({
         </DialogHeader>
 
         <div className="space-y-4">
-          <div className="grid gap-3 rounded-xl border border-border/60 bg-muted/20 p-3 sm:grid-cols-3">
+          <div className="grid gap-3 rounded-xl bg-muted/45 p-3.5 sm:grid-cols-3">
             <div className="text-xs">
               <span className="text-muted-foreground">Dataset & Window</span>
               <div className="mt-1 font-medium text-foreground">
@@ -104,16 +104,18 @@ export function ExportDrawer({
               <div className="text-[11px] text-muted-foreground">TZ: {timezone}</div>
             </div>
 
-            <FormField label="Export Format">
-              <NativeSelect
+            <FormField label="Export Format" htmlFor="export-file-format">
+              <SelectField
+                id="export-file-format"
                 aria-label="Export file format"
                 value={format}
-                onChange={(e) => setFormat(e.target.value as ReportExportFormat)}
-              >
-                <option value="XLSX">XLSX (Excel Workbook)</option>
-                <option value="CSV">CSV (UTF-8 BOM Bangla Safe)</option>
-                <option value="PDF">PDF (Formatted Summary)</option>
-              </NativeSelect>
+                onValueChange={(v) => setFormat(v as ReportExportFormat)}
+                options={[
+                  { value: 'XLSX', label: 'XLSX (Excel Workbook)' },
+                  { value: 'CSV', label: 'CSV (UTF-8 BOM Bangla Safe)' },
+                  { value: 'PDF', label: 'PDF (Formatted Summary)' },
+                ]}
+              />
             </FormField>
 
             <div className="flex items-end justify-end">
@@ -139,12 +141,12 @@ export function ExportDrawer({
           </div>
 
           {feedback ? (
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-800">
+            <div className="rounded-xl bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-800">
               {feedback}
             </div>
           ) : null}
           {errMsg ? (
-            <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+            <div className="rounded-xl bg-rose-50/80 px-3.5 py-2.5 text-xs text-rose-800">
               {errMsg}
             </div>
           ) : null}
@@ -164,14 +166,14 @@ export function ExportDrawer({
 
           <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
             {exportsList.length === 0 ? (
-              <p className="rounded-lg border border-border/60 p-3 text-xs text-muted-foreground">
+              <p className="rounded-xl bg-muted/45 p-3.5 text-xs text-muted-foreground">
                 No exports requested yet. Pick CSV, XLSX, or PDF above to trigger an async export.
               </p>
             ) : (
               exportsList.map((exp) => (
                 <div
                   key={exp.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/60 bg-card px-3 py-2 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/35 bg-card px-3.5 py-2.5 text-xs"
                 >
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-2">
@@ -188,15 +190,17 @@ export function ExportDrawer({
                   </div>
 
                   {exp.status === 'READY' && exp.downloadUrl ? (
-                    <a
-                      href={exp.downloadUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100"
+                    <Button
+                      asChild
+                      size="sm"
+                      variant="outline"
+                      className="h-7 border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
                     >
-                      <Download className="h-3.5 w-3.5" />
-                      Download
-                    </a>
+                      <a href={exp.downloadUrl} target="_blank" rel="noreferrer">
+                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Download</span>
+                      </a>
+                    </Button>
                   ) : exp.status === 'FAILED' ? (
                     <span className="text-[11px] text-destructive">
                       {exp.errorMessage ?? 'Export failed'}

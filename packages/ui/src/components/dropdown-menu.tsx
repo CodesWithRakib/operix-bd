@@ -23,7 +23,7 @@ export function DropdownMenuContent({
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
         className={cn(
-          'z-50 min-w-[11rem] overflow-hidden rounded-lg border border-border/60 bg-popover p-1 text-popover-foreground shadow-none',
+          'z-50 min-w-[11rem] overflow-hidden rounded-xl border border-border/40 bg-popover p-1.5 text-popover-foreground',
           className,
         )}
         {...props}
@@ -60,7 +60,7 @@ export function DropdownMenuItem({
       data-slot="dropdown-menu-item"
       data-variant={variant}
       className={cn(
-        'relative flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-none focus:bg-muted focus:text-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[variant=destructive]:text-rose-700 data-[variant=destructive]:focus:bg-rose-50',
+        'relative flex cursor-pointer select-none items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs outline-none transition-colors focus:bg-muted focus:text-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[variant=destructive]:text-rose-700 data-[variant=destructive]:focus:bg-rose-50',
         inset && 'pl-7',
         className,
       )}
@@ -76,7 +76,7 @@ export function DropdownMenuSeparator({
   return (
     <DropdownMenuPrimitive.Separator
       data-slot="dropdown-menu-separator"
-      className={cn('-mx-1 my-1 h-px bg-border/60', className)}
+      className={cn('-mx-1 my-1 h-px bg-border/40', className)}
       {...props}
     />
   );

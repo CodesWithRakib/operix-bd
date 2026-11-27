@@ -19,9 +19,9 @@ import {
   DialogTitle,
   FormField,
   Input,
-  NativeSelect,
   PageHeader,
   PermissionGate,
+  SelectField,
   StateBoundary,
   StatusBadge,
   type DataTableColumn,
@@ -198,15 +198,12 @@ export function InvoicesWorkspaceView() {
       render: (row) => (
         <div className="flex flex-wrap justify-end gap-1.5">
           {row.pdfDownloadUrl ? (
-            <a
-              href={row.pdfDownloadUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex h-7 items-center gap-1 rounded-md border border-border/60 px-2 text-[11px] font-medium hover:bg-muted/50"
-            >
-              <Download className="h-3 w-3" aria-hidden="true" />
-              <span>PDF</span>
-            </a>
+            <Button asChild variant="outline" size="sm" className="h-7 px-2 text-[11px]">
+              <a href={row.pdfDownloadUrl} target="_blank" rel="noreferrer">
+                <Download className="h-3 w-3" aria-hidden="true" />
+                <span>PDF</span>
+              </a>
+            </Button>
           ) : null}
           {canIssue && row.status === 'DRAFT' ? (
             <Button
@@ -254,22 +251,25 @@ export function InvoicesWorkspaceView() {
           title="Operix SaaS Invoices & Immutable Ledger"
           description="Create BDT draft invoices, issue immutable PDF documents, and apply maker-checker Credit or Debit Notes."
           actions={
-            <div className="flex flex-wrap gap-2">
-              <NativeSelect
+            <div className="flex flex-wrap items-center gap-2">
+              <SelectField
+                size="sm"
                 aria-label="Filter invoice status"
+                className="w-40"
                 value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value);
+                onValueChange={(v) => {
+                  setStatusFilter(v);
                   setPage(1);
                 }}
-              >
-                <option value="">All Statuses</option>
-                <option value="DRAFT">DRAFT</option>
-                <option value="ISSUED">ISSUED</option>
-                <option value="PARTIALLY_PAID">PARTIALLY PAID</option>
-                <option value="PAID">PAID</option>
-                <option value="OVERDUE">OVERDUE</option>
-              </NativeSelect>
+                options={[
+                  { value: '', label: 'All Statuses' },
+                  { value: 'DRAFT', label: 'DRAFT' },
+                  { value: 'ISSUED', label: 'ISSUED' },
+                  { value: 'PARTIALLY_PAID', label: 'PARTIALLY PAID' },
+                  { value: 'PAID', label: 'PAID' },
+                  { value: 'OVERDUE', label: 'OVERDUE' },
+                ]}
+              />
               <PermissionGate allowed={canCreate}>
                 <Button type="button" size="sm" onClick={() => setCreateOpen(true)}>
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -281,22 +281,23 @@ export function InvoicesWorkspaceView() {
         />
 
         {bannerSuccess ? (
-          <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
+          <div className="rounded-xl bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200">
             {bannerSuccess}
           </div>
         ) : null}
         {bannerError ? (
-          <div className="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+          <div className="rounded-xl bg-rose-50/80 px-3.5 py-2.5 text-xs text-rose-800 dark:bg-rose-950/30 dark:text-rose-200">
             {bannerError}
           </div>
         ) : null}
 
-        <Card className="border-border/60 shadow-none">
+        <Card>
           <CardHeader>
             <CardTitle className="text-sm font-semibold">Invoices ({rows.length})</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             <DataTable
+              className="rounded-none border-0 border-t border-border/30"
               columns={columns}
               data={rows}
               getRowKey={(r) => r.id}
@@ -315,22 +316,32 @@ export function InvoicesWorkspaceView() {
               </DialogDescription>
             </DialogHeader>
             <form onSubmit={(e) => void handleCreate(e)} className="space-y-3">
-              <FormField label="Client Workspace">
-                <NativeSelect value={tenantId} onChange={(e) => setTenantId(e.target.value)}>
-                  <option value="">Select client...</option>
-                  {clients.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} ({c.slug})
-                    </option>
-                  ))}
-                </NativeSelect>
+              <FormField label="Client Workspace" htmlFor="inv-tenant">
+                <SelectField
+                  id="inv-tenant"
+                  value={tenantId}
+                  onValueChange={setTenantId}
+                  options={[
+                    { value: '', label: 'Select client...' },
+                    ...clients.map((c) => ({
+                      value: c.id,
+                      label: `${c.name} (${c.slug})`,
+                    })),
+                  ]}
+                />
               </FormField>
-              <FormField label="Line Item Description">
-                <Input value={description} onChange={(e) => setDescription(e.target.value)} required />
+              <FormField label="Line Item Description" htmlFor="inv-description">
+                <Input
+                  id="inv-description"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  required
+                />
               </FormField>
               <div className="grid grid-cols-3 gap-2">
-                <FormField label="Qty">
+                <FormField label="Qty" htmlFor="inv-qty">
                   <Input
+                    id="inv-qty"
                     type="number"
                     min="1"
                     value={quantity}
@@ -338,8 +349,9 @@ export function InvoicesWorkspaceView() {
                     required
                   />
                 </FormField>
-                <FormField label="Unit Price (BDT)">
+                <FormField label="Unit Price (BDT)" htmlFor="inv-unit-price">
                   <Input
+                    id="inv-unit-price"
                     type="number"
                     min="0"
                     step="0.01"
@@ -348,8 +360,9 @@ export function InvoicesWorkspaceView() {
                     required
                   />
                 </FormField>
-                <FormField label="Discount (BDT)">
+                <FormField label="Discount (BDT)" htmlFor="inv-discount">
                   <Input
+                    id="inv-discount"
                     type="number"
                     min="0"
                     step="0.01"
@@ -358,8 +371,14 @@ export function InvoicesWorkspaceView() {
                   />
                 </FormField>
               </div>
-              <FormField label="Due Date">
-                <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} required />
+              <FormField label="Due Date" htmlFor="inv-due-date">
+                <Input
+                  id="inv-due-date"
+                  type="date"
+                  value={dueDate}
+                  onChange={(e) => setDueDate(e.target.value)}
+                  required
+                />
               </FormField>
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
@@ -382,18 +401,21 @@ export function InvoicesWorkspaceView() {
               </DialogDescription>
             </DialogHeader>
             <form onSubmit={(e) => void handleAdjustment(e)} className="space-y-3">
-              <FormField label="Adjustment Type">
-                <NativeSelect
+              <FormField label="Adjustment Type" htmlFor="adj-type">
+                <SelectField
+                  id="adj-type"
                   value={adjType}
-                  onChange={(e) => setAdjType(e.target.value as FinancialAdjustmentType)}
-                >
-                  <option value="CREDIT_NOTE">CREDIT_NOTE (Reduce due)</option>
-                  <option value="DEBIT_NOTE">DEBIT_NOTE (Add charge)</option>
-                  <option value="WAIVER">WAIVER (Fee waiver)</option>
-                </NativeSelect>
+                  onValueChange={(v) => setAdjType(v as FinancialAdjustmentType)}
+                  options={[
+                    { value: 'CREDIT_NOTE', label: 'CREDIT_NOTE (Reduce due)' },
+                    { value: 'DEBIT_NOTE', label: 'DEBIT_NOTE (Add charge)' },
+                    { value: 'WAIVER', label: 'WAIVER (Fee waiver)' },
+                  ]}
+                />
               </FormField>
-              <FormField label="Amount (BDT)">
+              <FormField label="Amount (BDT)" htmlFor="adj-amount">
                 <Input
+                  id="adj-amount"
                   type="number"
                   min="1"
                   step="0.01"
@@ -402,18 +424,23 @@ export function InvoicesWorkspaceView() {
                   required
                 />
               </FormField>
-              <FormField label="Second Approver (Maker-Checker)">
-                <NativeSelect value={approverId} onChange={(e) => setApproverId(e.target.value)}>
-                  <option value="">Select distinct approver...</option>
-                  {approvers.map((a) => (
-                    <option key={a.userId} value={a.userId}>
-                      {a.fullName} ({a.roleCodes.join(', ')})
-                    </option>
-                  ))}
-                </NativeSelect>
+              <FormField label="Second Approver (Maker-Checker)" htmlFor="adj-approver">
+                <SelectField
+                  id="adj-approver"
+                  value={approverId}
+                  onValueChange={setApproverId}
+                  options={[
+                    { value: '', label: 'Select distinct approver...' },
+                    ...approvers.map((a) => ({
+                      value: a.userId,
+                      label: `${a.fullName} (${a.roleCodes.join(', ')})`,
+                    })),
+                  ]}
+                />
               </FormField>
-              <FormField label="Audit Reason">
+              <FormField label="Audit Reason" htmlFor="adj-reason">
                 <Input
+                  id="adj-reason"
                   value={adjReason}
                   onChange={(e) => setAdjReason(e.target.value)}
                   placeholder="Overage adjustment per SLA review"

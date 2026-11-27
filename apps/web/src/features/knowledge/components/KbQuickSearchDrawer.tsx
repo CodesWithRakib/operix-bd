@@ -79,7 +79,7 @@ export function KbQuickSearchDrawer({
               articles.map((art) => (
                 <div
                   key={art.id}
-                  className="space-y-1.5 rounded-xl border border-border/60 bg-card p-2.5"
+                  className="space-y-1.5 rounded-xl border border-border/35 bg-card p-2.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import type { ClientProfitabilityDto } from '@operix/contracts';
 import {
   Badge,
+  Button,
   Card,
   CardContent,
   CardHeader,
@@ -106,23 +107,20 @@ export function ClientProfitabilityView() {
           title="Client Contribution Profitability (P&L)"
           description="Per-client SaaS service contribution: SaaS Revenue minus Allocated Staff Cost minus Direct Expenses (seller COD strictly excluded)."
           actions={
-            <Link
-              href="/app/finance/overview"
-              className="inline-flex h-8 items-center rounded-lg border border-border/60 px-3 text-xs font-medium hover:bg-muted/50"
-            >
-              ← Finance Overview
-            </Link>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/app/finance/overview">← Finance Overview</Link>
+            </Button>
           }
         />
 
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border/60 bg-muted/20 px-4 py-2 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/45 px-4 py-2.5 text-xs text-muted-foreground">
           <Badge tone="info">Seller COD Excluded</Badge>
           <span>
             Contribution calculations reflect Operix SaaS fees (`invoices`/`subscriptions`), payroll (`salary_records`), and direct tenant-allocated `expenses`.
           </span>
         </div>
 
-        <Card className="border-border/60 shadow-none">
+        <Card>
           <CardHeader>
             <CardTitle className="text-sm font-semibold">
               Workspace Profitability Breakdown ({rows.length})
@@ -130,6 +128,7 @@ export function ClientProfitabilityView() {
           </CardHeader>
           <CardContent className="p-0">
             <DataTable
+              className="rounded-none border-0 border-t border-border/30"
               columns={columns}
               data={rows}
               getRowKey={(r) => r.tenantId}

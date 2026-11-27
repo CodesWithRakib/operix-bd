@@ -20,8 +20,8 @@ import {
   ConfirmDialog,
   Input,
   Label,
-  NativeSelect,
   PageHeader,
+  SelectField,
   StateBoundary,
   StatusBadge,
   Textarea,
@@ -176,7 +176,7 @@ export function LeadDetailView({ leadId }: { leadId: string }) {
           />
 
           {feedbackErr ? (
-            <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+            <div className="rounded-xl border-0 bg-rose-50/80 px-3 py-2 text-xs text-rose-700">
               {feedbackErr}
             </div>
           ) : null}
@@ -212,22 +212,22 @@ export function LeadDetailView({ leadId }: { leadId: string }) {
                   <CardTitle>Activity & Follow-Up Timeline</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <form onSubmit={handleLogActivity} className="space-y-3 rounded-md border border-border/60 bg-muted/20 p-3">
+                  <form onSubmit={handleLogActivity} className="space-y-3 rounded-xl border-0 bg-muted/45 p-3">
                     <div className="grid gap-2.5 sm:grid-cols-3">
                       <div className="space-y-1">
                         <Label htmlFor="act-type">Type</Label>
-                        <NativeSelect
+                        <SelectField
                           id="act-type"
                           value={activityType}
-                          onChange={(e) => setActivityType(e.target.value as LeadActivityType)}
-                          className="w-full"
-                        >
-                          <option value="CALL">Call</option>
-                          <option value="MEETING">Meeting</option>
-                          <option value="DEMO">Product Demo</option>
-                          <option value="FOLLOW_UP">Follow-Up</option>
-                          <option value="NOTE">Internal Note</option>
-                        </NativeSelect>
+                          onValueChange={(v) => setActivityType(v as LeadActivityType)}
+                          options={[
+                            { value: 'CALL', label: 'Call' },
+                            { value: 'MEETING', label: 'Meeting' },
+                            { value: 'DEMO', label: 'Product Demo' },
+                            { value: 'FOLLOW_UP', label: 'Follow-Up' },
+                            { value: 'NOTE', label: 'Internal Note' },
+                          ]}
+                        />
                       </div>
                       <div className="space-y-1">
                         <Label htmlFor="act-outcome">Outcome</Label>
@@ -263,7 +263,7 @@ export function LeadDetailView({ leadId }: { leadId: string }) {
                     </Button>
                   </form>
 
-                  <div className="divide-y divide-border/50">
+                  <div className="divide-y divide-border/30">
                     {lead.activities.length === 0 ? (
                       <p className="py-4 text-center text-xs text-muted-foreground">No activities logged yet.</p>
                     ) : (
@@ -309,7 +309,7 @@ export function LeadDetailView({ leadId }: { leadId: string }) {
                     <p className="font-medium tabular-nums">{lead.estimatedMonthlyOrders ?? '—'}</p>
                   </div>
                   {lead.lostReason ? (
-                    <div className="rounded border border-rose-200 bg-rose-50/60 p-2 text-rose-800">
+                    <div className="rounded-xl border-0 bg-rose-50/80 p-2.5 text-rose-800">
                       <p className="font-semibold">Lost Reason</p>
                       <p>{lead.lostReason}</p>
                     </div>
@@ -317,20 +317,20 @@ export function LeadDetailView({ leadId }: { leadId: string }) {
                   {permSet.has('crm.leads.assign') ? (
                     <div className="space-y-1 pt-2">
                       <Label htmlFor="lead-assignee-select">Assigned Sales Representative</Label>
-                      <NativeSelect
+                      <SelectField
                         id="lead-assignee-select"
                         disabled={isAssigning}
                         value={lead.assignedSalesUserId ?? ''}
-                        onChange={(e) => void handleAssign(e.target.value)}
-                        className="w-full"
-                      >
-                        <option value="">Select staff...</option>
-                        {staffQuery.data?.data.map((s) => (
-                          <option key={s.userId} value={s.userId}>
-                            {s.fullName}
-                          </option>
-                        ))}
-                      </NativeSelect>
+                        onValueChange={(v) => void handleAssign(v)}
+                        placeholder="Select staff..."
+                        options={[
+                          { value: '', label: 'Select staff...' },
+                          ...(staffQuery.data?.data ?? []).map((s) => ({
+                            value: s.userId,
+                            label: s.fullName,
+                          })),
+                        ]}
+                      />
                     </div>
                   ) : null}
                 </CardContent>
@@ -345,7 +345,7 @@ export function LeadDetailView({ leadId }: { leadId: string }) {
                     <p className="text-muted-foreground">No proposals drafted yet.</p>
                   ) : (
                     lead.proposals.map((p) => (
-                      <div key={p.id} className="flex items-center justify-between rounded border border-border/50 px-2.5 py-2">
+                      <div key={p.id} className="flex items-center justify-between rounded-xl border border-border/35 px-3 py-2">
                         <div>
                           <p className="font-medium">v{p.version} • {p.planName ?? 'Custom'}</p>
                           <p className="text-[11px] tabular-nums text-muted-foreground">
@@ -368,7 +368,7 @@ export function LeadDetailView({ leadId }: { leadId: string }) {
                     <p className="text-muted-foreground">No contracts recorded.</p>
                   ) : (
                     lead.contracts.map((c) => (
-                      <div key={c.id} className="flex items-center justify-between rounded border border-border/50 px-2.5 py-2">
+                      <div key={c.id} className="flex items-center justify-between rounded-xl border border-border/35 px-3 py-2">
                         <div>
                           <p className="font-mono text-[11px] font-medium">{c.contractNumber}</p>
                           <p className="text-[11px] text-muted-foreground">{c.signerName ?? 'Pending'}</p>

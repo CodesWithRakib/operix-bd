@@ -22,9 +22,9 @@ import {
   DialogTitle,
   Input,
   Label,
-  NativeSelect,
   PageHeader,
   PermissionGate,
+  SelectField,
   StatCard,
   StatusBadge,
   type DataTableColumn,
@@ -241,7 +241,7 @@ export function CampaignsView() {
       </div>
 
       {report && report.unattributedLeadsCount > 0 ? (
-        <div className="flex items-center justify-between gap-3 rounded-md border border-amber-500/35 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
+        <div className="flex items-center justify-between gap-3 rounded-xl border-0 bg-amber-50/80 px-3 py-2 text-xs text-amber-900">
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
             <span>
@@ -270,18 +270,20 @@ export function CampaignsView() {
         <Label htmlFor="campaign-status-filter" className="text-xs text-muted-foreground">
           Status:
         </Label>
-        <NativeSelect
+        <SelectField
           id="campaign-status-filter"
-          className="h-8 w-44 text-xs"
+          size="sm"
+          className="w-44"
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-        >
-          <option value="">All Statuses</option>
-          <option value="DRAFT">Draft</option>
-          <option value="ACTIVE">Active</option>
-          <option value="PAUSED">Paused</option>
-          <option value="ENDED">Ended</option>
-        </NativeSelect>
+          onValueChange={setStatusFilter}
+          options={[
+            { value: '', label: 'All Statuses' },
+            { value: 'DRAFT', label: 'Draft' },
+            { value: 'ACTIVE', label: 'Active' },
+            { value: 'PAUSED', label: 'Paused' },
+            { value: 'ENDED', label: 'Ended' },
+          ]}
+        />
       </div>
 
       <DataTable
@@ -381,16 +383,17 @@ export function CampaignsView() {
               </div>
               <div className="space-y-1">
                 <Label htmlFor="camp-status">Status</Label>
-                <NativeSelect
+                <SelectField
                   id="camp-status"
                   value={status}
-                  onChange={(e) => setStatus(e.target.value as CampaignStatus)}
-                >
-                  <option value="DRAFT">Draft</option>
-                  <option value="ACTIVE">Active</option>
-                  <option value="PAUSED">Paused</option>
-                  <option value="ENDED">Ended</option>
-                </NativeSelect>
+                  onValueChange={(v) => setStatus(v as CampaignStatus)}
+                  options={[
+                    { value: 'DRAFT', label: 'Draft' },
+                    { value: 'ACTIVE', label: 'Active' },
+                    { value: 'PAUSED', label: 'Paused' },
+                    { value: 'ENDED', label: 'Ended' },
+                  ]}
+                />
               </div>
             </div>
 
@@ -419,31 +422,29 @@ export function CampaignsView() {
           <form onSubmit={(e) => void handleLinkLead(e)} className="space-y-3">
             <div className="space-y-1">
               <Label htmlFor="link-campaign-id">Campaign</Label>
-              <NativeSelect
+              <SelectField
                 id="link-campaign-id"
                 value={selectedCampaignId}
-                onChange={(e) => setSelectedCampaignId(e.target.value)}
-              >
-                {campaigns.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ({c.channel})
-                  </option>
-                ))}
-              </NativeSelect>
+                onValueChange={setSelectedCampaignId}
+                placeholder="Select campaign..."
+                options={campaigns.map((c) => ({
+                  value: c.id,
+                  label: `${c.name} (${c.channel})`,
+                }))}
+              />
             </div>
             <div className="space-y-1">
               <Label htmlFor="link-lead-id">Prospect Lead</Label>
-              <NativeSelect
+              <SelectField
                 id="link-lead-id"
                 value={selectedLeadId}
-                onChange={(e) => setSelectedLeadId(e.target.value)}
-              >
-                {leads.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.businessName} ({l.stage})
-                  </option>
-                ))}
-              </NativeSelect>
+                onValueChange={setSelectedLeadId}
+                placeholder="Select lead..."
+                options={leads.map((l) => ({
+                  value: l.id,
+                  label: `${l.businessName} (${l.stage})`,
+                }))}
+              />
             </div>
 
             {linkError ? <p className="text-xs text-rose-700">{linkError}</p> : null}

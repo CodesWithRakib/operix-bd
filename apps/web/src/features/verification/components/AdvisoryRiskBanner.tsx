@@ -10,7 +10,7 @@ import { Badge } from '@operix/ui';
 export function AdvisoryRiskBanner({ flags }: { flags: readonly AdvisoryRiskFlagDto[] }) {
   if (flags.length === 0) {
     return (
-      <div className="flex items-center gap-2 rounded-xl border border-emerald-200/70 bg-emerald-50/50 px-3 py-2 text-xs text-emerald-800">
+      <div className="flex items-center gap-2 rounded-xl border-0 bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-800">
         <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
         <span>Standard verification profile: no prior delivery advisories on record.</span>
       </div>
@@ -18,7 +18,7 @@ export function AdvisoryRiskBanner({ flags }: { flags: readonly AdvisoryRiskFlag
   }
 
   return (
-    <div className="space-y-2 rounded-xl border border-amber-200/80 bg-amber-50/50 p-3 text-xs">
+    <div className="space-y-2 rounded-xl border-0 bg-amber-50/80 p-3 text-xs">
       <div className="flex items-center gap-2 font-semibold text-amber-950">
         <AlertCircle className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
         <span>Advisory Verification Notes ({flags.length})</span>
@@ -27,7 +27,7 @@ export function AdvisoryRiskBanner({ flags }: { flags: readonly AdvisoryRiskFlag
         {flags.map((flag, idx) => (
           <div
             key={`${flag.code}-${idx}`}
-            className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-amber-200/60 bg-card/80 px-2.5 py-1.5"
+            className="flex flex-wrap items-start justify-between gap-2 rounded-xl border-0 bg-card/85 px-3 py-2"
           >
             <div>
               <p className="font-medium text-foreground">{flag.label}</p>

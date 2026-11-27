@@ -7,7 +7,7 @@ import type {
   MessageDto,
   PermissionKey,
 } from '@operix/contracts';
-import { PageHeader, Skeleton } from '@operix/ui';
+import { Badge, PageHeader, Skeleton, ToggleGroup, ToggleGroupItem } from '@operix/ui';
 import { useGetMeQuery } from '../../../store/api-slice';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { setActiveTenantId } from '../../../store/ui-slice';
@@ -199,41 +199,35 @@ export function InboxShell({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <PageHeader title="Unified Inbox" />
         <div className="flex items-center gap-2 text-xs">
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
-              socketConnected
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                : 'border-border/60 bg-muted text-muted-foreground'
-            }`}
-          >
+          <Badge tone={socketConnected ? 'success' : 'neutral'} className="gap-1.5 text-[11px]">
             <span
               className={`h-1.5 w-1.5 rounded-full ${
                 socketConnected ? 'bg-emerald-500' : 'bg-slate-400'
               }`}
+              aria-hidden="true"
             />
             {socketConnected ? 'Realtime Connected' : 'Connecting...'}
-          </span>
+          </Badge>
         </div>
       </div>
 
-      <div className="flex items-center gap-1 rounded-lg border border-border/60 bg-muted/50 p-1 lg:hidden">
+      <ToggleGroup
+        type="single"
+        aria-label="Inbox pane view"
+        value={mobileTab}
+        onValueChange={(val) => {
+          if (val) setMobileTab(val as 'threads' | 'chat' | 'context');
+        }}
+        className="grid w-full grid-cols-3 lg:hidden"
+      >
         {(['threads', 'chat', 'context'] as const).map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            onClick={() => setMobileTab(tab)}
-            className={`flex-1 rounded-md px-2.5 py-1 text-xs font-medium capitalize cursor-pointer ${
-              mobileTab === tab
-                ? 'border border-border/60 bg-card text-foreground'
-                : 'text-muted-foreground'
-            }`}
-          >
+          <ToggleGroupItem key={tab} value={tab} className="capitalize">
             {tab}
-          </button>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
 
-      <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[310px_minmax(0,1fr)_290px] xl:grid-cols-[340px_minmax(0,1fr)_310px]">
+      <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[290px_minmax(0,1fr)_270px] xl:grid-cols-[310px_minmax(0,1fr)_290px]">
         <div className={`min-h-0 ${mobileTab === 'threads' ? 'flex flex-col' : 'hidden lg:flex lg:flex-col'}`}>
           <ConversationListPane
             queue={queue}
@@ -258,7 +252,7 @@ export function InboxShell({
           />
         </div>
 
-        <div className={`min-h-0 overflow-hidden rounded-xl border border-border/60 bg-card ${mobileTab === 'chat' ? 'flex flex-col' : 'hidden lg:flex lg:flex-col'}`}>
+        <div className={`min-h-0 overflow-hidden rounded-2xl border border-border/35 bg-card ${mobileTab === 'chat' ? 'flex flex-col' : 'hidden lg:flex lg:flex-col'}`}>
           {!selectedConversationId ? (
             <div className="flex flex-1 items-center justify-center p-6 text-xs text-muted-foreground">
               Select a conversation from the left queue to start replying.
@@ -274,7 +268,7 @@ export function InboxShell({
             </div>
           ) : (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-4 py-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/35 px-4 py-2.5">
                 <div className="flex items-center gap-2.5">
                   <ChannelBadge channel={detail.channel} />
                   <div>
@@ -327,7 +321,7 @@ export function InboxShell({
               tenantId={resolvedTenantId}
             />
           ) : (
-            <div className="flex h-full items-center justify-center rounded-xl border border-border/60 bg-card p-4 text-center text-xs text-muted-foreground">
+            <div className="flex h-full items-center justify-center rounded-2xl border border-border/35 bg-card p-4 text-center text-xs text-muted-foreground">
               Customer profile & tags load here when a conversation is selected.
             </div>
           )}

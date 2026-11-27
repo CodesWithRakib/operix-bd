@@ -13,9 +13,9 @@ import {
   Button,
   DataTable,
   Input,
-  NativeSelect,
   PageHeader,
   PermissionGate,
+  SelectField,
   StatusBadge,
   type DataTableColumn,
 } from '@operix/ui';
@@ -68,12 +68,9 @@ export function buildProductColumns(params: {
           </div>
           <div className="flex flex-wrap gap-1.5 text-[11px] text-muted-foreground">
             {p.variants.map((v) => (
-              <span
-                key={v.id}
-                className="inline-flex items-center gap-1 rounded border border-border/50 bg-muted/30 px-1.5 py-0.5 font-mono"
-              >
+              <Badge key={v.id} tone="neutral" className="font-mono text-[11px]">
                 {v.sku} ({v.variantName})
-              </span>
+              </Badge>
             ))}
           </div>
         </div>
@@ -119,8 +116,10 @@ export function buildProductColumns(params: {
               <span className="font-mono font-medium">{v.stockQuantity}</span>
               {v.isLowStock ? <StatusBadge status="LOW_STOCK" /> : null}
               {canAdjustStock ? (
-                <button
+                <Button
                   type="button"
+                  size="sm"
+                  variant="link"
                   onClick={() =>
                     onAdjustStock({
                       productId: p.id,
@@ -130,10 +129,10 @@ export function buildProductColumns(params: {
                       currentStock: v.stockQuantity,
                     })
                   }
-                  className="cursor-pointer text-[11px] font-medium text-primary hover:underline"
+                  className="h-auto p-0 text-[11px]"
                 >
                   Adjust
-                </button>
+                </Button>
               ) : null}
             </div>
           ))}
@@ -234,21 +233,17 @@ export function ProductsView({ mode }: { mode: 'staff' | 'portal' }) {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {mode === 'staff' && (me?.tenants.length ?? 0) > 0 ? (
-              <NativeSelect
+              <SelectField
                 aria-label="Filter catalog tenant"
+                size="sm"
                 value={resolvedTenantId}
-                onChange={(e) => {
-                  dispatch(setActiveTenantId(e.target.value || null));
+                onValueChange={(value) => {
+                  dispatch(setActiveTenantId(value || null));
                   setPage(1);
                 }}
+                options={(me?.tenants ?? []).map((t) => ({ value: t.id, label: t.name }))}
                 className="w-48"
-              >
-                {me?.tenants.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </NativeSelect>
+              />
             ) : null}
 
             <Button type="button" size="sm" variant="outline" onClick={() => void handleExportCsv()}>
@@ -300,22 +295,22 @@ export function ProductsView({ mode }: { mode: 'staff' | 'portal' }) {
           />
         </div>
 
-        <NativeSelect
+        <SelectField
           aria-label="Filter by category"
           value={categoryFilter}
-          onChange={(e) => {
-            setCategoryFilter(e.target.value);
+          onValueChange={(value) => {
+            setCategoryFilter(value);
             setPage(1);
           }}
+          options={[
+            { value: '', label: 'All Categories' },
+            ...(categoriesQuery.data?.data ?? []).map((c) => ({
+              value: c.id,
+              label: c.name,
+            })),
+          ]}
           className="w-48"
-        >
-          <option value="">All Categories</option>
-          {(categoriesQuery.data?.data ?? []).map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </NativeSelect>
+        />
 
         <Button
           type="button"

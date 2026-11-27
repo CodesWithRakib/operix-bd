@@ -13,6 +13,7 @@ import {
   Button,
   Card,
   CardContent,
+  Checkbox,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -20,9 +21,17 @@ import {
   DialogHeader,
   DialogTitle,
   FormField,
+  Input,
+  Label,
   PageHeader,
   StateBoundary,
   StatusBadge,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
   Textarea,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
@@ -160,13 +169,12 @@ export function OrderDetailView({
             description={`Created ${new Date(order.createdAt).toLocaleString()} · Payment ${order.paymentMethod}`}
             actions={
               <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  href={backHref}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-border/60 bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted"
-                >
-                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Orders</span>
-                </Link>
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={backHref}>
+                    <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Orders</span>
+                  </Link>
+                </Button>
                 <StatusBadge status={order.status} />
                 {canRequestCancel &&
                 ['DRAFT', 'PENDING_VERIFICATION', 'CONFIRMED', 'READY_TO_SHIP'].includes(
@@ -188,13 +196,13 @@ export function OrderDetailView({
           />
 
           {actionError ? (
-            <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            <div className="rounded-xl border-0 bg-rose-50/80 px-3.5 py-2.5 text-xs text-rose-800">
               {actionError}
             </div>
           ) : null}
 
           {order.pendingApprovalId ? (
-            <Card className="border-amber-300/70 bg-amber-50/60">
+            <Card className="border-0 bg-amber-50/80">
               <CardContent className="space-y-2.5 p-4 text-xs">
                 <div className="flex items-center gap-2 font-semibold text-amber-950">
                   <ShieldAlert className="h-4 w-4" aria-hidden="true" />
@@ -202,12 +210,11 @@ export function OrderDetailView({
                 </div>
                 {canApproveCancel ? (
                   <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      type="text"
+                    <Input
                       value={approvalDecisionReason}
                       onChange={(e) => setApprovalDecisionReason(e.target.value)}
                       placeholder="Decision note..."
-                      className="h-8 flex-1 min-w-48 rounded-md border border-border/60 bg-card px-2.5 text-xs"
+                      className="h-8 flex-1 min-w-48 rounded-lg text-xs"
                     />
                     <Button
                       type="button"
@@ -246,38 +253,38 @@ export function OrderDetailView({
                   <Badge tone="neutral">{order.currency}</Badge>
                 </div>
 
-                <div className="overflow-x-auto rounded-lg border border-border/60">
-                  <table className="w-full text-left text-xs">
-                    <thead className="border-b border-border/60 bg-muted/30 text-muted-foreground">
-                      <tr>
-                        <th className="px-3 py-2">Product / Variant</th>
-                        <th className="px-3 py-2">SKU</th>
-                        <th className="px-3 py-2 text-right">Unit Snapshot</th>
-                        <th className="px-3 py-2 text-right">Qty</th>
-                        <th className="px-3 py-2 text-right">Line Total</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                <div className="overflow-hidden rounded-xl border border-border/35">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="hover:bg-transparent">
+                        <TableHead>Product / Variant</TableHead>
+                        <TableHead>SKU</TableHead>
+                        <TableHead className="text-right">Unit Snapshot</TableHead>
+                        <TableHead className="text-right">Qty</TableHead>
+                        <TableHead className="text-right">Line Total</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {order.items.map((it) => (
-                        <tr key={it.id} className="border-b border-border/40 last:border-0">
-                          <td className="px-3 py-2">
+                        <TableRow key={it.id}>
+                          <TableCell>
                             <p className="font-medium text-foreground">{it.productNameSnapshot}</p>
                             <p className="text-[11px] text-muted-foreground">
                               {it.variantNameSnapshot}
                             </p>
-                          </td>
-                          <td className="px-3 py-2 font-mono">{it.skuSnapshot}</td>
-                          <td className="px-3 py-2 text-right font-mono">
+                          </TableCell>
+                          <TableCell className="font-mono">{it.skuSnapshot}</TableCell>
+                          <TableCell className="text-right font-mono">
                             {formatBdtMinor(it.unitPriceMinor, 'en')}
-                          </td>
-                          <td className="px-3 py-2 text-right font-mono">{it.quantity}</td>
-                          <td className="px-3 py-2 text-right font-mono font-semibold">
+                          </TableCell>
+                          <TableCell className="text-right font-mono">{it.quantity}</TableCell>
+                          <TableCell className="text-right font-mono font-semibold">
                             {formatBdtMinor(it.lineTotalMinor, 'en')}
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
 
                 <div className="ml-auto max-w-xs space-y-1.5 text-xs">
@@ -293,7 +300,7 @@ export function OrderDetailView({
                     <span>Delivery Fee</span>
                     <span className="font-mono">+ {formatBdtMinor(order.deliveryFeeMinor, 'en')}</span>
                   </div>
-                  <div className="flex justify-between border-t border-border/60 pt-1.5 font-semibold text-foreground">
+                  <div className="flex justify-between border-t border-border/35 pt-1.5 font-semibold text-foreground">
                     <span>Grand Total</span>
                     <span className="font-mono">{formatBdtMinor(order.totalMinor, 'en')}</span>
                   </div>
@@ -306,7 +313,7 @@ export function OrderDetailView({
                 </div>
 
                 {canUpdate && order.allowedTransitions.length > 0 ? (
-                  <div className="space-y-1.5 border-t border-border/60 pt-3">
+                  <div className="space-y-1.5 border-t border-border/35 pt-3">
                     <p className="text-xs font-semibold text-foreground">Valid State Transitions</p>
                     <div className="flex flex-wrap gap-2">
                       {order.allowedTransitions
@@ -350,7 +357,7 @@ export function OrderDetailView({
                     {order.shippingAddressSnapshot.addressLine ?? 'Masked (requires PERM-030)'}
                   </p>
                   {order.notes ? (
-                    <p className="rounded-md bg-muted/40 p-2 text-[11px] text-muted-foreground">
+                    <p className="rounded-xl bg-muted/45 p-2.5 text-[11px] text-muted-foreground">
                       Notes: {order.notes}
                     </p>
                   ) : null}
@@ -408,7 +415,7 @@ export function OrderDetailView({
                         {order.verification.attempts.map((att) => (
                           <div
                             key={att.id}
-                            className="rounded-md border border-border/50 bg-muted/20 p-2"
+                            className="rounded-xl border-0 bg-muted/45 p-2.5"
                           >
                             <div className="flex items-center justify-between gap-2">
                               <StatusBadge status={att.outcome} />
@@ -459,7 +466,7 @@ export function OrderDetailView({
                       {order.shipments?.map((s) => (
                         <div
                           key={s.id}
-                          className="flex items-center justify-between gap-2 rounded-md border border-border/50 bg-muted/20 p-2"
+                          className="flex items-center justify-between gap-2 rounded-xl border-0 bg-muted/45 p-2.5"
                         >
                           <div>
                             <Link
@@ -502,7 +509,7 @@ export function OrderDetailView({
                       {order.returns?.map((r) => (
                         <div
                           key={r.id}
-                          className="flex items-center justify-between gap-2 rounded-md border border-border/50 bg-muted/20 p-2"
+                          className="flex items-center justify-between gap-2 rounded-xl border-0 bg-muted/45 p-2.5"
                         >
                           <div>
                             <Link
@@ -532,7 +539,7 @@ export function OrderDetailView({
                   </h3>
                   <div className="space-y-1.5">
                     {order.orderNotes.map((n) => (
-                      <div key={n.id} className="rounded-md border border-border/50 bg-muted/20 p-2">
+                      <div key={n.id} className="rounded-xl border-0 bg-muted/45 p-2.5">
                         <div className="mb-0.5 flex items-center justify-between text-[10px] text-muted-foreground">
                           <span>{n.authorUserName ?? 'User'}</span>
                           <Badge tone={n.isClientVisible ? 'info' : 'warning'}>
@@ -554,14 +561,13 @@ export function OrderDetailView({
                         placeholder="Add fulfillment or verification note..."
                       />
                       {isStaff ? (
-                        <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
-                          <input
-                            type="checkbox"
+                        <Label className="flex cursor-pointer items-center gap-2 text-[11px] font-normal text-muted-foreground">
+                          <Checkbox
                             checked={noteVisibleToClient}
-                            onChange={(e) => setNoteVisibleToClient(e.target.checked)}
+                            onCheckedChange={(checked) => setNoteVisibleToClient(checked === true)}
                           />
                           <span>Visible in Seller Portal</span>
-                        </label>
+                        </Label>
                       ) : null}
                       <Button type="submit" size="sm" variant="outline" disabled={noteState.isLoading}>
                         Add Note

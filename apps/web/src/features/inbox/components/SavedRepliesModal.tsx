@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { SavedReplyDto } from '@operix/contracts';
 import { Plus, Trash2 } from 'lucide-react';
 import {
+  Badge,
   Button,
   Dialog,
   DialogContent,
@@ -94,14 +95,14 @@ export function SavedRepliesModal({
               replies.map((item) => (
                 <div
                   key={item.id}
-                  className="rounded-lg border border-border/60 bg-muted/20 p-2.5 text-xs"
+                  className="rounded-xl bg-muted/45 p-2.5 text-xs"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-primary">
+                    <div className="flex items-center gap-2">
+                      <Badge tone="info" className="font-mono text-[11px]">
                         /{item.shortcut}
-                      </span>
-                      <span className="ml-2 font-medium text-foreground">{item.title}</span>
+                      </Badge>
+                      <span className="font-medium text-foreground">{item.title}</span>
                     </div>
                     <div className="flex items-center gap-1">
                       <Button
@@ -151,7 +152,7 @@ export function SavedRepliesModal({
           </div>
 
           {canManage ? (
-            <form onSubmit={handleCreate} className="space-y-2 rounded-lg border border-border/60 p-3">
+            <form onSubmit={handleCreate} className="space-y-2 rounded-xl border border-border/35 p-3">
               <p className="text-xs font-semibold text-foreground">Add Saved Reply</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 <div className="space-y-1">

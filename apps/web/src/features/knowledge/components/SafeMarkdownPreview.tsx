@@ -30,7 +30,7 @@ function renderInlineTokens(line: string, keyPrefix: string): ReactNode[] {
       tokens.push(
         <code
           key={`${keyPrefix}-c-${idx}`}
-          className="rounded border border-border/60 bg-muted/50 px-1 py-0.5 font-mono text-[11px]"
+          className="rounded-md bg-muted/60 px-1.5 py-0.5 font-mono text-[11px]"
         >
           {token.slice(1, -1)}
         </code>,

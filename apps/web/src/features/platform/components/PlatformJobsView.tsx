@@ -19,8 +19,8 @@ import {
   DialogHeader,
   DialogTitle,
   Input,
-  NativeSelect,
   PageHeader,
+  SelectField,
   StatusBadge,
   Table,
   TableBody,
@@ -192,15 +192,15 @@ export function PlatformJobsView() {
           role="status"
           className={
             actionBanner.tone === 'ok'
-              ? 'rounded-xl border border-emerald-500/40 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200'
-              : 'rounded-xl border border-rose-500/40 bg-rose-50/70 px-3 py-2 text-xs text-rose-900 dark:bg-rose-950/30 dark:text-rose-200'
+              ? 'rounded-xl bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200'
+              : 'rounded-xl bg-rose-50/80 px-3.5 py-2.5 text-xs text-rose-900 dark:bg-rose-950/30 dark:text-rose-200'
           }
         >
           {actionBanner.text}
         </div>
       ) : null}
 
-      <Card className="border-border/60 shadow-none">
+      <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-sm">Live BullMQ Queue Depths</CardTitle>
         </CardHeader>
@@ -243,34 +243,34 @@ export function PlatformJobsView() {
           }}
           className="w-64"
         />
-        <NativeSelect
+        <SelectField
           aria-label="Filter by queue"
+          className="w-44"
           value={queueFilter}
-          onChange={(e) => {
-            setQueueFilter(e.target.value);
+          onValueChange={(v) => {
+            setQueueFilter(v);
             setPage(1);
           }}
-        >
-          <option value={STATUS_ALL}>All Queues</option>
-          {queues.map((q) => (
-            <option key={q.queueName} value={q.queueName}>
-              {q.queueName}
-            </option>
-          ))}
-        </NativeSelect>
-        <NativeSelect
+          options={[
+            { value: STATUS_ALL, label: 'All Queues' },
+            ...queues.map((q) => ({ value: q.queueName, label: q.queueName })),
+          ]}
+        />
+        <SelectField
           aria-label="Filter by failure status"
+          className="w-44"
           value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter(e.target.value);
+          onValueChange={(v) => {
+            setStatusFilter(v);
             setPage(1);
           }}
-        >
-          <option value={STATUS_ALL}>All Statuses</option>
-          <option value="DEAD_LETTERED">DEAD_LETTERED</option>
-          <option value="RETRIED">RETRIED</option>
-          <option value="RESOLVED">RESOLVED</option>
-        </NativeSelect>
+          options={[
+            { value: STATUS_ALL, label: 'All Statuses' },
+            { value: 'DEAD_LETTERED', label: 'DEAD_LETTERED' },
+            { value: 'RETRIED', label: 'RETRIED' },
+            { value: 'RESOLVED', label: 'RESOLVED' },
+          ]}
+        />
       </div>
 
       <DataTable
@@ -310,7 +310,7 @@ export function PlatformJobsView() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2 text-xs">
-            <div className="rounded-lg border border-rose-500/30 bg-rose-50/50 p-2.5 text-rose-800 dark:bg-rose-950/30 dark:text-rose-200">
+            <div className="rounded-xl bg-rose-50/80 p-3 text-rose-800 dark:bg-rose-950/30 dark:text-rose-200">
               {inspectTarget?.errorMessage}
             </div>
             {inspectTarget?.retryReason ? (
@@ -318,7 +318,7 @@ export function PlatformJobsView() {
                 Last retry reason: <strong>{inspectTarget.retryReason}</strong>
               </p>
             ) : null}
-            <pre className="max-h-80 overflow-auto rounded-lg border border-border/60 bg-muted/40 p-3 font-mono text-[11px]">
+            <pre className="max-h-80 overflow-auto rounded-xl bg-muted/45 p-3 font-mono text-[11px]">
               {JSON.stringify(inspectTarget?.payloadSanitized ?? {}, null, 2)}
             </pre>
           </div>

@@ -34,14 +34,14 @@ export interface StatCardProps {
 
 export function StatCard({ label, value, hint, icon, className }: StatCardProps) {
   return (
-    <Card data-slot="stat-card" className={cn('border-border/60', className)}>
+    <Card data-slot="stat-card" className={className}>
       <CardContent className="flex items-start justify-between gap-3 p-4">
         <div className="min-w-0 space-y-1">
           <p className="text-[11px] font-medium text-muted-foreground">{label}</p>
           <div className="text-lg font-semibold tracking-tight tabular-nums text-foreground">{value}</div>
           {hint ? <p className="text-[11px] text-muted-foreground">{hint}</p> : null}
         </div>
-        {icon ? <div className="shrink-0 text-primary">{icon}</div> : null}
+        {icon ? <div className="shrink-0 rounded-xl bg-primary/10 p-2 text-primary">{icon}</div> : null}
       </CardContent>
     </Card>
   );

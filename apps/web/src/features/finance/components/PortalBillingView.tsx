@@ -172,15 +172,12 @@ export function PortalBillingView() {
       render: (row) => (
         <div className="flex justify-end gap-1.5">
           {row.pdfDownloadUrl ? (
-            <a
-              href={row.pdfDownloadUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex h-7 items-center gap-1 rounded-md border border-border/60 px-2 text-[11px] font-medium hover:bg-muted/50"
-            >
-              <Download className="h-3 w-3" aria-hidden="true" />
-              <span>PDF</span>
-            </a>
+            <Button asChild variant="outline" size="sm" className="h-7 px-2 text-[11px]">
+              <a href={row.pdfDownloadUrl} target="_blank" rel="noreferrer">
+                <Download className="h-3 w-3" aria-hidden="true" />
+                <span>PDF</span>
+              </a>
+            </Button>
           ) : null}
           {row.balanceDueMinor > 0 &&
           (row.status === 'ISSUED' || row.status === 'PARTIALLY_PAID' || row.status === 'OVERDUE') ? (
@@ -217,7 +214,7 @@ export function PortalBillingView() {
         />
 
         {tenantInfo?.status === 'SUSPENDED' || tenantInfo?.status === 'GRACE' ? (
-          <div className="flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-xs text-amber-800 dark:text-amber-300">
+          <div className="flex items-center gap-2 rounded-xl bg-amber-50/80 px-4 py-2.5 text-xs text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
             <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
               Your workspace status is currently <strong>{tenantInfo.status}</strong>. Paying any overdue invoice below immediately runs server-to-server validation and restores workspace access.
@@ -226,7 +223,7 @@ export function PortalBillingView() {
         ) : null}
 
         {pendingCheckout ? (
-          <Card className="border-primary/40 bg-primary/5 shadow-none">
+          <Card className="border-primary/25 bg-primary/5">
             <CardContent className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
               <div>
                 <p className="font-semibold">
@@ -240,14 +237,11 @@ export function PortalBillingView() {
               </div>
               <div className="flex items-center gap-2">
                 {!pendingCheckout.simulated ? (
-                  <a
-                    href={pendingCheckout.gatewayUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex h-8 items-center rounded-lg bg-primary px-3 font-medium text-primary-foreground"
-                  >
-                    Open SSLCommerz Checkout →
-                  </a>
+                  <Button asChild size="sm">
+                    <a href={pendingCheckout.gatewayUrl} target="_blank" rel="noreferrer">
+                      Open SSLCommerz Checkout →
+                    </a>
+                  </Button>
                 ) : (
                   <Button
                     type="button"
@@ -264,17 +258,17 @@ export function PortalBillingView() {
         ) : null}
 
         {bannerSuccess ? (
-          <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
+          <div className="rounded-xl bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200">
             {bannerSuccess}
           </div>
         ) : null}
         {bannerError ? (
-          <div className="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+          <div className="rounded-xl bg-rose-50/80 px-3.5 py-2.5 text-xs text-rose-800 dark:bg-rose-950/30 dark:text-rose-200">
             {bannerError}
           </div>
         ) : null}
 
-        <Card className="border-border/60 shadow-none">
+        <Card>
           <CardHeader>
             <CardTitle className="flex items-center justify-between text-sm font-semibold">
               <span>Operix SaaS Invoices ({rows.length})</span>
@@ -283,6 +277,7 @@ export function PortalBillingView() {
           </CardHeader>
           <CardContent className="p-0">
             <DataTable
+              className="rounded-none border-0 border-t border-border/30"
               columns={columns}
               data={rows}
               getRowKey={(r) => r.id}
@@ -293,7 +288,7 @@ export function PortalBillingView() {
         </Card>
 
         {paymentRows.length > 0 ? (
-          <Card className="border-border/60 shadow-none">
+          <Card>
             <CardHeader>
               <CardTitle className="text-sm font-semibold">
                 Recent Payment Receipts ({paymentRows.length})
@@ -303,7 +298,7 @@ export function PortalBillingView() {
               {paymentRows.map((p) => (
                 <div
                   key={p.id}
-                  className="flex flex-wrap items-center justify-between rounded-lg border border-border/60 px-3 py-2"
+                  className="flex flex-wrap items-center justify-between rounded-xl bg-muted/45 px-3.5 py-2.5"
                 >
                   <div>
                     <span className="font-mono font-medium">{p.providerReference}</span>

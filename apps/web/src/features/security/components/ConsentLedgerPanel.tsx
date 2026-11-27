@@ -13,11 +13,7 @@ import {
   CardTitle,
   Input,
   Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  SelectField,
   StateBoundary,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
@@ -90,7 +86,7 @@ export function ConsentLedgerPanel({ tenantId }: { tenantId?: string }) {
 
   if (!canReadAudit) {
     return (
-      <Card className="border-border/60 shadow-none">
+      <Card>
         <CardContent className="flex items-center gap-2 py-5 text-xs text-muted-foreground">
           <ShieldAlert className="h-4 w-4 text-amber-600" aria-hidden="true" />
           <span>Requires `security.audit.read` permission to view the consent ledger.</span>
@@ -101,7 +97,7 @@ export function ConsentLedgerPanel({ tenantId }: { tenantId?: string }) {
 
   return (
     <div className="space-y-4">
-      <Card className="border-border/60 shadow-none">
+      <Card>
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-sm">
             <ClipboardCheck className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -111,10 +107,10 @@ export function ConsentLedgerPanel({ tenantId }: { tenantId?: string }) {
         <CardContent className="space-y-3">
           {feedback ? (
             <div
-              className={`rounded-lg border px-3 py-2 text-xs ${
+              className={`rounded-xl px-3.5 py-2.5 text-xs ${
                 feedback.type === 'ok'
-                  ? 'border-emerald-200 bg-emerald-50/70 text-emerald-800'
-                  : 'border-rose-200 bg-rose-50/70 text-rose-700'
+                  ? 'bg-emerald-50/80 text-emerald-800'
+                  : 'bg-rose-50/80 text-rose-700'
               }`}
             >
               {feedback.text}
@@ -124,19 +120,16 @@ export function ConsentLedgerPanel({ tenantId }: { tenantId?: string }) {
           <form onSubmit={handleRecord} className="grid gap-3 md:grid-cols-12 md:items-end">
             <div className="space-y-1 md:col-span-2">
               <Label htmlFor="consent-subject-type">Subject</Label>
-              <Select
+              <SelectField
+                id="consent-subject-type"
                 value={subjectType}
                 onValueChange={(v) => setSubjectType(v as ConsentSubjectType)}
-              >
-                <SelectTrigger id="consent-subject-type">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="CUSTOMER">CUSTOMER</SelectItem>
-                  <SelectItem value="CLIENT">CLIENT</SelectItem>
-                  <SelectItem value="VISITOR">VISITOR</SelectItem>
-                </SelectContent>
-              </Select>
+                options={[
+                  { value: 'CUSTOMER', label: 'CUSTOMER' },
+                  { value: 'CLIENT', label: 'CLIENT' },
+                  { value: 'VISITOR', label: 'VISITOR' },
+                ]}
+              />
             </div>
 
             <div className="space-y-1 md:col-span-3">
@@ -151,36 +144,30 @@ export function ConsentLedgerPanel({ tenantId }: { tenantId?: string }) {
 
             <div className="space-y-1 md:col-span-2">
               <Label htmlFor="consent-type">Consent Type</Label>
-              <Select
+              <SelectField
+                id="consent-type"
                 value={consentType}
                 onValueChange={(v) => setConsentType(v as ConsentType)}
-              >
-                <SelectTrigger id="consent-type">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="WHATSAPP_OPT_IN">WHATSAPP_OPT_IN</SelectItem>
-                  <SelectItem value="SMS_OPT_IN">SMS_OPT_IN</SelectItem>
-                  <SelectItem value="WIDGET_COOKIES">WIDGET_COOKIES</SelectItem>
-                  <SelectItem value="TESTIMONIAL">TESTIMONIAL</SelectItem>
-                </SelectContent>
-              </Select>
+                options={[
+                  { value: 'WHATSAPP_OPT_IN', label: 'WHATSAPP_OPT_IN' },
+                  { value: 'SMS_OPT_IN', label: 'SMS_OPT_IN' },
+                  { value: 'WIDGET_COOKIES', label: 'WIDGET_COOKIES' },
+                  { value: 'TESTIMONIAL', label: 'TESTIMONIAL' },
+                ]}
+              />
             </div>
 
             <div className="space-y-1 md:col-span-2">
               <Label htmlFor="consent-decision">Decision</Label>
-              <Select
+              <SelectField
+                id="consent-decision"
                 value={decision}
                 onValueChange={(v) => setDecision(v as 'GRANT' | 'REVOKE')}
-              >
-                <SelectTrigger id="consent-decision">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="GRANT">Granted</SelectItem>
-                  <SelectItem value="REVOKE">Revoked</SelectItem>
-                </SelectContent>
-              </Select>
+                options={[
+                  { value: 'GRANT', label: 'Granted' },
+                  { value: 'REVOKE', label: 'Revoked' },
+                ]}
+              />
             </div>
 
             <div className="space-y-1 md:col-span-2">
@@ -202,39 +189,37 @@ export function ConsentLedgerPanel({ tenantId }: { tenantId?: string }) {
         </CardContent>
       </Card>
 
-      <Card className="border-border/60 shadow-none">
+      <Card>
         <CardHeader className="flex flex-wrap items-center justify-between gap-2 pb-3 sm:flex-row">
           <CardTitle className="text-sm">Append-Only Consent Events</CardTitle>
           <div className="flex flex-wrap items-center gap-2">
-            <Select
+            <SelectField
+              size="sm"
+              aria-label="Filter by subject type"
+              className="w-36"
               value={subjectFilter}
               onValueChange={(v) => setSubjectFilter(v as 'ALL' | ConsentSubjectType)}
-            >
-              <SelectTrigger aria-label="Filter by subject type" className="h-8 w-36 text-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">All Subjects</SelectItem>
-                <SelectItem value="CUSTOMER">Customer</SelectItem>
-                <SelectItem value="CLIENT">Client</SelectItem>
-                <SelectItem value="VISITOR">Visitor</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select
+              options={[
+                { value: 'ALL', label: 'All Subjects' },
+                { value: 'CUSTOMER', label: 'Customer' },
+                { value: 'CLIENT', label: 'Client' },
+                { value: 'VISITOR', label: 'Visitor' },
+              ]}
+            />
+            <SelectField
+              size="sm"
+              aria-label="Filter by consent type"
+              className="w-44"
               value={consentFilter}
               onValueChange={(v) => setConsentFilter(v as 'ALL' | ConsentType)}
-            >
-              <SelectTrigger aria-label="Filter by consent type" className="h-8 w-44 text-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">All Consent Types</SelectItem>
-                <SelectItem value="WHATSAPP_OPT_IN">WHATSAPP_OPT_IN</SelectItem>
-                <SelectItem value="SMS_OPT_IN">SMS_OPT_IN</SelectItem>
-                <SelectItem value="WIDGET_COOKIES">WIDGET_COOKIES</SelectItem>
-                <SelectItem value="TESTIMONIAL">TESTIMONIAL</SelectItem>
-              </SelectContent>
-            </Select>
+              options={[
+                { value: 'ALL', label: 'All Consent Types' },
+                { value: 'WHATSAPP_OPT_IN', label: 'WHATSAPP_OPT_IN' },
+                { value: 'SMS_OPT_IN', label: 'SMS_OPT_IN' },
+                { value: 'WIDGET_COOKIES', label: 'WIDGET_COOKIES' },
+                { value: 'TESTIMONIAL', label: 'TESTIMONIAL' },
+              ]}
+            />
           </div>
         </CardHeader>
         <CardContent>
@@ -246,7 +231,7 @@ export function ConsentLedgerPanel({ tenantId }: { tenantId?: string }) {
             emptyTitle="No consent records logged"
             emptyDescription="Opt-ins and revocations for WhatsApp, SMS, cookies, and testimonials are retained immutably."
           >
-            <div className="divide-y divide-border/60 rounded-lg border border-border/60">
+            <div className="divide-y divide-border/35 rounded-xl border border-border/35">
               {consentsQuery.data?.data.map((row) => (
                 <div
                   key={row.id}

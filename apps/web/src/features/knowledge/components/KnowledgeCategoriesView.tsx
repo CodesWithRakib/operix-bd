@@ -11,8 +11,8 @@ import {
   CardContent,
   FormField,
   Input,
-  NativeSelect,
   PageHeader,
+  SelectField,
   StateBoundary,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
@@ -83,10 +83,10 @@ export function KnowledgeCategoriesView() {
 
       {banner ? (
         <div
-          className={`rounded-xl border px-3 py-2 text-xs ${
+          className={`rounded-xl px-3 py-2 text-xs ${
             banner.tone === 'ok'
-              ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900'
-              : 'border-rose-200 bg-rose-50/70 text-rose-900'
+              ? 'bg-emerald-50/80 text-emerald-900'
+              : 'bg-rose-50/80 text-rose-900'
           }`}
         >
           {banner.text}
@@ -105,7 +105,7 @@ export function KnowledgeCategoriesView() {
         >
           <div className="space-y-2">
             {categories.map((cat) => (
-              <Card key={cat.id} className="rounded-xl border-border/60">
+              <Card key={cat.id}>
                 <CardContent className="flex items-center justify-between gap-2 p-3 text-xs">
                   <div className="flex items-center gap-2">
                     <FolderTree className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
@@ -121,26 +121,31 @@ export function KnowledgeCategoriesView() {
         </StateBoundary>
 
         {canManage ? (
-          <Card className="rounded-xl border-border/60">
+          <Card>
             <CardContent className="space-y-3 p-3.5 text-xs">
               <h3 className="font-semibold text-foreground">Create Category</h3>
               <form onSubmit={handleSubmit} className="space-y-2.5">
-                <FormField label="Category Name">
+                <FormField label="Category Name" htmlFor="kb-cat-name">
                   <Input
+                    id="kb-cat-name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="COD Scripts & Escalation"
                     required
                   />
                 </FormField>
-                <FormField label="Visibility">
-                  <NativeSelect
+                <FormField label="Visibility" htmlFor="kb-cat-visibility">
+                  <SelectField
+                    id="kb-cat-visibility"
                     value={visibility}
-                    onChange={(e) => setVisibility(e.target.value as KnowledgeVisibility)}
-                  >
-                    {isStaff ? <option value="INTERNAL_ONLY">INTERNAL_ONLY</option> : null}
-                    <option value="TENANT_SHARED">TENANT_SHARED</option>
-                  </NativeSelect>
+                    onValueChange={(v) => setVisibility(v as KnowledgeVisibility)}
+                    options={[
+                      ...(isStaff
+                        ? [{ value: 'INTERNAL_ONLY', label: 'INTERNAL_ONLY' }]
+                        : []),
+                      { value: 'TENANT_SHARED', label: 'TENANT_SHARED' },
+                    ]}
+                  />
                 </FormField>
                 <Button type="submit" size="sm" className="w-full" disabled={createState.isLoading}>
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />

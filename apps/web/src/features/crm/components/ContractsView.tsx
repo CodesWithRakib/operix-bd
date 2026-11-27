@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { Plus } from 'lucide-react';
 import {
   CreateContractSchema,
@@ -15,8 +15,8 @@ import {
   type DataTableColumn,
   Input,
   Label,
-  NativeSelect,
   PageHeader,
+  SelectField,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -123,14 +123,22 @@ export function ContractsView() {
               <form onSubmit={form.handleSubmit(handleSubmit)} className="flex flex-1 flex-col gap-3 px-4 py-2">
                 <div className="space-y-1">
                   <Label htmlFor="cont-lead">Lead</Label>
-                  <NativeSelect id="cont-lead" {...form.register('leadId')} className="w-full">
-                    <option value="">Select lead...</option>
-                    {leadsQuery.data?.data.map((l) => (
-                      <option key={l.id} value={l.id}>
-                        {l.businessName}
-                      </option>
-                    ))}
-                  </NativeSelect>
+                  <Controller
+                    control={form.control}
+                    name="leadId"
+                    render={({ field }) => (
+                      <SelectField
+                        id="cont-lead"
+                        value={field.value ?? ''}
+                        onValueChange={field.onChange}
+                        placeholder="Select lead..."
+                        options={(leadsQuery.data?.data ?? []).map((l) => ({
+                          value: l.id,
+                          label: l.businessName,
+                        }))}
+                      />
+                    )}
+                  />
                 </div>
 
                 <div className="space-y-1">

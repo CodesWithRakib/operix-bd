@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Card, CardContent, CardHeader, CardTitle, StateBoundary, StatusBadge } from '@operix/ui';
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, StateBoundary, StatusBadge, cn } from '@operix/ui';
 import { parseRtkError } from '../../../../../lib/auth-routing';
 import { useGetRoleMatrixQuery } from '../../../../../store/api-slice';
 
@@ -33,7 +33,7 @@ export default function RolesMatrixPage() {
         isEmpty={roles.length === 0}
       >
         <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
-          <Card className="border-border/70">
+          <Card>
             <CardHeader>
               <CardTitle className="text-sm">Roles ({roles.length})</CardTitle>
             </CardHeader>
@@ -41,25 +41,29 @@ export default function RolesMatrixPage() {
               {roles.map((role) => {
                 const isSelected = activeRole?.code === role.code;
                 return (
-                  <button
+                  <Button
                     key={role.id}
                     type="button"
+                    variant="ghost"
                     onClick={() => setSelectedCode(role.code)}
-                    className={`flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-xs transition-colors ${
-                      isSelected ? 'bg-primary/10 font-medium text-primary' : 'hover:bg-muted/60'
-                    }`}
+                    className={cn(
+                      'h-auto w-full justify-between rounded-xl px-3 py-2 text-left text-xs font-normal',
+                      isSelected
+                        ? 'bg-primary/10 font-semibold text-primary hover:bg-primary/15 hover:text-primary'
+                        : 'hover:bg-muted/60',
+                    )}
                   >
                     <span className="truncate">{role.name}</span>
                     <span className="ml-2 shrink-0 text-[10px] text-muted-foreground">
                       {role.permissions.length}
                     </span>
-                  </button>
+                  </Button>
                 );
               })}
             </CardContent>
           </Card>
 
-          <Card className="border-border/70">
+          <Card>
             <CardHeader>
               <CardTitle className="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <span>
@@ -76,7 +80,7 @@ export default function RolesMatrixPage() {
                 {activeRole?.permissions.map((perm) => (
                   <div
                     key={`${activeRole.code}-${perm.permId}`}
-                    className="flex items-center justify-between rounded border border-border/50 bg-muted/30 px-2.5 py-1.5 text-xs"
+                    className="flex items-center justify-between rounded-xl bg-muted/45 px-3 py-2 text-xs"
                   >
                     <div className="min-w-0">
                       <span className="mr-1.5 font-mono text-[10px] text-muted-foreground">
@@ -84,9 +88,9 @@ export default function RolesMatrixPage() {
                       </span>
                       <span className="font-mono text-[11px] text-foreground">{perm.key}</span>
                     </div>
-                    <span className="ml-2 shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                    <Badge tone="info" className="ml-2 shrink-0 px-2 py-0.5 text-[10px]">
                       {perm.scope}
-                    </span>
+                    </Badge>
                   </div>
                 ))}
               </div>
