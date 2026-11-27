@@ -8,12 +8,16 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { AlertCircle, ArrowLeft, KeyRound, Loader2, ShieldCheck, Smartphone } from 'lucide-react';
 import { z } from 'zod';
+import { DEV_MFA_BYPASS_OTP } from '@operix/config';
 import { Badge, Button, cn, Input, Label } from '@operix/ui';
 import { AuthTopBar } from '../../../../components/auth-shell';
 import { parseRtkError, resolvePostLoginRoute } from '../../../../lib/auth-routing';
 import { apiSlice, useVerifyMfaMutation } from '../../../../store/api-slice';
 import { clearMfaChallenge } from '../../../../store/auth-slice';
 import { useAppDispatch, useAppSelector } from '../../../../store/hooks';
+import { resetUiContext } from '../../../../store/ui-slice';
+
+const IS_DEV = process.env.NODE_ENV === 'development';
 
 const CodeFormSchema = z.object({
   code: z.string().trim().min(6, 'Enter 6-digit authenticator code or recovery code').max(24),
@@ -51,7 +55,9 @@ export default function MfaVerifyPage() {
         code: values.code,
       }).unwrap();
 
+      dispatch(resetUiContext());
       dispatch(clearMfaChallenge());
+      dispatch(apiSlice.util.resetApiState());
       try {
         const meRes = await dispatch(
           apiSlice.endpoints.getMe.initiate(undefined, { forceRefetch: true }),
@@ -176,6 +182,27 @@ export default function MfaVerifyPage() {
                   <span>{t('mfaSubmit')}</span>
                 )}
               </Button>
+
+              {IS_DEV ? (
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-muted/45 px-3 py-2 text-xs">
+                  <span className="text-[11px] font-medium text-muted-foreground">
+                    Dev OTP bypass
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-7 font-mono text-[11px]"
+                    onClick={() => {
+                      setServerError(null);
+                      setUseBackupMode(false);
+                      form.setValue('code', DEV_MFA_BYPASS_OTP, { shouldValidate: true });
+                    }}
+                  >
+                    Fill {DEV_MFA_BYPASS_OTP}
+                  </Button>
+                </div>
+              ) : null}
 
               <Link
                 href="/login"

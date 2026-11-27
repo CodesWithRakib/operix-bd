@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Inject, Injectable, Module, Param, Patch, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Injectable, Module, Optional, Param, Patch, Query, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ACCESS_TOKEN_TTL_SECONDS, REDIS_REVOKED_SESSION_PREFIX } from '@operix/config';
 import {
@@ -28,6 +28,7 @@ import {
 } from '../../core/database/schema/index.js';
 import { TenantDbService } from '../../core/database/tenant-db.service.js';
 import { RedisService } from '../../core/redis/redis.module.js';
+import { RealtimeEmitterService } from '../../realtime/realtime-emitter.service.js';
 import type { AuthenticatedPrincipal } from '../access-control/access-control.types.js';
 import { AllowPlatformOnly, CurrentUser, RequirePermissions } from '../access-control/auth.decorators.js';
 
@@ -37,6 +38,7 @@ export class AdminUsersService {
     @Inject(TenantDbService) private readonly tenantDb: TenantDbService,
     @Inject(AuditService) private readonly auditService: AuditService,
     @Inject(RedisService) private readonly redisService: RedisService,
+    @Optional() @Inject(RealtimeEmitterService) private readonly realtimeEmitter?: RealtimeEmitterService,
   ) {}
 
   async listUsers(query: AdminUsersQueryDto): Promise<PaginatedResult<AdminUserDto>> {
@@ -360,6 +362,13 @@ export class AdminUsersService {
         );
       }
     }
+
+    await this.realtimeEmitter?.emitRbacUpdated([targetUserId], {
+      reason: 'USER_ROLES_UPDATED',
+      affectedUserId: targetUserId,
+      tenantId: null,
+      updatedAt: new Date().toISOString(),
+    });
 
     return outcome.userDto;
   }

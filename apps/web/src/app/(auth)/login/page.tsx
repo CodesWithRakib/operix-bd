@@ -18,8 +18,9 @@ import {
   resolvePostLoginRoute,
 } from '../../../lib/auth-routing';
 import { apiSlice, useLoginMutation } from '../../../store/api-slice';
-import { setMfaChallenge } from '../../../store/auth-slice';
+import { setMfaChallenge, clearMfaChallenge } from '../../../store/auth-slice';
 import { useAppDispatch } from '../../../store/hooks';
+import { resetUiContext } from '../../../store/ui-slice';
 
 function LoginFormContent() {
   const t = useTranslations('auth');
@@ -53,6 +54,9 @@ function LoginFormContent() {
     setServerError(null);
     try {
       const res = await login(values).unwrap();
+      dispatch(resetUiContext());
+      dispatch(clearMfaChallenge());
+      dispatch(apiSlice.util.resetApiState());
       if (res.data.mfaRequired && res.data.mfaToken) {
         dispatch(setMfaChallenge({ mfaToken: res.data.mfaToken, email: res.data.user.email }));
         router.replace('/mfa/verify');

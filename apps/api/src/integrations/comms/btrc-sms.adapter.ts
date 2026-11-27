@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { parseSmsTrapNumbers, sendBulkSmsBd, SMS_GATEWAY_PROVIDER } from '@operix/config';
 import type { DeliveryStatus } from '@operix/contracts';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import { ApiEnvService } from '../../core/config/core-config.module.js';
@@ -96,49 +97,27 @@ export class BtrcSmsAdapter {
       };
     }
 
-    try {
-      const res = await fetch(providerUrl, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          senderId,
-          to: input.msisdn,
-          message: input.message,
-        }),
-        signal: AbortSignal.timeout(this.envService.env.SMS_TIMEOUT_MS),
-      });
-
-      if (!res.ok) {
-        return {
-          outcome: 'FAILED',
-          status: 'FAILED',
-          provider: 'BTRC_SMS_GATEWAY',
-          providerMessageId: null,
-          errorMessage: `BTRC SMS aggregator HTTP ${res.status}`,
-        };
-      }
-
-      const json = (await res.json().catch(() => null)) as { messageId?: string } | null;
-      return {
-        outcome: 'SENT',
-        status: 'SENT',
-        provider: 'BTRC_SMS_GATEWAY',
-        providerMessageId: json?.messageId ?? `btrc-${Date.now()}`,
-        errorMessage: null,
-      };
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      this.logger.warn({ err: msg }, 'BTRC SMS delivery failed cleanly');
-      return {
-        outcome: 'FAILED',
-        status: 'FAILED',
-        provider: 'BTRC_SMS_GATEWAY',
-        providerMessageId: null,
-        errorMessage: msg.slice(0, 500),
-      };
+    const env = this.envService.env;
+    const result = await sendBulkSmsBd(
+      {
+        url: providerUrl,
+        apiKey,
+        senderId,
+        timeoutMs: env.SMS_TIMEOUT_MS,
+        safeMode: env.SMS_DEV_SAFE_MODE,
+        trapNumbers: parseSmsTrapNumbers(env.SMS_DEV_TRAP_NUMBERS),
+      },
+      { to: input.msisdn, message: input.message },
+    );
+    if (result.outcome === 'FAILED') {
+      this.logger.warn({ err: result.errorMessage }, 'SMS delivery failed');
     }
+    return {
+      outcome: result.outcome,
+      status: result.outcome === 'SENT' ? 'SENT' : result.outcome === 'SKIPPED' ? 'UNKNOWN' : 'FAILED',
+      provider: SMS_GATEWAY_PROVIDER,
+      providerMessageId: result.providerMessageId,
+      errorMessage: result.errorMessage,
+    };
   }
 }

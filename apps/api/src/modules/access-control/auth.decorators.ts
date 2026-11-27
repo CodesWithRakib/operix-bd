@@ -9,6 +9,7 @@ import type {
 export const IS_PUBLIC_KEY = 'operix:auth:is_public';
 export const ALLOW_PLATFORM_ONLY_KEY = 'operix:auth:platform_only';
 export const ALLOW_UNVERIFIED_MFA_KEY = 'operix:auth:allow_unverified_mfa';
+export const ALLOW_INVALID_TENANT_FALLBACK_KEY = 'operix:auth:allow_invalid_tenant_fallback';
 export const REQUIRED_PERMISSIONS_KEY = 'operix:auth:required_permissions';
 export const REQUIRE_TENANT_SCOPE_KEY = 'operix:auth:require_tenant_scope';
 export const REQUIRE_ENTITLEMENT_KEY = 'operix:auth:require_entitlement';
@@ -22,6 +23,7 @@ export interface EntitlementRequirement {
 export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
 export const AllowPlatformOnly = () => SetMetadata(ALLOW_PLATFORM_ONLY_KEY, true);
 export const AllowUnverifiedMfa = () => SetMetadata(ALLOW_UNVERIFIED_MFA_KEY, true);
+export const AllowInvalidTenantFallback = () => SetMetadata(ALLOW_INVALID_TENANT_FALLBACK_KEY, true);
 export const RequireTenantScope = () => SetMetadata(REQUIRE_TENANT_SCOPE_KEY, true);
 export const RequireEntitlement = (requirement: EntitlementRequirement) =>
   SetMetadata(REQUIRE_ENTITLEMENT_KEY, requirement);

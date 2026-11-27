@@ -295,28 +295,34 @@ export function StaffDashboardView() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-sm">
-              <FileSearch className="h-4 w-4 text-primary" aria-hidden="true" />
-              Governance & Directory
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-xs">
-            <Link href="/app/settings/audit-logs" className="block text-primary hover:underline">
-              Inspect Immutable Audit Logs →
-            </Link>
-            <Link href="/app/settings/roles" className="block text-primary hover:underline">
-              View 13-Role RBAC Scope Matrix →
-            </Link>
-            {permissions.has('platform.users.read') ? (
-              <Link href="/platform/users" className="flex items-center gap-1 text-primary hover:underline">
-                <Users className="h-3 w-3" aria-hidden="true" />
-                <span>Global User Directory →</span>
-              </Link>
-            ) : null}
-          </CardContent>
-        </Card>
+        {(permissions.has('security.audit.read') || permissions.has('platform.users.read')) ? (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-sm">
+                <FileSearch className="h-4 w-4 text-primary" aria-hidden="true" />
+                Governance & Directory
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 text-xs">
+              {permissions.has('security.audit.read') ? (
+                <>
+                  <Link href="/app/settings/audit-logs" className="block text-primary hover:underline">
+                    Inspect Immutable Audit Logs →
+                  </Link>
+                  <Link href="/app/settings/roles" className="block text-primary hover:underline">
+                    View 13-Role RBAC Scope Matrix →
+                  </Link>
+                </>
+              ) : null}
+              {permissions.has('platform.users.read') ? (
+                <Link href="/platform/users" className="flex items-center gap-1 text-primary hover:underline">
+                  <Users className="h-3 w-3" aria-hidden="true" />
+                  <span>Global User Directory →</span>
+                </Link>
+              ) : null}
+            </CardContent>
+          </Card>
+        ) : null}
       </div>
     </div>
   );

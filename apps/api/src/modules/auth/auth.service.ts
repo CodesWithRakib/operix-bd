@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  DEV_MFA_BYPASS_OTP,
   INVITATION_TTL_HOURS,
   PASSWORD_RESET_TTL_MINUTES,
   PRIVILEGED_MFA_ROLES,
@@ -313,18 +314,27 @@ export class AuthService {
         return { kind: 'EXPIRED' as const };
       }
 
+      const isDevBypassAllowed =
+        this.envService.env.NODE_ENV === 'development' &&
+        input.code.trim() === DEV_MFA_BYPASS_OTP;
+
       let verified = this.mfaService.verifyTotpCode(
         mfaRow.secretEncrypted,
         userRow.email,
         input.code,
       );
-      let usedBackupCode = false;
+      let verificationMethod: 'TOTP' | 'BACKUP_CODE' | 'DEV_BYPASS_OTP' = 'TOTP';
+
+      if (!verified && isDevBypassAllowed) {
+        verified = true;
+        verificationMethod = 'DEV_BYPASS_OTP';
+      }
 
       if (!verified) {
         const backupResult = this.mfaService.consumeBackupCode(mfaRow.backupCodesHashes, input.code);
         if (backupResult.matched) {
           verified = true;
-          usedBackupCode = true;
+          verificationMethod = 'BACKUP_CODE';
           await tx
             .update(mfaMethods)
             .set({ backupCodesHashes: backupResult.remainingHashes, updatedAt: new Date() })
@@ -369,7 +379,7 @@ export class AuthService {
         action: 'auth.mfa_verified',
         entityType: 'user_session',
         entityId: sessionRow.id,
-        afterData: { method: usedBackupCode ? 'BACKUP_CODE' : 'TOTP' },
+        afterData: { method: verificationMethod },
         ipAddress: input.ipAddress,
       });
 
@@ -726,7 +736,11 @@ export class AuthService {
       throw new DomainException('VALIDATION_ERROR', 'Initiate MFA setup before enabling.');
     }
 
-    const valid = this.mfaService.verifyTotpCode(methodRow.secretEncrypted, principal.email, code);
+    const isDevBypassAllowed =
+      this.envService.env.NODE_ENV === 'development' && code.trim() === DEV_MFA_BYPASS_OTP;
+    const valid =
+      isDevBypassAllowed ||
+      this.mfaService.verifyTotpCode(methodRow.secretEncrypted, principal.email, code);
     if (!valid) {
       throw new DomainException('VALIDATION_ERROR', 'Invalid 6-digit authenticator verification code.');
     }

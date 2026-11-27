@@ -28,6 +28,7 @@ import type {
   TenantMemberDto,
   TenantSettingsDto,
   UpdateClientProfileDto,
+  UpdatePortalMemberDto,
   UpdateTenantSettingsDto,
 } from '@operix/contracts';
 import { apiSlice } from '../../../store/api-slice';
@@ -223,6 +224,18 @@ export const clientsApi = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ['PortalMembers', 'AuditLogs'],
     }),
+    updatePortalMemberRole: builder.mutation<
+      SuccessEnvelope<TenantMemberDto>,
+      { tenantId?: string; memberId: string; body: UpdatePortalMemberDto }
+    >({
+      query: ({ tenantId, memberId, body }) => ({
+        url: `/portal/members/${encodeURIComponent(memberId)}`,
+        method: 'PATCH',
+        ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
+        body,
+      }),
+      invalidatesTags: ['PortalMembers', 'Me', 'AuditLogs'],
+    }),
     getPortalApprovalsSummary: builder.query<
       SuccessEnvelope<PortalApprovalsSummaryDto>,
       { tenantId?: string } | void
@@ -276,6 +289,7 @@ export const {
   usePutStaffAssignmentsMutation,
   useGetPortalMembersQuery,
   useInvitePortalMemberMutation,
+  useUpdatePortalMemberRoleMutation,
   useRemovePortalMemberMutation,
   useGetPortalApprovalsSummaryQuery,
   useGetPortalApprovalsQuery,

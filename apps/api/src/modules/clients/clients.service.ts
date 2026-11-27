@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { INVITATION_TTL_HOURS } from '@operix/config';
 import type {
   BusinessHourDto,
@@ -46,6 +46,7 @@ import { DEFAULT_ONBOARDING_ITEMS } from '../../core/database/seeds/dev-tenants.
 import { type OperixTx, TenantDbService } from '../../core/database/tenant-db.service.js';
 import { MailerService } from '../../core/mailer/mailer.module.js';
 import { OutboxService } from '../../core/outbox/outbox.module.js';
+import { RealtimeEmitterService } from '../../realtime/realtime-emitter.service.js';
 import type { AuthenticatedPrincipal } from '../access-control/access-control.types.js';
 import { TokenService } from '../auth/token.service.js';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service.js';
@@ -62,6 +63,7 @@ export class ClientsService {
     @Inject(TokenService) private readonly tokenService: TokenService,
     @Inject(SubscriptionsService) private readonly subscriptionsService: SubscriptionsService,
     @Inject(OnboardingService) private readonly onboardingService: OnboardingService,
+    @Optional() @Inject(RealtimeEmitterService) private readonly realtimeEmitter?: RealtimeEmitterService,
   ) {}
 
   async provisionTenantInTx(
@@ -968,6 +970,8 @@ export class ClientsService {
     const { principal, tenantId, dto, ipAddress } = params;
     const now = new Date();
 
+    const affectedUserIds = new Set<string>(dto.assignments.map((a) => a.userId));
+
     await this.tenantDb.withPlatformScope(async (tx) => {
       if (dto.assignments.length > 0) {
         const targetIds = Array.from(new Set(dto.assignments.map((a) => a.userId)));
@@ -985,6 +989,14 @@ export class ClientsService {
             'Only ACTIVE platform staff accounts may be assigned to a client tenant.',
           );
         }
+      }
+
+      const previousRows = await tx
+        .select({ userId: staffClientAssignments.userId })
+        .from(staffClientAssignments)
+        .where(and(eq(staffClientAssignments.tenantId, tenantId), eq(staffClientAssignments.isActive, true)));
+      for (const prev of previousRows) {
+        affectedUserIds.add(prev.userId);
       }
 
       await tx
@@ -1046,6 +1058,12 @@ export class ClientsService {
         },
         ipAddress,
       });
+    });
+
+    await this.realtimeEmitter?.emitRbacUpdated(Array.from(affectedUserIds), {
+      reason: 'STAFF_ASSIGNMENTS_UPDATED',
+      tenantId,
+      updatedAt: new Date().toISOString(),
     });
 
     return this.listStaffAssignments(tenantId);

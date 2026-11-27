@@ -43,7 +43,12 @@ import type { Request, Response } from 'express';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js';
 import { ApiEnvService } from '../../core/config/core-config.module.js';
 import type { AuthenticatedPrincipal } from '../access-control/access-control.types.js';
-import { AllowUnverifiedMfa, CurrentUser, Public } from '../access-control/auth.decorators.js';
+import {
+  AllowInvalidTenantFallback,
+  AllowUnverifiedMfa,
+  CurrentUser,
+  Public,
+} from '../access-control/auth.decorators.js';
 import { type AuthCookieBundle, AuthService } from './auth.service.js';
 
 @ApiTags('Authentication')
@@ -184,6 +189,7 @@ export class AuthController {
 
   @Get('me')
   @AllowUnverifiedMfa()
+  @AllowInvalidTenantFallback()
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Return current user, roles, accessible tenants & permissions (API-008)' })
   async me(@CurrentUser() principal: AuthenticatedPrincipal): Promise<AuthMeDto> {

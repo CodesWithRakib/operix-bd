@@ -29,6 +29,7 @@ export const COOKIE_CSRF_TOKEN = 'operix_csrf' as const;
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60; // 15 minutes
 export const REFRESH_TOKEN_TTL_DAYS = 14;
 export const MFA_CHALLENGE_TTL_SECONDS = 5 * 60; // 5 minutes
+export const DEV_MFA_BYPASS_OTP = '000000' as const;
 export const PASSWORD_RESET_TTL_MINUTES = 15;
 export const INVITATION_TTL_HOURS = 72;
 export const WS_TICKET_TTL_SECONDS = 30;

@@ -9,6 +9,7 @@ import {
   type InboxMessageRealtimePayload,
   type InboxMessageStatusRealtimePayload,
   type NotificationRealtimePayload,
+  type RbacUpdatedRealtimePayload,
   type WidgetMessageDto,
 } from '@operix/contracts';
 import { Emitter } from '@socket.io/redis-emitter';
@@ -175,6 +176,26 @@ export class RealtimeEmitterService implements OnModuleDestroy {
     const emitter = await this.getRedisEmitter();
     if (emitter) {
       emitter.to(room).emit(REALTIME_EVENTS.NOTIFICATIONS_CREATED, payload);
+    }
+  }
+
+  async emitRbacUpdated(
+    recipientUserIds: string[],
+    payload: RbacUpdatedRealtimePayload,
+  ): Promise<void> {
+    const rooms = Array.from(new Set(recipientUserIds.filter(Boolean))).map((id) =>
+      userNotificationsRoom(id),
+    );
+    if (rooms.length === 0) {
+      return;
+    }
+    if (this.server) {
+      this.server.to(rooms).emit(REALTIME_EVENTS.RBAC_UPDATED, payload);
+      return;
+    }
+    const emitter = await this.getRedisEmitter();
+    if (emitter) {
+      emitter.to(rooms).emit(REALTIME_EVENTS.RBAC_UPDATED, payload);
     }
   }
 

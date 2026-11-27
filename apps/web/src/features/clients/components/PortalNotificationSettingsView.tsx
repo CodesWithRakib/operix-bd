@@ -36,7 +36,9 @@ export function PortalNotificationSettingsView() {
   const meQuery = useGetMeQuery();
   const me = meQuery.data?.data;
   const tenantId = useAppSelector((s) => s.ui.activeTenantId) ?? me?.tenants[0]?.id ?? '';
-  const detailQuery = useGetClientDetailQuery(tenantId, { skip: !tenantId });
+  const permSet = new Set((me?.permissions ?? []).map((p) => p.key));
+  const canReadClient = permSet.has('clients.read');
+  const detailQuery = useGetClientDetailQuery(tenantId, { skip: !tenantId || !canReadClient });
   const detail = detailQuery.data?.data;
 
   const storageKey = tenantId ? `operix_portal_notif_prefs_${tenantId}` : '';

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { AlertCircle, CheckCircle2, Copy, ShieldCheck, Trash2 } from 'lucide-react';
+import { DEV_MFA_BYPASS_OTP } from '@operix/config';
 import type { MfaSetupResponseDto } from '@operix/contracts';
 import {
   Button,
@@ -49,6 +50,11 @@ export default function SecuritySettingsPage() {
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const me = meQuery.data?.data;
+  const permSet = new Set((me?.permissions ?? []).map((p) => p.key));
+  const canPrivacy =
+    permSet.has('security.data_requests.request') || permSet.has('security.data_requests.approve');
+  const canApiKeys = permSet.has('security.api_keys.manage');
+  const canAudit = permSet.has('security.audit.read');
 
   const handleStartMfaSetup = async () => {
     setFeedback(null);
@@ -103,9 +109,9 @@ export default function SecuritySettingsPage() {
       <Tabs defaultValue="mfa">
         <TabsList>
           <TabsTrigger value="mfa">{tWs('tabMfaSessions')}</TabsTrigger>
-          <TabsTrigger value="privacy">{tWs('tabDataPrivacy')}</TabsTrigger>
-          <TabsTrigger value="api-keys">{tWs('tabApiKeys')}</TabsTrigger>
-          <TabsTrigger value="consents">{tWs('tabConsentLedger')}</TabsTrigger>
+          {canPrivacy ? <TabsTrigger value="privacy">{tWs('tabDataPrivacy')}</TabsTrigger> : null}
+          {canApiKeys ? <TabsTrigger value="api-keys">{tWs('tabApiKeys')}</TabsTrigger> : null}
+          {canAudit ? <TabsTrigger value="consents">{tWs('tabConsentLedger')}</TabsTrigger> : null}
         </TabsList>
 
         <TabsContent value="mfa" className="space-y-4">
@@ -187,6 +193,16 @@ export default function SecuritySettingsPage() {
                       onChange={(e) => setTotpCode(e.target.value)}
                     />
                   </div>
+                  {process.env.NODE_ENV === 'development' ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setTotpCode(DEV_MFA_BYPASS_OTP)}
+                    >
+                      Fill {DEV_MFA_BYPASS_OTP}
+                    </Button>
+                  ) : null}
                   <Button type="submit" disabled={isEnabling || totpCode.trim().length !== 6}>
                     {tWs('verifyEnableMfa')}
                   </Button>
@@ -251,17 +267,23 @@ export default function SecuritySettingsPage() {
       </Card>
         </TabsContent>
 
-        <TabsContent value="privacy">
-          <DataRequestsPanel tenantId={activeTenantId} />
-        </TabsContent>
+        {canPrivacy ? (
+          <TabsContent value="privacy">
+            <DataRequestsPanel tenantId={activeTenantId} />
+          </TabsContent>
+        ) : null}
 
-        <TabsContent value="api-keys">
-          <ApiKeysPanel tenantId={activeTenantId} />
-        </TabsContent>
+        {canApiKeys ? (
+          <TabsContent value="api-keys">
+            <ApiKeysPanel tenantId={activeTenantId} />
+          </TabsContent>
+        ) : null}
 
-        <TabsContent value="consents">
-          <ConsentLedgerPanel tenantId={activeTenantId} />
-        </TabsContent>
+        {canAudit ? (
+          <TabsContent value="consents">
+            <ConsentLedgerPanel tenantId={activeTenantId} />
+          </TabsContent>
+        ) : null}
       </Tabs>
     </div>
   );

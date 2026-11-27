@@ -52,6 +52,12 @@ export const ApiEnvSchema = z.object({
   SMS_API_KEY: z.string().optional(),
   SMS_SENDER_ID: z.string().max(32).optional(),
   SMS_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30000).default(8000),
+  // Fail-safe: SMS goes only to SMS_DEV_TRAP_NUMBERS unless explicitly set to 'false'.
+  SMS_DEV_SAFE_MODE: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((v) => v === 'true'),
+  SMS_DEV_TRAP_NUMBERS: z.string().optional(),
   META_APP_ID: z.string().optional(),
   META_APP_SECRET: z.string().optional(),
   META_WEBHOOK_VERIFY_TOKEN: z.string().optional(),
@@ -113,6 +119,8 @@ export const WorkerEnvSchema = ApiEnvSchema.pick({
   SMS_API_KEY: true,
   SMS_SENDER_ID: true,
   SMS_TIMEOUT_MS: true,
+  SMS_DEV_SAFE_MODE: true,
+  SMS_DEV_TRAP_NUMBERS: true,
   META_APP_ID: true,
   META_APP_SECRET: true,
   META_WEBHOOK_VERIFY_TOKEN: true,

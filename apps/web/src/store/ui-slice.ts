@@ -17,11 +17,14 @@ export const uiSlice = createSlice({
     setActiveTenantId(state, action: PayloadAction<string | null>) {
       state.activeTenantId = action.payload;
     },
+    resetUiContext(state) {
+      state.activeTenantId = null;
+    },
     toggleSidebar(state) {
       state.sidebarCollapsed = !state.sidebarCollapsed;
     },
   },
 });
 
-export const { setActiveTenantId, toggleSidebar } = uiSlice.actions;
+export const { setActiveTenantId, resetUiContext, toggleSidebar } = uiSlice.actions;
 export const uiReducer = uiSlice.reducer;

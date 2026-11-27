@@ -2,7 +2,10 @@ import { createSign } from 'node:crypto';
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import {
   NOTIFICATIONS_QUEUE,
+  parseSmsTrapNumbers,
   parseWorkerEnv,
+  sendBulkSmsBd,
+  SMS_GATEWAY_PROVIDER,
   type WorkerEnv,
 } from '@operix/config';
 import {
@@ -449,39 +452,26 @@ export class NotificationsProcessor implements OnModuleInit, OnModuleDestroy {
         return { handled: true, note: 'sms:unconfigured' };
       }
 
-      try {
-        const res = await fetch(this.env.SMS_PROVIDER_URL, {
-          method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-            authorization: `Bearer ${this.env.SMS_API_KEY}`,
-          },
-          body: JSON.stringify({
-            senderId: this.env.SMS_SENDER_ID,
-            to: payload.smsRecipient?.msisdn ?? '',
-            message: rendered.body,
-          }),
-          signal: AbortSignal.timeout(this.env.SMS_TIMEOUT_MS),
-        });
-        await this.insertDeliveryRecord({
-          tenantId,
-          notificationId,
-          channel: 'SMS',
-          provider: 'BTRC_SMS_GATEWAY',
-          providerMessageId: res.ok ? `btrc-${Date.now()}` : null,
-          status: res.ok ? 'SENT' : 'FAILED',
-          errorMessage: res.ok ? null : `BTRC HTTP ${res.status}`,
-        });
-      } catch (err) {
-        await this.insertDeliveryRecord({
-          tenantId,
-          notificationId,
-          channel: 'SMS',
-          provider: 'BTRC_SMS_GATEWAY',
-          status: 'FAILED',
-          errorMessage: (err instanceof Error ? err.message : String(err)).slice(0, 500),
-        });
-      }
+      const result = await sendBulkSmsBd(
+        {
+          url: this.env.SMS_PROVIDER_URL,
+          apiKey: this.env.SMS_API_KEY,
+          senderId: this.env.SMS_SENDER_ID,
+          timeoutMs: this.env.SMS_TIMEOUT_MS,
+          safeMode: this.env.SMS_DEV_SAFE_MODE,
+          trapNumbers: parseSmsTrapNumbers(this.env.SMS_DEV_TRAP_NUMBERS),
+        },
+        { to: payload.smsRecipient?.msisdn, message: rendered.body },
+      );
+      await this.insertDeliveryRecord({
+        tenantId,
+        notificationId,
+        channel: 'SMS',
+        provider: SMS_GATEWAY_PROVIDER,
+        providerMessageId: result.providerMessageId,
+        status: result.outcome === 'SENT' ? 'SENT' : result.outcome === 'SKIPPED' ? 'UNKNOWN' : 'FAILED',
+        errorMessage: result.errorMessage,
+      });
       return { handled: true, note: 'sms:processed' };
     }
 

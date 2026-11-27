@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import {
   ACCESS_TOKEN_TTL_SECONDS,
   INVITATION_TTL_HOURS,
@@ -46,6 +46,7 @@ import {
 import { type OperixTx, TenantDbService } from '../../core/database/tenant-db.service.js';
 import { OutboxService } from '../../core/outbox/outbox.module.js';
 import { RedisService } from '../../core/redis/redis.module.js';
+import { RealtimeEmitterService } from '../../realtime/realtime-emitter.service.js';
 import type { AuthenticatedPrincipal } from '../access-control/access-control.types.js';
 
 @Injectable()
@@ -56,6 +57,7 @@ export class EmployeesService {
     @Inject(OutboxService) private readonly outboxService: OutboxService,
     @Inject(RedisService) private readonly redisService: RedisService,
     @Inject(ApiEnvService) private readonly envService: ApiEnvService,
+    @Optional() @Inject(RealtimeEmitterService) private readonly realtimeEmitter?: RealtimeEmitterService,
   ) {}
 
   async listTenantOptions(): Promise<TenantDirectoryOptionDto[]> {
@@ -682,6 +684,7 @@ export class EmployeesService {
     ipAddress: string | null;
   }): Promise<EmployeeClientAssignmentDto[]> {
     const now = new Date();
+    let affectedUserId: string | null = null;
 
     await this.tenantDb.withSystemBypass(async (tx) => {
       const [emp] = await tx
@@ -696,6 +699,7 @@ export class EmployeesService {
       if (!emp) {
         throw new DomainException('RESOURCE_NOT_FOUND', 'Employee record not found.');
       }
+      affectedUserId = emp.userId;
       if (emp.employmentStatus === 'TERMINATED' || emp.employmentStatus === 'SUSPENDED') {
         throw new DomainException(
           'INVALID_STATE_TRANSITION',
@@ -756,6 +760,15 @@ export class EmployeesService {
         ipAddress: input.ipAddress,
       });
     });
+
+    if (affectedUserId) {
+      await this.realtimeEmitter?.emitRbacUpdated([affectedUserId], {
+        reason: 'STAFF_ASSIGNMENTS_UPDATED',
+        affectedUserId,
+        tenantId: null,
+        updatedAt: new Date().toISOString(),
+      });
+    }
 
     return this.listEmployeeClientAssignments(input.employeeId);
   }

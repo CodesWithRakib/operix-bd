@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import type { AuthMeDto, PermissionKey } from '@operix/contracts';
+import type { AuthMeDto } from '@operix/contracts';
 import {
   Sidebar,
   SidebarContent,
@@ -17,39 +17,19 @@ import {
   SidebarRail,
 } from '@operix/ui';
 import { BrandIcon } from '../../../components/brand-logo';
-import { WORKSPACE_NAV_GROUPS } from '../config/navigation';
+import { getVisibleNavGroups } from '../config/rbac';
 
 interface AppSidebarProps {
   me: AuthMeDto;
+  activeTenantId?: string | null;
 }
 
-export function AppSidebar({ me }: AppSidebarProps) {
+export function AppSidebar({ me, activeTenantId = null }: AppSidebarProps) {
   const pathname = usePathname();
   const tCommon = useTranslations('common');
   const tWs = useTranslations('workspace');
 
-  const permSet = new Set<PermissionKey>(me.permissions.map((p) => p.key));
-
-  const visibleGroups = WORKSPACE_NAV_GROUPS.map((group) => {
-    const items = group.items.filter((item) => {
-      if (me.user.isPlatformStaff) {
-        if (item.href.startsWith('/portal') && me.tenants.length === 0) {
-          return false;
-        }
-      } else {
-        if (item.staffOnly || !item.clientAllowed) {
-          return false;
-        }
-      }
-
-      if (item.requiredPerm && !permSet.has(item.requiredPerm)) {
-        return false;
-      }
-      return true;
-    });
-
-    return { ...group, items };
-  }).filter((g) => g.items.length > 0);
+  const visibleGroups = getVisibleNavGroups(me, activeTenantId);
 
   return (
     <Sidebar collapsible="icon" variant="sidebar">

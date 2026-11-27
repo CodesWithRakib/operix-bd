@@ -16,7 +16,7 @@ import { RedisService } from '../../../core/redis/redis.module.js';
 import { TokenService } from '../../auth/token.service.js';
 import { AccessControlService } from '../access-control.service.js';
 import type { AuthenticatedRequest } from '../access-control.types.js';
-import { ALLOW_UNVERIFIED_MFA_KEY, IS_PUBLIC_KEY } from '../auth.decorators.js';
+import { ALLOW_INVALID_TENANT_FALLBACK_KEY, ALLOW_UNVERIFIED_MFA_KEY, IS_PUBLIC_KEY } from '../auth.decorators.js';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -87,12 +87,20 @@ export class JwtAuthGuard implements CanActivate {
       }
     }
 
+    const fallbackOnInvalidTenant = Boolean(
+      this.reflector.getAllAndOverride<boolean>(ALLOW_INVALID_TENANT_FALLBACK_KEY, [
+        context.getHandler(),
+        context.getClass(),
+      ]),
+    );
+
     const { principal, mfaRequiredByPolicy } = await this.accessControl.resolveSessionPrincipal({
       userId: claims.sub,
       sessionId: claims.sid,
       tokenVersion: claims.tv,
       requestedTenantId,
       authTransport,
+      fallbackOnInvalidTenant,
     });
 
     const allowUnverifiedMfa = this.reflector.getAllAndOverride<boolean>(ALLOW_UNVERIFIED_MFA_KEY, [

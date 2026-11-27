@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
 import { PRIVILEGED_MFA_ROLES } from '@operix/config';
 import type {
   AuthTenantAccessDto,
@@ -10,6 +11,7 @@ import type {
   RoleCode,
   RoleMatrixDto,
   ScopeType,
+  UpdateRolePermissionsDto,
 } from '@operix/contracts';
 import { and, asc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
@@ -20,6 +22,7 @@ import {
 } from '../../common/helpers/list-query.helper.js';
 import { resolveStaffAccessibleTenantIds } from '../../common/helpers/staff-tenant-access.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
+import { AuditService } from '../../core/audit/audit.module.js';
 import {
   apiKeys,
   mfaMethods,
@@ -34,6 +37,7 @@ import {
   userSessions,
 } from '../../core/database/schema/index.js';
 import { TenantDbService } from '../../core/database/tenant-db.service.js';
+import { RealtimeEmitterService } from '../../realtime/realtime-emitter.service.js';
 import type { AuthenticatedPrincipal, ResolvedRoleBinding, TenantContextData } from './access-control.types.js';
 
 const ROLE_PERMISSIONS_CACHE_TTL_MS = 15_000;
@@ -55,6 +59,13 @@ function pickWiderScope(current: ScopeType | undefined, incoming: ScopeType): Sc
   return SCOPE_RANK[incoming] > SCOPE_RANK[current] ? incoming : current;
 }
 
+const PROTECTED_OWNER_PERMS: ReadonlySet<PermissionKey> = new Set([
+  'platform.dashboard.read',
+  'platform.users.read',
+  'platform.users.manage',
+  'security.audit.read',
+]);
+
 @Injectable()
 export class AccessControlService {
   private rolePermsCache: {
@@ -62,7 +73,15 @@ export class AccessControlService {
     byRole: Map<string, Array<{ key: PermissionKey; scope: ScopeType }>>;
   } | null = null;
 
-  constructor(@Inject(TenantDbService) private readonly tenantDb: TenantDbService) {}
+  constructor(
+    @Inject(TenantDbService) private readonly tenantDb: TenantDbService,
+    @Optional() @Inject(AuditService) private readonly auditService?: AuditService,
+    @Optional() @Inject(ModuleRef) private readonly moduleRef?: ModuleRef,
+  ) {}
+
+  invalidateRolePermissionsCache(): void {
+    this.rolePermsCache = null;
+  }
 
   private async getPermissionsByRoleMap(
     tx: Parameters<Parameters<TenantDbService['withSystemBypass']>[0]>[0],
@@ -108,12 +127,17 @@ export class AccessControlService {
     tokenVersion: number;
     requestedTenantId: string | null;
     authTransport: 'cookie' | 'bearer';
+    fallbackOnInvalidTenant?: boolean;
   }): Promise<{
     principal: AuthenticatedPrincipal;
     accessibleTenants: AuthTenantAccessDto[];
     mfaRequiredByPolicy: boolean;
   }> {
-    if (params.requestedTenantId && !UUID_REGEX.test(params.requestedTenantId)) {
+    const validRequestedTenantId =
+      params.requestedTenantId && UUID_REGEX.test(params.requestedTenantId)
+        ? params.requestedTenantId
+        : null;
+    if (params.requestedTenantId && !validRequestedTenantId && !params.fallbackOnInvalidTenant) {
       throw new DomainException('TENANT_SCOPE_VIOLATION', 'Invalid X-Tenant-Id header format.');
     }
 
@@ -323,10 +347,10 @@ export class AccessControlService {
       let activeTenantId: string | null = null;
       let tenantRequiresMfa = false;
 
-      if (params.requestedTenantId) {
-        if (resolvedTenantContexts.has(params.requestedTenantId)) {
-          activeTenantId = params.requestedTenantId;
-          tenantRequiresMfa = requireMfaByTenantId.get(params.requestedTenantId) ?? false;
+      if (validRequestedTenantId) {
+        if (resolvedTenantContexts.has(validRequestedTenantId)) {
+          activeTenantId = validRequestedTenantId;
+          tenantRequiresMfa = requireMfaByTenantId.get(validRequestedTenantId) ?? false;
         } else {
           const [targetTenant] = await tx
             .select({
@@ -338,37 +362,43 @@ export class AccessControlService {
             })
             .from(tenants)
             .leftJoin(tenantSettings, eq(tenantSettings.tenantId, tenants.id))
-            .where(eq(tenants.id, params.requestedTenantId))
+            .where(eq(tenants.id, validRequestedTenantId))
             .limit(1);
 
           if (!targetTenant) {
-            throw new DomainException('TENANT_SCOPE_VIOLATION', 'Target tenant does not exist.');
+            if (!params.fallbackOnInvalidTenant) {
+              throw new DomainException('TENANT_SCOPE_VIOLATION', 'Target tenant does not exist.');
+            }
+          } else {
+            const hasTenantAccess =
+              isGlobalPlatformAdmin || authorizedTenantIds.has(validRequestedTenantId);
+            if (!hasTenantAccess) {
+              if (!params.fallbackOnInvalidTenant) {
+                throw new DomainException(
+                  'TENANT_SCOPE_VIOLATION',
+                  'User does not have active tenant membership or staff assignment for this tenant.',
+                );
+              }
+            } else {
+              resolvedTenantContexts.set(targetTenant.id, {
+                tenantId: targetTenant.id,
+                tenantSlug: targetTenant.slug,
+                tenantName: targetTenant.name,
+                tenantStatus: targetTenant.status,
+                accessSource: isGlobalPlatformAdmin
+                  ? 'PLATFORM_GLOBAL_ADMIN'
+                  : sessionRow.isPlatformStaff
+                    ? 'STAFF_ASSIGNMENT'
+                    : 'CLIENT_MEMBER',
+              });
+              activeTenantId = validRequestedTenantId;
+              tenantRequiresMfa = Boolean(targetTenant.requireMfa);
+            }
           }
-
-          const hasTenantAccess =
-            isGlobalPlatformAdmin || authorizedTenantIds.has(params.requestedTenantId);
-          if (!hasTenantAccess) {
-            throw new DomainException(
-              'TENANT_SCOPE_VIOLATION',
-              'User does not have active tenant membership or staff assignment for this tenant.',
-            );
-          }
-
-          resolvedTenantContexts.set(targetTenant.id, {
-            tenantId: targetTenant.id,
-            tenantSlug: targetTenant.slug,
-            tenantName: targetTenant.name,
-            tenantStatus: targetTenant.status,
-            accessSource: isGlobalPlatformAdmin
-              ? 'PLATFORM_GLOBAL_ADMIN'
-              : sessionRow.isPlatformStaff
-                ? 'STAFF_ASSIGNMENT'
-                : 'CLIENT_MEMBER',
-          });
-          activeTenantId = params.requestedTenantId;
-          tenantRequiresMfa = Boolean(targetTenant.requireMfa);
         }
-      } else if (accessibleTenants.length === 1 && !isGlobalPlatformAdmin) {
+      }
+
+      if (!activeTenantId && accessibleTenants.length === 1 && !isGlobalPlatformAdmin) {
         const singleTenantId = accessibleTenants[0]?.id;
         if (singleTenantId) {
           activeTenantId = singleTenantId;
@@ -622,5 +652,164 @@ export class AccessControlService {
         permissions: byRole.get(r.id) ?? [],
       }));
     });
+  }
+
+  async updateRolePermissions(params: {
+    principal: AuthenticatedPrincipal;
+    roleId: string;
+    dto: UpdateRolePermissionsDto;
+    ipAddress: string | null;
+  }): Promise<RoleMatrixDto> {
+    if (!UUID_REGEX.test(params.roleId)) {
+      throw new DomainException('VALIDATION_ERROR', 'Invalid role identifier.');
+    }
+
+    const callerIsOwner = params.principal.roles.some((r) => r.roleCode === 'PLATFORM_OWNER');
+
+    const result = await this.tenantDb.withSystemBypass(async (tx) => {
+      const [roleRow] = await tx
+        .select()
+        .from(roles)
+        .where(and(eq(roles.id, params.roleId), sql`${roles.tenantId} IS NULL`))
+        .limit(1);
+
+      if (!roleRow) {
+        throw new DomainException('RESOURCE_NOT_FOUND', 'Role not found.');
+      }
+
+      if (roleRow.code === 'PLATFORM_OWNER' && !callerIsOwner) {
+        throw new DomainException(
+          'PERMISSION_DENIED',
+          'Only Platform Owner may modify the Platform Owner permission matrix.',
+        );
+      }
+
+      const allPerms = await tx
+        .select({
+          id: permissions.id,
+          permId: permissions.permId,
+          key: permissions.key,
+        })
+        .from(permissions);
+
+      const permByPermId = new Map(allPerms.map((p) => [p.permId, p]));
+      const deduped = new Map<
+        string,
+        { permissionId: string; permId: string; key: PermissionKey; defaultScope: ScopeType }
+      >();
+
+      for (const entry of params.dto.permissions) {
+        const perm = permByPermId.get(entry.permId);
+        if (!perm) {
+          throw new DomainException('VALIDATION_ERROR', `Unknown permission ID: ${entry.permId}`);
+        }
+        deduped.set(perm.permId, {
+          permissionId: perm.id,
+          permId: perm.permId,
+          key: perm.key as PermissionKey,
+          defaultScope: entry.scope,
+        });
+      }
+
+      if (roleRow.code === 'PLATFORM_OWNER') {
+        for (const p of allPerms) {
+          if (PROTECTED_OWNER_PERMS.has(p.key as PermissionKey) && !deduped.has(p.permId)) {
+            deduped.set(p.permId, {
+              permissionId: p.id,
+              permId: p.permId,
+              key: p.key as PermissionKey,
+              defaultScope: 'GLOBAL',
+            });
+          }
+        }
+      }
+
+      const existingGrants = await tx
+        .select({
+          permId: permissions.permId,
+          key: permissions.key,
+          scope: rolePermissions.defaultScope,
+        })
+        .from(rolePermissions)
+        .innerJoin(permissions, eq(permissions.id, rolePermissions.permissionId))
+        .where(eq(rolePermissions.roleId, roleRow.id))
+        .orderBy(asc(permissions.permId));
+
+      const nextGrants = Array.from(deduped.values()).sort((a, b) =>
+        a.permId.localeCompare(b.permId),
+      );
+
+      await tx.delete(rolePermissions).where(eq(rolePermissions.roleId, roleRow.id));
+      if (nextGrants.length > 0) {
+        await tx.insert(rolePermissions).values(
+          nextGrants.map((g) => ({
+            roleId: roleRow.id,
+            permissionId: g.permissionId,
+            defaultScope: g.defaultScope,
+          })),
+        );
+      }
+
+      const [holders, admins] = await Promise.all([
+        tx
+          .select({ userId: userRoles.userId })
+          .from(userRoles)
+          .where(eq(userRoles.roleId, roleRow.id)),
+        tx
+          .select({ userId: userRoles.userId })
+          .from(userRoles)
+          .innerJoin(roles, eq(roles.id, userRoles.roleId))
+          .where(inArray(roles.code, ['PLATFORM_OWNER', 'PLATFORM_ADMIN'])),
+      ]);
+
+      const recipientUserIds = Array.from(
+        new Set([...holders.map((h) => h.userId), ...admins.map((a) => a.userId)]),
+      );
+
+      await this.auditService?.record(tx, {
+        actorUserId: params.principal.userId,
+        actorType: 'USER',
+        action: 'rbac.role_permissions_updated',
+        entityType: 'role',
+        entityId: roleRow.id,
+        beforeData: {
+          roleCode: roleRow.code,
+          count: existingGrants.length,
+        },
+        afterData: {
+          roleCode: roleRow.code,
+          count: nextGrants.length,
+        },
+        ipAddress: params.ipAddress,
+      });
+
+      const roleDto: RoleMatrixDto = {
+        id: roleRow.id,
+        code: roleRow.code as RoleCode,
+        name: roleRow.name,
+        roleCategory: roleRow.roleCategory as RoleCategory,
+        isSystem: roleRow.isSystem,
+        permissions: nextGrants.map((g) => ({
+          permId: g.permId,
+          key: g.key,
+          scope: g.defaultScope,
+        })),
+      };
+
+      return { roleDto, recipientUserIds };
+    });
+
+    this.invalidateRolePermissionsCache();
+
+    const emitter = this.moduleRef?.get(RealtimeEmitterService, { strict: false });
+    await emitter?.emitRbacUpdated(result.recipientUserIds, {
+      reason: 'ROLE_PERMISSIONS_UPDATED',
+      roleId: result.roleDto.id,
+      roleCode: result.roleDto.code,
+      tenantId: null,
+      updatedAt: new Date().toISOString(),
+    });
+
+    return result.roleDto;
   }
 }

@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import {
   ACCESS_TOKEN_TTL_SECONDS,
   INVITATION_TTL_HOURS,
@@ -10,6 +10,7 @@ import {
   type PortalMembersQueryDto,
   type RoleCode,
   type TenantMemberDto,
+  type UpdatePortalMemberDto,
 } from '@operix/contracts';
 import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
@@ -28,6 +29,7 @@ import {
 import { TenantDbService } from '../../core/database/tenant-db.service.js';
 import { MailerService } from '../../core/mailer/mailer.module.js';
 import { RedisService } from '../../core/redis/redis.module.js';
+import { RealtimeEmitterService } from '../../realtime/realtime-emitter.service.js';
 import type { AuthenticatedPrincipal } from '../access-control/access-control.types.js';
 import { TokenService } from '../auth/token.service.js';
 
@@ -40,6 +42,7 @@ export class PortalMembersService {
     @Inject(TokenService) private readonly tokenService: TokenService,
     @Inject(ApiEnvService) private readonly envService: ApiEnvService,
     @Inject(RedisService) private readonly redisService: RedisService,
+    @Optional() @Inject(RealtimeEmitterService) private readonly realtimeEmitter?: RealtimeEmitterService,
   ) {}
 
   async listMembers(
@@ -235,6 +238,113 @@ export class PortalMembersService {
     };
   }
 
+  async updateMemberRole(params: {
+    principal: AuthenticatedPrincipal;
+    tenantId: string;
+    memberId: string;
+    dto: UpdatePortalMemberDto;
+    ipAddress: string | null;
+  }): Promise<TenantMemberDto> {
+    const { principal, tenantId, memberId, dto, ipAddress } = params;
+
+    if (!(CLIENT_ROLE_CODES as readonly string[]).includes(dto.roleCode)) {
+      throw new DomainException(
+        'VALIDATION_ERROR',
+        'Portal role changes are restricted to CLIENT_* roles.',
+      );
+    }
+
+    const updated = await this.tenantDb.withSystemBypass(async (tx) => {
+      const [memberRow] = await tx
+        .select({
+          member: tenantMembers,
+          email: users.email,
+          fullName: users.fullName,
+        })
+        .from(tenantMembers)
+        .innerJoin(users, eq(users.id, tenantMembers.userId))
+        .where(and(eq(tenantMembers.id, memberId), eq(tenantMembers.tenantId, tenantId)))
+        .limit(1);
+
+      if (!memberRow) {
+        throw new DomainException('RESOURCE_NOT_FOUND', 'Tenant member not found.');
+      }
+      if (memberRow.member.isPrimaryOwner && dto.roleCode !== 'CLIENT_OWNER') {
+        throw new DomainException(
+          'VALIDATION_ERROR',
+          'Primary organization owner must retain CLIENT_OWNER role.',
+        );
+      }
+
+      const [nextRole] = await tx
+        .select()
+        .from(roles)
+        .where(sql`${roles.tenantId} IS NULL AND ${roles.code} = ${dto.roleCode}`)
+        .limit(1);
+      if (!nextRole || nextRole.roleCategory !== 'CLIENT') {
+        throw new DomainException(
+          'VALIDATION_ERROR',
+          `Role "${dto.roleCode}" is not a valid CLIENT category role.`,
+        );
+      }
+
+      const existingRoles = await tx
+        .select({
+          id: userRoles.id,
+          roleCode: roles.code,
+        })
+        .from(userRoles)
+        .innerJoin(roles, eq(roles.id, userRoles.roleId))
+        .where(and(eq(userRoles.userId, memberRow.member.userId), eq(userRoles.tenantId, tenantId)));
+
+      await tx
+        .delete(userRoles)
+        .where(and(eq(userRoles.userId, memberRow.member.userId), eq(userRoles.tenantId, tenantId)));
+
+      await tx.insert(userRoles).values({
+        userId: memberRow.member.userId,
+        roleId: nextRole.id,
+        tenantId,
+        assignedBy: principal.userId,
+      });
+
+      await this.auditService.record(tx, {
+        tenantId,
+        actorUserId: principal.userId,
+        actorType: 'USER',
+        action: 'portal.member_changed',
+        entityType: 'tenant_member',
+        entityId: memberId,
+        beforeData: { roleCodes: existingRoles.map((r) => r.roleCode) },
+        afterData: { userId: memberRow.member.userId, roleCode: nextRole.code },
+        ipAddress,
+      });
+
+      return {
+        id: memberRow.member.id,
+        tenantId: memberRow.member.tenantId,
+        userId: memberRow.member.userId,
+        email: memberRow.email,
+        fullName: memberRow.fullName,
+        status: memberRow.member.status,
+        isPrimaryOwner: memberRow.member.isPrimaryOwner,
+        roleCode: nextRole.code as RoleCode,
+        roleName: nextRole.name,
+        joinedAt: memberRow.member.joinedAt.toISOString(),
+      } satisfies TenantMemberDto;
+    });
+
+    await this.realtimeEmitter?.emitRbacUpdated([updated.userId], {
+      reason: 'PORTAL_MEMBERSHIP_UPDATED',
+      affectedUserId: updated.userId,
+      roleCode: updated.roleCode ?? undefined,
+      tenantId,
+      updatedAt: new Date().toISOString(),
+    });
+
+    return updated;
+  }
+
   async removeMember(params: {
     principal: AuthenticatedPrincipal;
     tenantId: string;
@@ -244,7 +354,7 @@ export class PortalMembersService {
     const { principal, tenantId, memberId, ipAddress } = params;
     const now = new Date();
 
-    const revokedSessionIds = await this.tenantDb.withSystemBypass(async (tx) => {
+    const { revokedSessionIds, affectedUserId } = await this.tenantDb.withSystemBypass(async (tx) => {
       const [member] = await tx
         .select()
         .from(tenantMembers)
@@ -291,7 +401,7 @@ export class PortalMembersService {
         ipAddress,
       });
 
-      return killed.map((k) => k.id);
+      return { revokedSessionIds: killed.map((k) => k.id), affectedUserId: member.userId };
     });
 
     if (revokedSessionIds.length > 0 && (await this.redisService.ensureConnected())) {
@@ -304,6 +414,13 @@ export class PortalMembersService {
         );
       }
     }
+
+    await this.realtimeEmitter?.emitRbacUpdated([affectedUserId], {
+      reason: 'PORTAL_MEMBERSHIP_UPDATED',
+      affectedUserId,
+      tenantId,
+      updatedAt: new Date().toISOString(),
+    });
 
     return { removed: true };
   }

@@ -37,6 +37,7 @@ import {
   useGetPortalMembersQuery,
   useInvitePortalMemberMutation,
   useRemovePortalMemberMutation,
+  useUpdatePortalMemberRoleMutation,
 } from '../api/clients.api';
 
 export function PortalTeamView() {
@@ -51,7 +52,9 @@ export function PortalTeamView() {
 
   const query = useGetPortalMembersQuery({ tenantId, page, limit: 20 }, { skip: !tenantId });
   const [inviteMember, { isLoading: isInviting }] = useInvitePortalMemberMutation();
+  const [updateMemberRole, { isLoading: isUpdatingRole }] = useUpdatePortalMemberRoleMutation();
   const [removeMember, { isLoading: isRemoving }] = useRemovePortalMemberMutation();
+  const [roleBanner, setRoleBanner] = useState<string | null>(null);
 
   const form = useForm<InvitePortalMemberDto>({
     resolver: zodResolver(InvitePortalMemberSchema) as never,
@@ -91,7 +94,32 @@ export function PortalTeamView() {
     {
       key: 'role',
       header: 'Client Role',
-      render: (row) => <span className="font-mono text-[11px]">{row.roleCode ?? '—'}</span>,
+      render: (row) =>
+        !row.isPrimaryOwner && row.status === 'ACTIVE' ? (
+          <SelectField
+            size="sm"
+            aria-label={`Change role for ${row.fullName}`}
+            disabled={isUpdatingRole}
+            value={row.roleCode ?? 'CLIENT_STAFF'}
+            onValueChange={async (nextRole) => {
+              setRoleBanner(null);
+              try {
+                await updateMemberRole({
+                  tenantId,
+                  memberId: row.id,
+                  body: { roleCode: nextRole as (typeof CLIENT_ROLE_CODES)[number] },
+                }).unwrap();
+                setRoleBanner(`Updated ${row.fullName}'s role to ${nextRole} — synced live.`);
+              } catch (err) {
+                setErrorMsg(parseRtkError(err)?.message ?? 'Unable to update member role.');
+              }
+            }}
+            options={CLIENT_ROLE_CODES.map((rc) => ({ value: rc, label: rc }))}
+            className="w-48"
+          />
+        ) : (
+          <span className="font-mono text-[11px]">{row.roleCode ?? '—'}</span>
+        ),
     },
     {
       key: 'status',
@@ -168,7 +196,7 @@ export function PortalTeamView() {
                   />
                 </div>
                 <DialogFooter>
-                  <Button variant="outline" size="sm" onClick={() => setInviteOpen(false)}>
+                  <Button type="button" variant="outline" size="sm" onClick={() => setInviteOpen(false)}>
                     Cancel
                   </Button>
                   <Button type="submit" size="sm" disabled={isInviting}>
@@ -180,6 +208,12 @@ export function PortalTeamView() {
           </Dialog>
         }
       />
+
+      {roleBanner ? (
+        <div className="rounded-xl border-0 bg-emerald-50/80 px-3 py-2 text-xs text-emerald-800">
+          {roleBanner}
+        </div>
+      ) : null}
 
       <DataTable
         data={items}

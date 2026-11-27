@@ -1,14 +1,21 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { AlertCircle, RotateCcw, ShieldOff, UserCheck } from 'lucide-react';
-import type { UserStatus } from '@operix/contracts';
+import { AlertCircle, CheckCircle2, KeyRound, Plus, RotateCcw, ShieldOff, Trash2, UserCheck } from 'lucide-react';
+import type { AdminRoleAssignmentInputDto, AdminUserDto, PermissionKey, UserStatus } from '@operix/contracts';
 import {
   Badge,
   Button,
   DataTable,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
   Input,
+  Label,
   SelectField,
   StatusBadge,
   type DataTableColumn,
@@ -16,12 +23,32 @@ import {
 import { formatDhakaDateTime } from '../../../../lib/datetime';
 import { parseRtkError } from '../../../../lib/auth-routing';
 import { useTableQueryState } from '../../../../lib/use-table-query-state';
-import { useGetAdminUsersQuery, useUpdateAdminUserMutation } from '../../../../store/api-slice';
+import {
+  useGetAdminUsersQuery,
+  useGetMeQuery,
+  useGetRoleMatrixQuery,
+  useUpdateAdminUserMutation,
+} from '../../../../store/api-slice';
 
 export default function PlatformUsersDirectoryPage() {
   const tWs = useTranslations('workspace');
+  const meQuery = useGetMeQuery();
+  const me = meQuery.data?.data;
+  const permSet = useMemo(
+    () => new Set<PermissionKey>((me?.permissions ?? []).map((p) => p.key)),
+    [me?.permissions],
+  );
+  const canManageUsers = permSet.has('platform.users.manage');
+  const callerIsOwner = Boolean(me?.roles.some((r) => r.roleCode === 'PLATFORM_OWNER'));
+
   const [statusFilter, setStatusFilter] = useState<UserStatus | ''>('');
   const [actionError, setActionError] = useState<string | null>(null);
+  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [roleDialogUser, setRoleDialogUser] = useState<AdminUserDto | null>(null);
+  const [draftAssignments, setDraftAssignments] = useState<AdminRoleAssignmentInputDto[]>([]);
+  const [addRoleId, setAddRoleId] = useState('');
+  const [addTenantId, setAddTenantId] = useState('');
+
   const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
     useTableQueryState({
       initialSortBy: 'createdAt',
@@ -36,16 +63,74 @@ export default function PlatformUsersDirectoryPage() {
     sortBy,
     sortOrder,
   });
+  const rolesQuery = useGetRoleMatrixQuery(undefined, { skip: !canManageUsers });
 
   const [updateUser, { isLoading: isMutating }] = useUpdateAdminUserMutation();
   const parsedErr = parseRtkError(query.error);
 
   const usersList = query.data?.data ?? [];
+  const rolesCatalog = rolesQuery.data?.data ?? [];
+  const selectableRoles = rolesCatalog.filter(
+    (r) => callerIsOwner || r.code !== 'PLATFORM_OWNER',
+  );
+  const tenantOptions = me?.tenants ?? [];
   const pagination = query.data?.meta?.pagination;
   const offsetMeta = pagination && pagination.type === 'offset' ? pagination : null;
 
+  const openRoleDialog = (user: AdminUserDto) => {
+    setActionError(null);
+    setActionSuccess(null);
+    setRoleDialogUser(user);
+    setDraftAssignments(
+      user.roles.map((r) => ({
+        roleId: r.roleId,
+        tenantId: r.tenantId,
+      })),
+    );
+    const defaultRole = selectableRoles[0];
+    setAddRoleId(defaultRole?.id ?? '');
+    setAddTenantId('');
+  };
+
+  const handleAddDraftAssignment = () => {
+    if (!addRoleId) return;
+    const roleMeta = rolesCatalog.find((r) => r.id === addRoleId);
+    const resolvedTenantId =
+      roleMeta?.roleCategory === 'CLIENT'
+        ? (addTenantId || tenantOptions[0]?.id || null)
+        : (addTenantId || null);
+    if (roleMeta?.roleCategory === 'CLIENT' && !resolvedTenantId) {
+      setActionError('Select a client tenant for CLIENT_* roles.');
+      return;
+    }
+    const exists = draftAssignments.some(
+      (a) => a.roleId === addRoleId && (a.tenantId ?? null) === resolvedTenantId,
+    );
+    if (exists) return;
+    setDraftAssignments((prev) => [...prev, { roleId: addRoleId, tenantId: resolvedTenantId }]);
+  };
+
+  const handleSaveRoleAssignments = async () => {
+    if (!roleDialogUser) return;
+    setActionError(null);
+    setActionSuccess(null);
+    try {
+      await updateUser({
+        userId: roleDialogUser.id,
+        body: { roleAssignments: draftAssignments },
+      }).unwrap();
+      setActionSuccess(
+        `Updated role assignments for ${roleDialogUser.fullName} — synced live.`,
+      );
+      setRoleDialogUser(null);
+    } catch (err) {
+      setActionError(parseRtkError(err)?.message ?? 'Unable to update role assignments.');
+    }
+  };
+
   const handleToggleSuspend = async (userId: string, currentStatus: UserStatus) => {
     setActionError(null);
+    setActionSuccess(null);
     const nextStatus: UserStatus = currentStatus === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
     try {
       await updateUser({ userId, body: { status: nextStatus } }).unwrap();
@@ -56,6 +141,7 @@ export default function PlatformUsersDirectoryPage() {
 
   const handleResetMfa = async (userId: string) => {
     setActionError(null);
+    setActionSuccess(null);
     try {
       await updateUser({ userId, body: { resetMfa: true } }).unwrap();
     } catch (err) {
@@ -104,6 +190,13 @@ export default function PlatformUsersDirectoryPage() {
           />
         </div>
       </div>
+
+      {actionSuccess ? (
+        <div className="flex items-center gap-2 rounded-xl bg-emerald-50/80 px-3 py-2 text-xs text-emerald-800">
+          <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{actionSuccess}</span>
+        </div>
+      ) : null}
 
       {actionError ? (
         <div className="flex items-center gap-2 rounded-xl bg-rose-50/80 px-3 py-2 text-xs text-rose-700">
@@ -195,43 +288,164 @@ export default function PlatformUsersDirectoryPage() {
               key: 'actions',
               header: 'Actions',
               className: 'text-right',
-              render: (u) => (
-                <div className="inline-flex items-center gap-1.5">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={isMutating}
-                    onClick={() => void handleToggleSuspend(u.id, u.status)}
-                  >
-                    {u.status === 'ACTIVE' ? (
-                      <>
-                        <ShieldOff className="h-3 w-3" aria-hidden="true" />
-                        <span>Suspend</span>
-                      </>
-                    ) : (
-                      <>
-                        <UserCheck className="h-3 w-3" aria-hidden="true" />
-                        <span>Activate</span>
-                      </>
-                    )}
-                  </Button>
-                  {u.mfaEnabled ? (
+              render: (u) =>
+                canManageUsers ? (
+                  <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                    {(!u.roles.some((r) => r.roleCode === 'PLATFORM_OWNER') || callerIsOwner) &&
+                    rolesCatalog.length > 0 ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={isMutating}
+                        onClick={() => openRoleDialog(u)}
+                      >
+                        <KeyRound className="h-3 w-3" aria-hidden="true" />
+                        <span>Roles</span>
+                      </Button>
+                    ) : null}
                     <Button
                       variant="outline"
                       size="sm"
                       disabled={isMutating}
-                      onClick={() => void handleResetMfa(u.id)}
+                      onClick={() => void handleToggleSuspend(u.id, u.status)}
                     >
-                      <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                      <span>Reset MFA</span>
+                      {u.status === 'ACTIVE' ? (
+                        <>
+                          <ShieldOff className="h-3 w-3" aria-hidden="true" />
+                          <span>Suspend</span>
+                        </>
+                      ) : (
+                        <>
+                          <UserCheck className="h-3 w-3" aria-hidden="true" />
+                          <span>Activate</span>
+                        </>
+                      )}
                     </Button>
-                  ) : null}
-                </div>
-              ),
+                    {u.mfaEnabled ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={isMutating}
+                        onClick={() => void handleResetMfa(u.id)}
+                      >
+                        <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                        <span>Reset MFA</span>
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : (
+                  <span className="text-[11px] text-muted-foreground">View only</span>
+                ),
             },
           ] satisfies DataTableColumn<(typeof usersList)[number]>[]
         }
       />
+
+      <Dialog open={Boolean(roleDialogUser)} onOpenChange={(open) => !open && setRoleDialogUser(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Manage Roles — {roleDialogUser?.fullName}</DialogTitle>
+            <DialogDescription>
+              Assign or revoke platform/client roles. Connected sessions receive role updates in real time.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3 text-xs">
+            <div className="space-y-1.5">
+              <Label>Current Role Bindings ({draftAssignments.length})</Label>
+              {draftAssignments.length === 0 ? (
+                <p className="rounded-lg bg-muted/40 px-3 py-2 text-muted-foreground">
+                  No role bindings currently assigned.
+                </p>
+              ) : (
+                <div className="space-y-1.5">
+                  {draftAssignments.map((assignment, idx) => {
+                    const roleMeta = rolesCatalog.find((r) => r.id === assignment.roleId);
+                    const tenantMeta = tenantOptions.find((t) => t.id === assignment.tenantId);
+                    return (
+                      <div
+                        key={`${assignment.roleId}-${assignment.tenantId ?? 'global'}`}
+                        className="flex items-center justify-between gap-2 rounded-xl bg-muted/45 px-3 py-2"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-medium text-foreground">
+                            {roleMeta?.name ?? assignment.roleId}{' '}
+                            <span className="font-mono text-[10px] text-primary">
+                              ({roleMeta?.code})
+                            </span>
+                          </p>
+                          <p className="text-[11px] text-muted-foreground">
+                            {tenantMeta ? `Tenant: ${tenantMeta.name}` : 'Global Scope'}
+                          </p>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() =>
+                            setDraftAssignments((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                        >
+                          <Trash2 className="h-3.5 w-3.5 text-rose-600" aria-hidden="true" />
+                        </Button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-2 rounded-xl border border-border/50 bg-muted/20 p-3">
+              <Label>Add Role Binding</Label>
+              <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                <SelectField
+                  size="sm"
+                  aria-label="Select role"
+                  value={addRoleId}
+                  onValueChange={setAddRoleId}
+                  options={selectableRoles.map((r) => ({
+                    value: r.id,
+                    label: `${r.name} (${r.code})`,
+                  }))}
+                />
+                <SelectField
+                  size="sm"
+                  aria-label="Select tenant scope"
+                  value={addTenantId}
+                  onValueChange={setAddTenantId}
+                  options={[
+                    { value: '', label: 'Global (No tenant)' },
+                    ...tenantOptions.map((t) => ({ value: t.id, label: t.name })),
+                  ]}
+                />
+                <Button type="button" size="sm" variant="outline" onClick={handleAddDraftAssignment}>
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Add</span>
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setRoleDialogUser(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={isMutating}
+              onClick={() => void handleSaveRoleAssignments()}
+            >
+              {isMutating ? 'Saving...' : 'Save Role Assignments'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

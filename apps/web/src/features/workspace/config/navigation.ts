@@ -139,6 +139,7 @@ export interface WorkspaceNavItem {
     | 'navPlatformAuditLogs';
   icon: LucideIcon;
   requiredPerm?: PermissionKey;
+  requiredAnyPerms?: readonly PermissionKey[];
   staffOnly?: boolean;
   clientAllowed?: boolean;
 }
@@ -545,6 +546,12 @@ export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroup[] = [
         href: '/portal/dashboard',
         labelKey: 'navPortal',
         icon: Building2,
+        requiredAnyPerms: [
+          'clients.read',
+          'subscriptions.read',
+          'portal.approvals.decide',
+          'reports.operations.read',
+        ],
         clientAllowed: true,
       },
       {
@@ -614,6 +621,7 @@ export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroup[] = [
         href: '/portal/notifications',
         labelKey: 'navPortalNotifications',
         icon: Bell,
+        requiredAnyPerms: ['portal.approvals.decide', 'clients.read', 'support.tickets.read'],
         clientAllowed: true,
       },
       {
@@ -627,24 +635,28 @@ export const WORKSPACE_NAV_GROUPS: readonly WorkspaceNavGroup[] = [
         href: '/portal/agreement',
         labelKey: 'navPortalAgreement',
         icon: FileCheck2,
+        requiredPerm: 'clients.read',
         clientAllowed: true,
       },
       {
         href: '/portal/settings/business',
         labelKey: 'navPortalSettingsBusiness',
         icon: Settings2,
+        requiredPerm: 'clients.read',
         clientAllowed: true,
       },
       {
         href: '/portal/settings/business-hours',
         labelKey: 'navPortalSettingsHours',
         icon: Clock,
+        requiredPerm: 'clients.read',
         clientAllowed: true,
       },
       {
         href: '/portal/settings/notifications',
         labelKey: 'navPortalSettingsNotifications',
         icon: Bell,
+        requiredPerm: 'notifications.read',
         clientAllowed: true,
       },
       {

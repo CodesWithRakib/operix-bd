@@ -30,6 +30,7 @@ import type {
   SessionDto,
   SuccessEnvelope,
   UpdateAdminUserDto,
+  UpdateRolePermissionsDto,
 } from '@operix/contracts';
 import { buildOffsetQueryString } from '../lib/query-params';
 import { markSessionCleared } from './auth-slice';
@@ -52,18 +53,30 @@ function readBrowserCookie(name: string): string | null {
   return null;
 }
 
+const TENANT_FREE_AUTH_ENDPOINTS = new Set([
+  'login',
+  'verifyMfa',
+  'logout',
+  'forgotPassword',
+  'resetPassword',
+  'validateInvitation',
+  'acceptInvitation',
+]);
+
 const rawBaseQuery = fetchBaseQuery({
   baseUrl: API_BASE_URL,
   credentials: 'include',
-  prepareHeaders: (headers, { getState }) => {
+  prepareHeaders: (headers, { getState, endpoint }) => {
     headers.set(HEADER_REQUEST_ID, crypto.randomUUID());
     const csrf = readBrowserCookie(COOKIE_CSRF_TOKEN);
     if (csrf) {
       headers.set(HEADER_CSRF_TOKEN, csrf);
     }
-    const state = getState() as RootState;
-    if (state.ui?.activeTenantId && !headers.has(HEADER_TENANT_ID)) {
-      headers.set(HEADER_TENANT_ID, state.ui.activeTenantId);
+    if (!TENANT_FREE_AUTH_ENDPOINTS.has(endpoint)) {
+      const state = getState() as RootState;
+      if (state.ui?.activeTenantId && !headers.has(HEADER_TENANT_ID)) {
+        headers.set(HEADER_TENANT_ID, state.ui.activeTenantId);
+      }
     }
     return headers;
   },
@@ -249,6 +262,17 @@ export const apiSlice = createApi({
       query: () => '/access-control/roles',
       providesTags: ['Rbac'],
     }),
+    updateRolePermissions: builder.mutation<
+      SuccessEnvelope<RoleMatrixDto>,
+      { roleId: string; body: UpdateRolePermissionsDto }
+    >({
+      query: ({ roleId, body }) => ({
+        url: `/access-control/roles/${encodeURIComponent(roleId)}/permissions`,
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: ['Rbac', 'Me', 'AuditLogs'],
+    }),
     getAuditLogs: builder.query<PaginatedEnvelope<AuditLogDto>, Partial<AuditLogQueryDto>>({
       query: (params) => {
         const qs = new URLSearchParams();
@@ -297,6 +321,7 @@ export const {
   useRevokeSessionMutation,
   useGetPermissionsCatalogQuery,
   useGetRoleMatrixQuery,
+  useUpdateRolePermissionsMutation,
   useGetAuditLogsQuery,
   useGetAdminUsersQuery,
   useUpdateAdminUserMutation,

@@ -143,6 +143,13 @@ export const InvitePortalMemberSchema = z
   .strict();
 export type InvitePortalMemberDto = z.infer<typeof InvitePortalMemberSchema>;
 
+export const UpdatePortalMemberSchema = z
+  .object({
+    roleCode: ClientRoleCodeSchema,
+  })
+  .strict();
+export type UpdatePortalMemberDto = z.infer<typeof UpdatePortalMemberSchema>;
+
 export const StaffAssignmentItemSchema = z
   .object({
     userId: z.string().uuid(),

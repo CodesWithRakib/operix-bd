@@ -704,6 +704,7 @@ export const REALTIME_EVENTS = {
   SUPPORT_TICKET_CREATED: 'support.ticket_created',
   SUPPORT_TICKET_UPDATED: 'support.ticket_updated',
   NOTIFICATIONS_CREATED: 'notifications.created',
+  RBAC_UPDATED: 'rbac.updated',
 } as const;
 
 export interface InboxMessageRealtimePayload {

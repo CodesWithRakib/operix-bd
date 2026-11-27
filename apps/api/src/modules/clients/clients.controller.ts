@@ -36,6 +36,8 @@ import {
   type SuspendClientDto,
   UpdateClientProfileSchema,
   type UpdateClientProfileDto,
+  UpdatePortalMemberSchema,
+  type UpdatePortalMemberDto,
   UpdateTenantSettingsSchema,
   type UpdateTenantSettingsDto,
 } from '@operix/contracts';
@@ -308,6 +310,25 @@ export class PortalMembersController {
     return this.portalMembers.inviteMember({
       principal,
       tenantId: tenant.tenantId,
+      dto: body,
+      ipAddress: req.ip || null,
+    });
+  }
+
+  @Patch(':memberId')
+  @RequirePermissions('portal.members.manage')
+  @ApiOperation({ summary: 'Update client portal team member role and notify live sessions' })
+  async updateMemberRole(
+    @CurrentUser() principal: AuthenticatedPrincipal,
+    @TenantContext() tenant: TenantContextData,
+    @Param('memberId') memberId: string,
+    @Body(new ZodValidationPipe(UpdatePortalMemberSchema)) body: UpdatePortalMemberDto,
+    @Req() req: Request,
+  ) {
+    return this.portalMembers.updateMemberRole({
+      principal,
+      tenantId: tenant.tenantId,
+      memberId,
       dto: body,
       ipAddress: req.ip || null,
     });

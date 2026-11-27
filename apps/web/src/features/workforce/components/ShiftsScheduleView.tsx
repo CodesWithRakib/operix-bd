@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { AlertTriangle, ArrowRightLeft, CalendarClock, Plus } from 'lucide-react';
 import type { PermissionKey, ShiftDto, TaskDto } from '@operix/contracts';
 import {
@@ -170,12 +170,15 @@ export function ShiftsScheduleView() {
   const activeTenantId = useAppSelector((s) => s.ui.activeTenantId);
   const resolvedTenantId = activeTenantId ?? me?.tenants[0]?.id ?? '';
 
-  if (!activeTenantId && me?.tenants[0]?.id) {
-    dispatch(setActiveTenantId(me.tenants[0].id));
-  }
+  useEffect(() => {
+    if (!activeTenantId && me?.tenants[0]?.id) {
+      dispatch(setActiveTenantId(me.tenants[0].id));
+    }
+  }, [activeTenantId, me?.tenants, dispatch]);
 
   const permSet = new Set<PermissionKey>((me?.permissions ?? []).map((p) => p.key));
   const canSchedule = permSet.has('workforce.shifts.manage');
+  const canReadTasks = permSet.has('tasks.read');
 
   const [statusFilter, setStatusFilter] = useState('');
   const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
@@ -195,7 +198,7 @@ export function ShiftsScheduleView() {
   const employeesQuery = useGetEmployeesQuery({ page: 1, limit: 100 });
   const tasksQuery = useGetTasksQuery(
     { tenantId: resolvedTenantId || undefined, page: 1, limit: 50 },
-    { skip: !me },
+    { skip: !me || !canReadTasks },
   );
 
   const [createShift, createState] = useCreateShiftMutation();

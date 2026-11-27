@@ -186,9 +186,24 @@ export type AuditLogQueryDto = z.infer<typeof AuditLogQuerySchema>;
 
 export const PermissionsCatalogQuerySchema = OffsetPaginationQuerySchema.extend({
   moduleCode: z.string().trim().max(80).optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
+  limit: z.coerce.number().int().min(1).max(200).default(50),
 });
 export type PermissionsCatalogQueryDto = z.infer<typeof PermissionsCatalogQuerySchema>;
+
+export const RolePermissionEntryInputSchema = z
+  .object({
+    permId: z.string().trim().min(1).max(32),
+    scope: ScopeTypeSchema,
+  })
+  .strict();
+export type RolePermissionEntryInputDto = z.infer<typeof RolePermissionEntryInputSchema>;
+
+export const UpdateRolePermissionsSchema = z
+  .object({
+    permissions: z.array(RolePermissionEntryInputSchema).max(200),
+  })
+  .strict();
+export type UpdateRolePermissionsDto = z.infer<typeof UpdateRolePermissionsSchema>;
 
 export const AdminUsersQuerySchema = OffsetPaginationQuerySchema.extend({
   status: UserStatusSchema.optional(),
@@ -340,4 +355,17 @@ export interface InvitationPreviewDto {
   roleName: string;
   tenantName: string | null;
   expiresAt: string;
+}
+
+export interface RbacUpdatedRealtimePayload {
+  reason:
+    | 'ROLE_PERMISSIONS_UPDATED'
+    | 'USER_ROLES_UPDATED'
+    | 'PORTAL_MEMBERSHIP_UPDATED'
+    | 'STAFF_ASSIGNMENTS_UPDATED';
+  roleId?: string;
+  roleCode?: RoleCode;
+  affectedUserId?: string;
+  tenantId?: string | null;
+  updatedAt: string;
 }
