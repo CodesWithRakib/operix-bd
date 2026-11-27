@@ -22,6 +22,7 @@ import type {
 } from '@operix/contracts';
 import { and, asc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import { resolveSortOrder } from '../../common/helpers/list-query.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
 import { ApiEnvService } from '../../core/config/core-config.module.js';
@@ -152,6 +153,20 @@ export class EmployeesService {
         .where(whereClause);
       const total = countRow?.total ?? 0;
 
+      const orderExprs = resolveSortOrder(
+        {
+          employeeCode: employees.employeeCode,
+          fullName: users.fullName,
+          department: employees.department,
+          jobTitle: employees.jobTitle,
+          employmentStatus: employees.employmentStatus,
+          joinedOn: employees.joinedOn,
+        },
+        query.sortBy,
+        query.sortOrder,
+        asc(employees.employeeCode),
+      );
+
       const rows = await tx
         .select({
           emp: employees,
@@ -165,7 +180,7 @@ export class EmployeesService {
         .from(employees)
         .innerJoin(users, eq(users.id, employees.userId))
         .where(whereClause)
-        .orderBy(asc(employees.employeeCode))
+        .orderBy(...orderExprs)
         .limit(query.limit)
         .offset(offset);
 

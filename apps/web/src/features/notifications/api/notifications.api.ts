@@ -6,12 +6,14 @@ import type {
   NotificationPrefDto,
   NotificationsQueryDto,
   NotificationTemplateDto,
+  NotificationTemplatesQueryDto,
   PaginatedEnvelope,
   SuccessEnvelope,
   UpdateNotificationPrefsDto,
   UpsertNotificationTemplateDto,
 } from '@operix/contracts';
 import { apiSlice } from '../../../store/api-slice';
+import { buildOffsetQueryString } from '../../../lib/query-params';
 
 interface TenantScoped {
   tenantId?: string;
@@ -83,19 +85,10 @@ export const notificationsApi = apiSlice.injectEndpoints({
       PaginatedEnvelope<NotificationDeliveryDto>,
       Partial<NotificationDeliveriesQueryDto> & TenantScoped
     >({
-      query: ({ tenantId, ...params }) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.notificationId) qs.set('notificationId', params.notificationId);
-        if (params.channel) qs.set('channel', params.channel);
-        if (params.status) qs.set('status', params.status);
-        const q = qs.toString();
-        return {
-          url: `/notifications/deliveries${q ? `?${q}` : ''}`,
-          headers: buildHeaders(tenantId),
-        };
-      },
+      query: ({ tenantId, ...params }) => ({
+        url: `/notifications/deliveries${buildOffsetQueryString(params)}`,
+        headers: buildHeaders(tenantId),
+      }),
       providesTags: ['Notifications'],
     }),
 
@@ -124,13 +117,16 @@ export const notificationsApi = apiSlice.injectEndpoints({
     }),
 
     getNotificationTemplates: builder.query<
-      SuccessEnvelope<NotificationTemplateDto[]>,
-      TenantScoped | void
+      PaginatedEnvelope<NotificationTemplateDto>,
+      (Partial<NotificationTemplatesQueryDto> & TenantScoped) | void
     >({
-      query: (arg) => ({
-        url: '/notifications/templates',
-        headers: buildHeaders(arg?.tenantId),
-      }),
+      query: (arg) => {
+        const { tenantId, ...params } = arg ?? {};
+        return {
+          url: `/notifications/templates${buildOffsetQueryString(params)}`,
+          headers: buildHeaders(tenantId),
+        };
+      },
       providesTags: ['NotificationTemplates'],
     }),
 

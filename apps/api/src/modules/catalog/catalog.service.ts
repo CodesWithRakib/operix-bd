@@ -18,6 +18,7 @@ import {
 } from '@operix/contracts';
 import { and, asc, desc, eq, gte, ilike, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import { resolveSortOrder } from '../../common/helpers/list-query.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
 import {
@@ -297,6 +298,19 @@ export class CatalogService {
         .where(and(...filters));
       const count = countRow?.count ?? 0;
 
+      const orderExprs = resolveSortOrder(
+        {
+          name: products.name,
+          categoryName: productCategories.name,
+          isActive: products.isActive,
+          createdAt: products.createdAt,
+          updatedAt: products.updatedAt,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(products.createdAt),
+      );
+
       const rows = await tx
         .select({
           product: products,
@@ -305,7 +319,7 @@ export class CatalogService {
         .from(products)
         .leftJoin(productCategories, eq(productCategories.id, products.categoryId))
         .where(and(...filters))
-        .orderBy(desc(products.createdAt))
+        .orderBy(...orderExprs)
         .limit(query.limit)
         .offset(offset);
 

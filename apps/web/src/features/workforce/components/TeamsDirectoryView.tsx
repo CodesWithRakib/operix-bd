@@ -19,11 +19,13 @@ import {
   Input,
   Label,
   PageHeader,
+  PaginationBar,
   SelectField,
   StateBoundary,
   StatusBadge,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import {
   useCreateTeamMutation,
@@ -39,7 +41,17 @@ export function TeamsDirectoryView() {
   const permSet = new Set<PermissionKey>((me?.permissions ?? []).map((p) => p.key));
   const canManage = permSet.has('workforce.employees.manage');
 
-  const teamsQuery = useGetTeamsQuery({ page: 1, limit: 50 });
+  const { page, setPage, search, debouncedSearch, setSearch } = useTableQueryState({
+    initialSortBy: 'name',
+    initialSortOrder: 'asc',
+  });
+  const teamsQuery = useGetTeamsQuery({
+    page,
+    limit: 25,
+    search: debouncedSearch.trim() || undefined,
+    sortBy: 'name',
+    sortOrder: 'asc',
+  });
   const employeesQuery = useGetEmployeesQuery({ page: 1, limit: 100 });
   const tenantsQuery = useGetEmployeeTenantOptionsQuery();
 
@@ -57,6 +69,7 @@ export function TeamsDirectoryView() {
   const [editLeadUserId, setEditLeadUserId] = useState('');
 
   const teams = teamsQuery.data?.data ?? [];
+  const teamsPagination = teamsQuery.data?.meta?.pagination;
   const employees = employeesQuery.data?.data ?? [];
   const tenants = tenantsQuery.data?.data ?? [];
 
@@ -113,12 +126,21 @@ export function TeamsDirectoryView() {
         title="Operational Teams & Scope"
         description="Group operations executives under team leads and grant active team-wide client workspace assignments."
         actions={
-          canManage ? (
-            <Button size="sm" onClick={() => setCreateOpen(true)}>
-              <Plus className="h-3.5 w-3.5" />
-              New Team
-            </Button>
-          ) : null
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              aria-label="Search teams"
+              className="h-8 w-48 text-xs"
+              placeholder="Search team name..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            {canManage ? (
+              <Button size="sm" onClick={() => setCreateOpen(true)}>
+                <Plus className="h-3.5 w-3.5" />
+                New Team
+              </Button>
+            ) : null}
+          </div>
         }
       />
 
@@ -202,6 +224,16 @@ export function TeamsDirectoryView() {
             </Card>
           ))}
         </div>
+        {teamsPagination && teamsPagination.type === 'offset' ? (
+          <PaginationBar
+            standalone
+            className="mt-3"
+            page={teamsPagination.page}
+            totalPages={teamsPagination.totalPages}
+            total={teamsPagination.total}
+            onPageChange={setPage}
+          />
+        ) : null}
       </StateBoundary>
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>

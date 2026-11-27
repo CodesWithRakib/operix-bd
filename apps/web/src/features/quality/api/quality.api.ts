@@ -24,6 +24,7 @@ import type {
 } from '@operix/contracts';
 import { apiSlice, useGetMeQuery } from '../../../store/api-slice';
 import { useAppSelector } from '../../../store/hooks';
+import { buildOffsetQueryString } from '../../../lib/query-params';
 
 interface TenantScopedArg {
   tenantId?: string;
@@ -55,18 +56,10 @@ export const qualityApi = apiSlice.injectEndpoints({
       PaginatedEnvelope<QaTemplateDto>,
       Partial<QaTemplatesQueryDto> & TenantScopedArg
     >({
-      query: ({ tenantId, ...params }) => {
-        const qs = new URLSearchParams();
-        if (params.reviewTarget) qs.set('reviewTarget', params.reviewTarget);
-        if (params.activeOnly !== undefined) qs.set('activeOnly', String(params.activeOnly));
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        const q = qs.toString();
-        return {
-          url: `/qa/templates${q ? `?${q}` : ''}`,
-          headers: buildTenantHeaders(tenantId),
-        };
-      },
+      query: ({ tenantId, ...params }) => ({
+        url: `/qa/templates${buildOffsetQueryString(params)}`,
+        headers: buildTenantHeaders(tenantId),
+      }),
       providesTags: ['QaTemplates'],
     }),
 
@@ -117,20 +110,10 @@ export const qualityApi = apiSlice.injectEndpoints({
       PaginatedEnvelope<QaReviewDto>,
       Partial<QaReviewsQueryDto> & TenantScopedArg
     >({
-      query: ({ tenantId, ...params }) => {
-        const qs = new URLSearchParams();
-        if (params.targetType) qs.set('targetType', params.targetType);
-        if (params.passed !== undefined) qs.set('passed', String(params.passed));
-        if (params.severity) qs.set('severity', params.severity);
-        if (params.unacknowledgedOnly) qs.set('unacknowledgedOnly', 'true');
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        const q = qs.toString();
-        return {
-          url: `/qa/reviews${q ? `?${q}` : ''}`,
-          headers: buildTenantHeaders(tenantId),
-        };
-      },
+      query: ({ tenantId, ...params }) => ({
+        url: `/qa/reviews${buildOffsetQueryString(params)}`,
+        headers: buildTenantHeaders(tenantId),
+      }),
       providesTags: ['QaReviews'],
     }),
 
@@ -218,19 +201,10 @@ export const qualityApi = apiSlice.injectEndpoints({
       PaginatedEnvelope<SlaEventDto>,
       Partial<SlaEventsQueryDto> & TenantScopedArg
     >({
-      query: ({ tenantId, ...params }) => {
-        const qs = new URLSearchParams();
-        if (params.entityType) qs.set('entityType', params.entityType);
-        if (params.entityId) qs.set('entityId', params.entityId);
-        if (params.eventType) qs.set('eventType', params.eventType);
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        const q = qs.toString();
-        return {
-          url: `/sla/events${q ? `?${q}` : ''}`,
-          headers: buildTenantHeaders(tenantId),
-        };
-      },
+      query: ({ tenantId, ...params }) => ({
+        url: `/sla/events${buildOffsetQueryString(params)}`,
+        headers: buildTenantHeaders(tenantId),
+      }),
       providesTags: ['SlaEvents'],
     }),
 

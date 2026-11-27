@@ -18,6 +18,7 @@ import type {
   SuccessEnvelope,
 } from '@operix/contracts';
 import { apiSlice } from '../../../store/api-slice';
+import { buildOffsetQueryString } from '../../../lib/query-params';
 
 export const returnsApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
@@ -37,19 +38,10 @@ export const returnsApi = apiSlice.injectEndpoints({
       PaginatedEnvelope<ReturnSummaryDto>,
       Partial<ReturnsQueryDto> & { tenantId?: string }
     >({
-      query: ({ tenantId, ...params }) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.status) qs.set('status', params.status);
-        if (params.requestType) qs.set('requestType', params.requestType);
-        if (params.orderId) qs.set('orderId', params.orderId);
-        const q = qs.toString();
-        return {
-          url: `/returns${q ? `?${q}` : ''}`,
-          ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
-        };
-      },
+      query: ({ tenantId, ...params }) => ({
+        url: `/returns${buildOffsetQueryString(params)}`,
+        ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
+      }),
       providesTags: ['Returns'],
     }),
 

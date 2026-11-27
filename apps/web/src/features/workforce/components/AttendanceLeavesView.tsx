@@ -5,13 +5,14 @@ import { CalendarPlus, Check, Clock, FileEdit, LogOut, X } from 'lucide-react';
 import type {
   AttendanceDto,
   AttendanceStatus,
+  LeaveRequestDto,
+  LeaveStatus,
   LeaveType,
   PermissionKey,
 } from '@operix/contracts';
 import {
   Button,
-  Card,
-  CardContent,
+  DataTable,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -22,21 +23,16 @@ import {
   Input,
   PageHeader,
   SelectField,
-  StateBoundary,
   StatusBadge,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
   Textarea,
+  type DataTableColumn,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import {
   useClockInMutation,
@@ -54,8 +50,33 @@ export function AttendanceLeavesView() {
   const permSet = new Set<PermissionKey>((me?.permissions ?? []).map((p) => p.key));
   const canManage = permSet.has('workforce.shifts.manage');
 
-  const attendanceQuery = useGetAttendanceQuery({ page: 1, limit: 50 });
-  const leavesQuery = useGetLeavesQuery({ page: 1, limit: 50 });
+  const [attStatusFilter, setAttStatusFilter] = useState('');
+  const [leaveStatusFilter, setLeaveStatusFilter] = useState('');
+  const attState = useTableQueryState({
+    initialSortBy: 'workDate',
+    initialSortOrder: 'desc',
+  });
+  const leaveState = useTableQueryState({
+    initialSortBy: 'createdAt',
+    initialSortOrder: 'desc',
+  });
+
+  const attendanceQuery = useGetAttendanceQuery({
+    page: attState.page,
+    limit: 25,
+    status: (attStatusFilter || undefined) as AttendanceStatus | undefined,
+    search: attState.debouncedSearch.trim() || undefined,
+    sortBy: attState.sortBy,
+    sortOrder: attState.sortOrder,
+  });
+  const leavesQuery = useGetLeavesQuery({
+    page: leaveState.page,
+    limit: 25,
+    status: (leaveStatusFilter || undefined) as LeaveStatus | undefined,
+    search: leaveState.debouncedSearch.trim() || undefined,
+    sortBy: leaveState.sortBy,
+    sortOrder: leaveState.sortOrder,
+  });
 
   const [clockIn, clockInState] = useClockInMutation();
   const [clockOut, clockOutState] = useClockOutMutation();
@@ -201,165 +222,285 @@ export function AttendanceLeavesView() {
 
       <Tabs defaultValue="attendance">
         <TabsList>
-          <TabsTrigger value="attendance">Attendance Log ({attendanceRows.length})</TabsTrigger>
-          <TabsTrigger value="leaves">Leave Requests ({leaveRows.length})</TabsTrigger>
+          <TabsTrigger value="attendance">
+            Attendance Log (
+            {attendanceQuery.data?.meta?.pagination?.type === 'offset'
+              ? attendanceQuery.data.meta.pagination.total
+              : attendanceRows.length}
+            )
+          </TabsTrigger>
+          <TabsTrigger value="leaves">
+            Leave Requests (
+            {leavesQuery.data?.meta?.pagination?.type === 'offset'
+              ? leavesQuery.data.meta.pagination.total
+              : leaveRows.length}
+            )
+          </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="attendance">
-          <StateBoundary
+        <TabsContent value="attendance" className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              aria-label="Search attendance"
+              className="h-8 w-48 text-xs"
+              placeholder="Search employee or code..."
+              value={attState.search}
+              onChange={(e) => attState.setSearch(e.target.value)}
+            />
+            <SelectField
+              size="sm"
+              aria-label="Filter attendance status"
+              className="w-40"
+              value={attStatusFilter}
+              onValueChange={(v) => {
+                setAttStatusFilter(v);
+                attState.setPage(1);
+              }}
+              options={[
+                { value: '', label: 'All Statuses' },
+                { value: 'PRESENT', label: 'Present' },
+                { value: 'LATE', label: 'Late' },
+                { value: 'ADJUSTED', label: 'Adjusted' },
+              ]}
+            />
+          </div>
+
+          <DataTable
+            columns={
+              [
+                {
+                  key: 'workDate',
+                  header: 'Work Date',
+                  sortable: true,
+                  defaultSortOrder: 'desc',
+                  className: 'font-medium text-foreground',
+                  render: (row) => row.workDate,
+                },
+                {
+                  key: 'employeeName',
+                  header: 'Employee',
+                  sortable: true,
+                  defaultSortOrder: 'asc',
+                  render: (row) => (
+                    <div>
+                      <div className="font-medium text-foreground">{row.employeeName}</div>
+                      <div className="text-xs text-muted-foreground">{row.employeeCode}</div>
+                    </div>
+                  ),
+                },
+                {
+                  key: 'clockInAt',
+                  header: 'Clock In',
+                  sortable: true,
+                  defaultSortOrder: 'desc',
+                  className: 'text-xs text-muted-foreground',
+                  render: (row) => new Date(row.clockInAt).toLocaleString(),
+                },
+                {
+                  key: 'clockOutAt',
+                  header: 'Clock Out',
+                  className: 'text-xs text-muted-foreground',
+                  render: (row) =>
+                    row.clockOutAt ? new Date(row.clockOutAt).toLocaleString() : 'Active',
+                },
+                {
+                  key: 'status',
+                  header: 'Status & Audit Note',
+                  sortable: true,
+                  defaultSortOrder: 'asc',
+                  render: (row) => (
+                    <div className="flex flex-col items-start gap-1">
+                      <StatusBadge status={row.status} />
+                      {row.correctionReason ? (
+                        <span className="text-xs text-muted-foreground">
+                          {row.correctionReason}
+                        </span>
+                      ) : null}
+                    </div>
+                  ),
+                },
+                ...(canManage
+                  ? [
+                      {
+                        key: 'actions',
+                        header: 'Actions',
+                        className: 'text-right',
+                        render: (row: AttendanceDto) => (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setCorrectTarget(row);
+                              setCorrectedStatus('ADJUSTED');
+                              setCorrectionReason(row.correctionReason ?? '');
+                            }}
+                          >
+                            <FileEdit className="h-3.5 w-3.5" />
+                            Adjust
+                          </Button>
+                        ),
+                      } satisfies DataTableColumn<AttendanceDto>,
+                    ]
+                  : []),
+              ] satisfies DataTableColumn<AttendanceDto>[]
+            }
+            data={attendanceRows}
+            getRowKey={(row) => row.id}
             isLoading={attendanceQuery.isLoading}
             isForbidden={parsedAttErr?.status === 403}
             errorMessage={parsedAttErr && parsedAttErr.status !== 403 ? parsedAttErr.message : null}
             requestId={parsedAttErr?.requestId}
-            isEmpty={attendanceRows.length === 0}
-            onRetry={() => attendanceQuery.refetch()}
+            onRetry={() => void attendanceQuery.refetch()}
             emptyTitle="No attendance entries logged"
             emptyDescription="Click Clock In Now above to begin today's attendance log."
-          >
-            <Card className="overflow-hidden">
-              <CardContent className="p-0">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="hover:bg-transparent">
-                      <TableHead>Work Date</TableHead>
-                      <TableHead>Employee</TableHead>
-                      <TableHead>Clock In</TableHead>
-                      <TableHead>Clock Out</TableHead>
-                      <TableHead>Status & Audit Note</TableHead>
-                      {canManage ? <TableHead className="text-right">Actions</TableHead> : null}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {attendanceRows.map((row) => (
-                      <TableRow key={row.id}>
-                        <TableCell className="font-medium text-foreground">{row.workDate}</TableCell>
-                        <TableCell>
-                          <div className="font-medium text-foreground">{row.employeeName}</div>
-                          <div className="text-xs text-muted-foreground">{row.employeeCode}</div>
-                        </TableCell>
-                        <TableCell className="text-xs text-muted-foreground">
-                          {new Date(row.clockInAt).toLocaleString()}
-                        </TableCell>
-                        <TableCell className="text-xs text-muted-foreground">
-                          {row.clockOutAt ? new Date(row.clockOutAt).toLocaleString() : 'Active'}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-col items-start gap-1">
-                            <StatusBadge status={row.status} />
-                            {row.correctionReason ? (
-                              <span className="text-xs text-muted-foreground">
-                                {row.correctionReason}
-                              </span>
-                            ) : null}
-                          </div>
-                        </TableCell>
-                        {canManage ? (
-                          <TableCell className="text-right">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => {
-                                setCorrectTarget(row);
-                                setCorrectedStatus('ADJUSTED');
-                                setCorrectionReason(row.correctionReason ?? '');
-                              }}
-                            >
-                              <FileEdit className="h-3.5 w-3.5" />
-                              Adjust
-                            </Button>
-                          </TableCell>
-                        ) : null}
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-          </StateBoundary>
+            sorting={attState.sorting}
+            pagination={
+              attendanceQuery.data?.meta?.pagination?.type === 'offset'
+                ? {
+                    page: attendanceQuery.data.meta.pagination.page,
+                    totalPages: attendanceQuery.data.meta.pagination.totalPages,
+                    total: attendanceQuery.data.meta.pagination.total,
+                    onPageChange: attState.setPage,
+                  }
+                : null
+            }
+          />
         </TabsContent>
 
-        <TabsContent value="leaves">
-          <StateBoundary
+        <TabsContent value="leaves" className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              aria-label="Search leave requests"
+              className="h-8 w-48 text-xs"
+              placeholder="Search employee or reason..."
+              value={leaveState.search}
+              onChange={(e) => leaveState.setSearch(e.target.value)}
+            />
+            <SelectField
+              size="sm"
+              aria-label="Filter leave status"
+              className="w-40"
+              value={leaveStatusFilter}
+              onValueChange={(v) => {
+                setLeaveStatusFilter(v);
+                leaveState.setPage(1);
+              }}
+              options={[
+                { value: '', label: 'All Statuses' },
+                { value: 'PENDING', label: 'Pending' },
+                { value: 'APPROVED', label: 'Approved' },
+                { value: 'REJECTED', label: 'Rejected' },
+              ]}
+            />
+          </div>
+
+          <DataTable
+            columns={
+              [
+                {
+                  key: 'startDate',
+                  header: 'Dates',
+                  sortable: true,
+                  defaultSortOrder: 'desc',
+                  className: 'text-xs font-medium text-foreground',
+                  render: (lv) => `${lv.startDate} → ${lv.endDate}`,
+                },
+                {
+                  key: 'employeeName',
+                  header: 'Employee',
+                  sortable: true,
+                  defaultSortOrder: 'asc',
+                  render: (lv) => (
+                    <div>
+                      <div className="font-medium text-foreground">{lv.employeeName}</div>
+                      <div className="text-xs text-muted-foreground">{lv.employeeCode}</div>
+                    </div>
+                  ),
+                },
+                {
+                  key: 'leaveType',
+                  header: 'Type & Reason',
+                  sortable: true,
+                  defaultSortOrder: 'asc',
+                  render: (lv) => (
+                    <div>
+                      <div className="text-xs font-medium text-foreground">{lv.leaveType}</div>
+                      <div className="text-xs text-muted-foreground">{lv.reason}</div>
+                    </div>
+                  ),
+                },
+                {
+                  key: 'status',
+                  header: 'Status',
+                  sortable: true,
+                  defaultSortOrder: 'asc',
+                  render: (lv) => <StatusBadge status={lv.status} />,
+                },
+                ...(canManage
+                  ? [
+                      {
+                        key: 'decision',
+                        header: 'Decision',
+                        className: 'text-right',
+                        render: (lv: LeaveRequestDto) => {
+                          const canDecideRow =
+                            canManage &&
+                            lv.status === 'PENDING' &&
+                            lv.employeeUserId !== me?.user.id;
+                          return canDecideRow ? (
+                            <div className="flex justify-end gap-1.5">
+                              <Button
+                                size="sm"
+                                disabled={decideState.isLoading}
+                                onClick={() => handleDecide(lv.id, 'APPROVED')}
+                              >
+                                <Check className="h-3.5 w-3.5" />
+                                Approve
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={decideState.isLoading}
+                                onClick={() => handleDecide(lv.id, 'REJECTED')}
+                              >
+                                <X className="h-3.5 w-3.5" />
+                                Reject
+                              </Button>
+                            </div>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">
+                              {lv.employeeUserId === me?.user.id ? 'Self-decision blocked' : '—'}
+                            </span>
+                          );
+                        },
+                      } satisfies DataTableColumn<LeaveRequestDto>,
+                    ]
+                  : []),
+              ] satisfies DataTableColumn<LeaveRequestDto>[]
+            }
+            data={leaveRows}
+            getRowKey={(lv) => lv.id}
             isLoading={leavesQuery.isLoading}
             isForbidden={parsedLeaveErr?.status === 403}
-            errorMessage={parsedLeaveErr && parsedLeaveErr.status !== 403 ? parsedLeaveErr.message : null}
+            errorMessage={
+              parsedLeaveErr && parsedLeaveErr.status !== 403 ? parsedLeaveErr.message : null
+            }
             requestId={parsedLeaveErr?.requestId}
-            isEmpty={leaveRows.length === 0}
-            onRetry={() => leavesQuery.refetch()}
+            onRetry={() => void leavesQuery.refetch()}
             emptyTitle="No leave requests"
             emptyDescription="Submitted annual, casual, or sick leave requests appear here."
-          >
-            <Card className="overflow-hidden">
-              <CardContent className="p-0">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="hover:bg-transparent">
-                      <TableHead>Dates</TableHead>
-                      <TableHead>Employee</TableHead>
-                      <TableHead>Type & Reason</TableHead>
-                      <TableHead>Status</TableHead>
-                      {canManage ? <TableHead className="text-right">Decision</TableHead> : null}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {leaveRows.map((lv) => {
-                      const canDecideRow =
-                        canManage &&
-                        lv.status === 'PENDING' &&
-                        lv.employeeUserId !== me?.user.id;
-                      return (
-                        <TableRow key={lv.id}>
-                          <TableCell className="text-xs font-medium text-foreground">
-                            {lv.startDate} → {lv.endDate}
-                          </TableCell>
-                          <TableCell>
-                            <div className="font-medium text-foreground">{lv.employeeName}</div>
-                            <div className="text-xs text-muted-foreground">{lv.employeeCode}</div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="text-xs font-medium text-foreground">{lv.leaveType}</div>
-                            <div className="text-xs text-muted-foreground">{lv.reason}</div>
-                          </TableCell>
-                          <TableCell>
-                            <StatusBadge status={lv.status} />
-                          </TableCell>
-                          {canManage ? (
-                            <TableCell className="text-right">
-                              {canDecideRow ? (
-                                <div className="flex justify-end gap-1.5">
-                                  <Button
-                                    size="sm"
-                                    disabled={decideState.isLoading}
-                                    onClick={() => handleDecide(lv.id, 'APPROVED')}
-                                  >
-                                    <Check className="h-3.5 w-3.5" />
-                                    Approve
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    disabled={decideState.isLoading}
-                                    onClick={() => handleDecide(lv.id, 'REJECTED')}
-                                  >
-                                    <X className="h-3.5 w-3.5" />
-                                    Reject
-                                  </Button>
-                                </div>
-                              ) : (
-                                <span className="text-xs text-muted-foreground">
-                                  {lv.employeeUserId === me?.user.id ? 'Self-decision blocked' : '—'}
-                                </span>
-                              )}
-                            </TableCell>
-                          ) : null}
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-          </StateBoundary>
+            sorting={leaveState.sorting}
+            pagination={
+              leavesQuery.data?.meta?.pagination?.type === 'offset'
+                ? {
+                    page: leavesQuery.data.meta.pagination.page,
+                    totalPages: leavesQuery.data.meta.pagination.totalPages,
+                    total: leavesQuery.data.meta.pagination.total,
+                    onPageChange: leaveState.setPage,
+                  }
+                : null
+            }
+          />
         </TabsContent>
       </Tabs>
 

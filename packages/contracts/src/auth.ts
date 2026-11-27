@@ -184,6 +184,12 @@ export const AuditLogQuerySchema = CursorPaginationQuerySchema.extend({
 });
 export type AuditLogQueryDto = z.infer<typeof AuditLogQuerySchema>;
 
+export const PermissionsCatalogQuerySchema = OffsetPaginationQuerySchema.extend({
+  moduleCode: z.string().trim().max(80).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+export type PermissionsCatalogQueryDto = z.infer<typeof PermissionsCatalogQuerySchema>;
+
 export const AdminUsersQuerySchema = OffsetPaginationQuerySchema.extend({
   status: UserStatusSchema.optional(),
   roleCode: RoleCodeSchema.optional(),

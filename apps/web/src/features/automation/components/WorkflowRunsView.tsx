@@ -9,13 +9,17 @@ import {
   Button,
   Card,
   CardContent,
+  Input,
   PageHeader,
+  PaginationBar,
+  SelectField,
   StateBoundary,
   StatusBadge,
   ToggleGroup,
   ToggleGroupItem,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { setActiveTenantId } from '../../../store/ui-slice';
@@ -42,13 +46,21 @@ export function WorkflowRunsView() {
   const [statusFilter, setStatusFilter] = useState<'ALL' | AutomationRunStatus>('ALL');
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const [banner, setBanner] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'startedAt',
+      initialSortOrder: 'desc',
+    });
 
   const runsQuery = useGetWorkflowRunsQuery(
     {
       tenantId: resolvedTenantId,
       status: statusFilter === 'ALL' ? undefined : statusFilter,
-      page: 1,
-      limit: 50,
+      page,
+      limit: 25,
+      search: debouncedSearch.trim() || undefined,
+      sortBy,
+      sortOrder,
     },
     { skip: !resolvedTenantId },
   );
@@ -60,6 +72,7 @@ export function WorkflowRunsView() {
 
   const [retryRun, retryState] = useRetryWorkflowRunMutation();
   const runs = runsQuery.data?.data ?? [];
+  const pagination = runsQuery.data?.meta?.pagination;
   const selectedDetail = runDetailQuery.data?.data;
 
   return (
@@ -89,20 +102,50 @@ export function WorkflowRunsView() {
         </div>
       ) : null}
 
-      <ToggleGroup
-        type="single"
-        aria-label="Filter automation runs"
-        value={statusFilter}
-        onValueChange={(v) => {
-          if (v) setStatusFilter(v as 'ALL' | AutomationRunStatus);
-        }}
-      >
-        {(['ALL', 'SUCCEEDED', 'DEAD_LETTERED', 'FAILED'] as const).map((tab) => (
-          <ToggleGroupItem key={tab} value={tab}>
-            {tab === 'ALL' ? 'All Runs' : tab.replace('_', ' ')}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ToggleGroup
+          type="single"
+          aria-label="Filter automation runs"
+          value={statusFilter}
+          onValueChange={(v) => {
+            if (v) {
+              setStatusFilter(v as 'ALL' | AutomationRunStatus);
+              setPage(1);
+            }
+          }}
+        >
+          {(['ALL', 'SUCCEEDED', 'DEAD_LETTERED', 'FAILED'] as const).map((tab) => (
+            <ToggleGroupItem key={tab} value={tab}>
+              {tab === 'ALL' ? 'All Runs' : tab.replace('_', ' ')}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Input
+            aria-label="Search workflow runs"
+            placeholder="Search workflow, error..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="h-8 w-52 text-xs"
+          />
+          <SelectField
+            aria-label="Sort workflow runs"
+            size="sm"
+            className="w-40"
+            value={`${sortBy ?? 'startedAt'}:${sortOrder}`}
+            onValueChange={(val) => {
+              const [nextField, nextOrder] = val.split(':') as [string, 'asc' | 'desc'];
+              sorting.onSortChange(nextField, nextOrder);
+            }}
+            options={[
+              { value: 'startedAt:desc', label: 'Newest First' },
+              { value: 'startedAt:asc', label: 'Oldest First' },
+              { value: 'status:asc', label: 'Status (A-Z)' },
+            ]}
+          />
+        </div>
+      </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <StateBoundary
@@ -180,6 +223,15 @@ export function WorkflowRunsView() {
                 </Card>
               ))
             )}
+            {pagination && pagination.type === 'offset' ? (
+              <PaginationBar
+                standalone
+                page={pagination.page}
+                totalPages={pagination.totalPages}
+                total={pagination.total}
+                onPageChange={setPage}
+              />
+            ) : null}
           </div>
         </StateBoundary>
 

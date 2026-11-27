@@ -11,7 +11,9 @@ import {
   CardHeader,
   CardTitle,
   DataTable,
+  Input,
   PageHeader,
+  PaginationBar,
   StateBoundary,
   StatusBadge,
   type DataTableColumn,
@@ -19,6 +21,7 @@ import {
 import { parseRtkError } from '../../../lib/auth-routing';
 import { formatDhakaDateTime } from '../../../lib/datetime';
 import { formatMoney } from '../../../lib/money';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import { useAppSelector } from '../../../store/hooks';
 import {
@@ -44,12 +47,26 @@ export function PortalBillingView() {
     simulated: boolean;
   } | null>(null);
 
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'createdAt',
+      initialSortOrder: 'desc',
+    });
+  const [paymentsPage, setPaymentsPage] = useState(1);
+
   const invoicesQuery = useGetInvoicesQuery(
-    { page: 1, limit: 50, activeTenantHeader: activeTenantId },
+    {
+      page,
+      limit: 20,
+      search: debouncedSearch.trim() || undefined,
+      sortBy,
+      sortOrder,
+      activeTenantHeader: activeTenantId,
+    },
     { skip: !activeTenantId },
   );
   const paymentsQuery = useGetPaymentsQuery(
-    { page: 1, limit: 20, activeTenantHeader: activeTenantId },
+    { page: paymentsPage, limit: 20, activeTenantHeader: activeTenantId },
     { skip: !activeTenantId },
   );
 
@@ -132,12 +149,22 @@ export function PortalBillingView() {
 
   const err = parseRtkError(invoicesQuery.error);
   const rows = invoicesQuery.data?.data ?? [];
+  const invoicesPagination = invoicesQuery.data?.meta?.pagination;
+  const totalInvoices =
+    invoicesPagination && 'total' in invoicesPagination ? invoicesPagination.total : rows.length;
   const paymentRows = paymentsQuery.data?.data ?? [];
+  const paymentsPagination = paymentsQuery.data?.meta?.pagination;
+  const totalPayments =
+    paymentsPagination && 'total' in paymentsPagination
+      ? paymentsPagination.total
+      : paymentRows.length;
 
   const columns: DataTableColumn<InvoiceDto>[] = [
     {
       key: 'invoiceNumber',
       header: 'Invoice Number',
+      sortable: true,
+      defaultSortOrder: 'asc',
       render: (row) => (
         <div>
           <p className="font-mono text-xs font-semibold">{row.invoiceNumber}</p>
@@ -148,8 +175,10 @@ export function PortalBillingView() {
       ),
     },
     {
-      key: 'total',
+      key: 'totalMinor',
       header: 'Billed / Balance Due',
+      sortable: true,
+      defaultSortOrder: 'desc',
       className: 'text-right',
       render: (row) => (
         <div className="text-xs tabular-nums">
@@ -163,6 +192,8 @@ export function PortalBillingView() {
     {
       key: 'status',
       header: 'Status',
+      sortable: true,
+      defaultSortOrder: 'asc',
       render: (row) => <StatusBadge status={row.status} />,
     },
     {
@@ -211,6 +242,15 @@ export function PortalBillingView() {
         <PageHeader
           title="Subscription Invoices & Payments"
           description="Download official Operix BD SaaS invoices (BDT) and pay online via SSLCommerz (bKash, Nagad, Visa/Mastercard)."
+          actions={
+            <Input
+              aria-label="Search portal invoices"
+              className="h-8 w-52 text-xs"
+              placeholder="Search invoice #..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          }
         />
 
         {tenantInfo?.status === 'SUSPENDED' || tenantInfo?.status === 'GRACE' ? (
@@ -271,7 +311,7 @@ export function PortalBillingView() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center justify-between text-sm font-semibold">
-              <span>Operix SaaS Invoices ({rows.length})</span>
+              <span>Operix SaaS Invoices ({totalInvoices})</span>
               <Badge tone="neutral">Seller COD Excluded</Badge>
             </CardTitle>
           </CardHeader>
@@ -283,6 +323,17 @@ export function PortalBillingView() {
               getRowKey={(r) => r.id}
               emptyTitle="No invoices issued yet"
               emptyDescription="Your monthly Operix BD service invoices will appear here once issued."
+              sorting={sorting}
+              pagination={
+                invoicesPagination && invoicesPagination.type === 'offset'
+                  ? {
+                      page: invoicesPagination.page,
+                      totalPages: invoicesPagination.totalPages,
+                      total: invoicesPagination.total,
+                      onPageChange: setPage,
+                    }
+                  : null
+              }
             />
           </CardContent>
         </Card>
@@ -291,25 +342,35 @@ export function PortalBillingView() {
           <Card>
             <CardHeader>
               <CardTitle className="text-sm font-semibold">
-                Recent Payment Receipts ({paymentRows.length})
+                Recent Payment Receipts ({totalPayments})
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2 text-xs">
-              {paymentRows.map((p) => (
-                <div
-                  key={p.id}
-                  className="flex flex-wrap items-center justify-between rounded-xl bg-muted/45 px-3.5 py-2.5"
-                >
-                  <div>
-                    <span className="font-mono font-medium">{p.providerReference}</span>
-                    <span className="ml-2 text-muted-foreground">({p.provider})</span>
+            <CardContent className="p-0 text-xs">
+              <div className="space-y-2 p-6">
+                {paymentRows.map((p) => (
+                  <div
+                    key={p.id}
+                    className="flex flex-wrap items-center justify-between rounded-xl bg-muted/45 px-3.5 py-2.5"
+                  >
+                    <div>
+                      <span className="font-mono font-medium">{p.providerReference}</span>
+                      <span className="ml-2 text-muted-foreground">({p.provider})</span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="font-semibold tabular-nums">{formatMoney(p.amountMinor)}</span>
+                      <StatusBadge status={p.status} />
+                    </div>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <span className="font-semibold tabular-nums">{formatMoney(p.amountMinor)}</span>
-                    <StatusBadge status={p.status} />
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
+              {paymentsPagination && paymentsPagination.type === 'offset' ? (
+                <PaginationBar
+                  page={paymentsPagination.page}
+                  totalPages={paymentsPagination.totalPages}
+                  total={paymentsPagination.total}
+                  onPageChange={setPaymentsPage}
+                />
+              ) : null}
             </CardContent>
           </Card>
         ) : null}

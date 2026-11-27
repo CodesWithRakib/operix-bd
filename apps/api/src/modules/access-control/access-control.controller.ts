@@ -1,6 +1,11 @@
-import { Controller, Get, Inject } from '@nestjs/common';
+import { Controller, Get, Inject, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import type { PermissionCatalogDto, RoleMatrixDto } from '@operix/contracts';
+import {
+  PermissionsCatalogQuerySchema,
+  type PermissionsCatalogQueryDto,
+  type RoleMatrixDto,
+} from '@operix/contracts';
+import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js';
 import { AccessControlService } from './access-control.service.js';
 import { AllowPlatformOnly, RequirePermissions } from './auth.decorators.js';
 
@@ -14,8 +19,10 @@ export class AccessControlController {
   @AllowPlatformOnly()
   @RequirePermissions('security.audit.read')
   @ApiOperation({ summary: 'List canonical PERM-001..105 permission catalogue' })
-  async listPermissions(): Promise<PermissionCatalogDto[]> {
-    return this.accessControl.listPermissionsCatalog();
+  async listPermissions(
+    @Query(new ZodValidationPipe(PermissionsCatalogQuerySchema)) query: PermissionsCatalogQueryDto,
+  ) {
+    return this.accessControl.listPermissionsCatalog(query);
   }
 
   @Get('roles')

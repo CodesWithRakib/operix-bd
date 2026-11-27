@@ -8,8 +8,12 @@ import type {
   ProposalsQueryDto,
   UpdateProposalDto,
 } from '@operix/contracts';
-import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import {
+  buildSearchPattern,
+  resolveSortOrder,
+} from '../../common/helpers/list-query.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
 import { contracts, leads, plans, proposals } from '../../core/database/schema/index.js';
@@ -33,12 +37,21 @@ export class ProposalsService {
     const isGlobal = principal.globalPermissions.get('crm.leads.read') === 'GLOBAL';
 
     return this.tenantDb.withPlatformScope(async (tx) => {
-      const filters = [];
+      const filters: SQL[] = [];
       if (query.leadId) {
         filters.push(eq(proposals.leadId, query.leadId));
       }
       if (query.status) {
         filters.push(eq(proposals.status, query.status));
+      }
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        filters.push(
+          or(
+            ilike(leads.businessName, pattern),
+            ilike(proposals.scopeSummary, pattern),
+          )!,
+        );
       }
       if (!isGlobal) {
         const ownLeads = await tx
@@ -62,8 +75,23 @@ export class ProposalsService {
       const [countRow] = await tx
         .select({ total: sql<number>`COUNT(*)::int` })
         .from(proposals)
+        .innerJoin(leads, eq(leads.id, proposals.leadId))
         .where(whereClause);
       const total = countRow?.total ?? 0;
+
+      const orderExprs = resolveSortOrder(
+        {
+          leadBusinessName: leads.businessName,
+          version: proposals.version,
+          proposedMonthlyFeeMinor: proposals.proposedMonthlyFeeMinor,
+          status: proposals.status,
+          validUntil: proposals.validUntil,
+          createdAt: proposals.createdAt,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(proposals.createdAt),
+      );
 
       const rows = await tx
         .select({
@@ -75,7 +103,7 @@ export class ProposalsService {
         .innerJoin(leads, eq(leads.id, proposals.leadId))
         .leftJoin(plans, eq(plans.id, proposals.planId))
         .where(whereClause)
-        .orderBy(desc(proposals.createdAt))
+        .orderBy(...orderExprs)
         .limit(query.limit)
         .offset(offset);
 
@@ -264,12 +292,21 @@ export class ProposalsService {
     const isGlobal = principal.globalPermissions.get('crm.leads.read') === 'GLOBAL';
 
     return this.tenantDb.withPlatformScope(async (tx) => {
-      const filters = [];
+      const filters: SQL[] = [];
       if (query.leadId) {
         filters.push(eq(contracts.leadId, query.leadId));
       }
       if (query.status) {
         filters.push(eq(contracts.status, query.status));
+      }
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        filters.push(
+          or(
+            ilike(contracts.contractNumber, pattern),
+            ilike(leads.businessName, pattern),
+          )!,
+        );
       }
       if (!isGlobal) {
         const ownLeads = await tx
@@ -293,8 +330,22 @@ export class ProposalsService {
       const [countRow] = await tx
         .select({ total: sql<number>`COUNT(*)::int` })
         .from(contracts)
+        .innerJoin(leads, eq(leads.id, contracts.leadId))
         .where(whereClause);
       const total = countRow?.total ?? 0;
+
+      const orderExprs = resolveSortOrder(
+        {
+          contractNumber: contracts.contractNumber,
+          leadBusinessName: leads.businessName,
+          status: contracts.status,
+          signedAt: contracts.signedAt,
+          createdAt: contracts.createdAt,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(contracts.createdAt),
+      );
 
       const rows = await tx
         .select({
@@ -304,7 +355,7 @@ export class ProposalsService {
         .from(contracts)
         .innerJoin(leads, eq(leads.id, contracts.leadId))
         .where(whereClause)
-        .orderBy(desc(contracts.createdAt))
+        .orderBy(...orderExprs)
         .limit(query.limit)
         .offset(offset);
 

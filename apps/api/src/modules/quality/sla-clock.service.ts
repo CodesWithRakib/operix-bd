@@ -19,8 +19,12 @@ import {
   type SlaTargetType,
   type UpsertSlaPolicyDto,
 } from '@operix/contracts';
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import {
+  buildSearchPattern,
+  resolveSortOrder,
+} from '../../common/helpers/list-query.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
 import {
@@ -163,17 +167,40 @@ export class SlaClockService {
   ): Promise<PaginatedResult<SlaEventDto>> {
     const offset = (query.page - 1) * query.limit;
     return this.tenantDb.withTenant(tenantId, async (tx) => {
-      const filters = [eq(slaEvents.tenantId, tenantId)];
+      const filters: SQL[] = [eq(slaEvents.tenantId, tenantId)];
       if (query.entityType) filters.push(eq(slaEvents.entityType, query.entityType));
       if (query.entityId) filters.push(eq(slaEvents.entityId, query.entityId));
       if (query.eventType) filters.push(eq(slaEvents.eventType, query.eventType));
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        filters.push(
+          or(
+            ilike(slaEvents.entityType, pattern),
+            ilike(slaEvents.overrideReason, pattern),
+            ilike(users.fullName, pattern),
+          )!,
+        );
+      }
       const whereClause = and(...filters);
 
       const [countRow] = await tx
         .select({ total: sql<number>`COUNT(*)::int` })
         .from(slaEvents)
+        .leftJoin(users, eq(users.id, slaEvents.actorUserId))
         .where(whereClause);
       const total = countRow?.total ?? 0;
+
+      const orderExprs = resolveSortOrder(
+        {
+          entityType: slaEvents.entityType,
+          eventType: slaEvents.eventType,
+          elapsedBusinessMinutes: slaEvents.elapsedBusinessMinutes,
+          occurredAt: slaEvents.occurredAt,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(slaEvents.occurredAt),
+      );
 
       const rows = await tx
         .select({
@@ -183,7 +210,7 @@ export class SlaClockService {
         .from(slaEvents)
         .leftJoin(users, eq(users.id, slaEvents.actorUserId))
         .where(whereClause)
-        .orderBy(desc(slaEvents.occurredAt))
+        .orderBy(...orderExprs)
         .limit(query.limit)
         .offset(offset);
 

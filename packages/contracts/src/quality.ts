@@ -3,6 +3,7 @@ import {
   SLA_OVERRIDE_REASON_MIN_LENGTH,
 } from '@operix/config';
 import { z } from 'zod';
+import { OffsetPaginationQuerySchema } from './envelopes.js';
 import {
   PriorityLevelSchema,
   type PriorityLevel,
@@ -73,10 +74,9 @@ export const PublishChecklistVersionSchema = z.object({
 });
 export type PublishChecklistVersionDto = z.infer<typeof PublishChecklistVersionSchema>;
 
-export const QaTemplatesQuerySchema = z.object({
+export const QaTemplatesQuerySchema = OffsetPaginationQuerySchema.extend({
   reviewTarget: QaReviewTargetSchema.optional(),
   activeOnly: z.coerce.boolean().optional(),
-  page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
 export type QaTemplatesQueryDto = z.infer<typeof QaTemplatesQuerySchema>;
@@ -104,7 +104,7 @@ export const AcknowledgeQaReviewSchema = z.object({
 });
 export type AcknowledgeQaReviewDto = z.infer<typeof AcknowledgeQaReviewSchema>;
 
-export const QaReviewsQuerySchema = z.object({
+export const QaReviewsQuerySchema = OffsetPaginationQuerySchema.extend({
   reviewedUserId: z.string().uuid().optional(),
   targetType: QaReviewTargetSchema.optional(),
   passed: z
@@ -113,7 +113,6 @@ export const QaReviewsQuerySchema = z.object({
     .optional(),
   severity: QaSeveritySchema.optional(),
   unacknowledgedOnly: z.coerce.boolean().optional(),
-  page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
 export type QaReviewsQueryDto = z.infer<typeof QaReviewsQuerySchema>;
@@ -142,11 +141,10 @@ export const OverrideSlaSchema = z.object({
 });
 export type OverrideSlaDto = z.infer<typeof OverrideSlaSchema>;
 
-export const SlaEventsQuerySchema = z.object({
+export const SlaEventsQuerySchema = OffsetPaginationQuerySchema.extend({
   entityType: z.string().trim().max(40).optional(),
   entityId: z.string().uuid().optional(),
   eventType: SlaEventTypeSchema.optional(),
-  page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
 export type SlaEventsQueryDto = z.infer<typeof SlaEventsQuerySchema>;

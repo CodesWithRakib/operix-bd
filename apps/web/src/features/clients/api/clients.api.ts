@@ -31,6 +31,7 @@ import type {
   UpdateTenantSettingsDto,
 } from '@operix/contracts';
 import { apiSlice } from '../../../store/api-slice';
+import { buildOffsetQueryString } from '../../../lib/query-params';
 
 export interface PlatformStaffOptionDto {
   userId: string;
@@ -42,16 +43,7 @@ export interface PlatformStaffOptionDto {
 export const clientsApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
     getClients: builder.query<PaginatedEnvelope<ClientSummaryDto>, Partial<ClientsQueryDto>>({
-      query: (params) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.status) qs.set('status', params.status);
-        if (params.planId) qs.set('planId', params.planId);
-        if (params.search) qs.set('search', params.search);
-        const queryString = qs.toString();
-        return `/clients${queryString ? `?${queryString}` : ''}`;
-      },
+      query: (params) => `/clients${buildOffsetQueryString(params)}`,
       providesTags: ['Clients'],
     }),
     getPlatformStaffOptions: builder.query<SuccessEnvelope<PlatformStaffOptionDto[]>, void>({
@@ -199,17 +191,10 @@ export const clientsApi = apiSlice.injectEndpoints({
       PaginatedEnvelope<TenantMemberDto>,
       Partial<PortalMembersQueryDto> & { tenantId?: string }
     >({
-      query: ({ tenantId, ...params }) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.status) qs.set('status', params.status);
-        const queryString = qs.toString();
-        return {
-          url: `/portal/members${queryString ? `?${queryString}` : ''}`,
-          ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
-        };
-      },
+      query: ({ tenantId, ...params }) => ({
+        url: `/portal/members${buildOffsetQueryString(params)}`,
+        ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
+      }),
       providesTags: ['PortalMembers'],
     }),
     invitePortalMember: builder.mutation<
@@ -252,18 +237,10 @@ export const clientsApi = apiSlice.injectEndpoints({
       PaginatedEnvelope<ClientApprovalDto>,
       Partial<PortalApprovalsQueryDto> & { tenantId?: string }
     >({
-      query: ({ tenantId, ...params }) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.status) qs.set('status', params.status);
-        if (params.approvalType) qs.set('approvalType', params.approvalType);
-        const q = qs.toString();
-        return {
-          url: `/portal/approvals${q ? `?${q}` : ''}`,
-          ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
-        };
-      },
+      query: ({ tenantId, ...params }) => ({
+        url: `/portal/approvals${buildOffsetQueryString(params)}`,
+        ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
+      }),
       providesTags: ['Approvals'],
     }),
     decidePortalApproval: builder.mutation<

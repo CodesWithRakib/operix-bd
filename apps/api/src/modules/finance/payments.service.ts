@@ -16,8 +16,12 @@ import {
   type ReconcileManualPaymentDto,
   type VerifyPaymentRedirectDto,
 } from '@operix/contracts';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import {
+  buildSearchPattern,
+  resolveSortOrder,
+} from '../../common/helpers/list-query.helper.js';
 import { resolveStaffAccessibleTenantIds } from '../../common/helpers/staff-tenant-access.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
@@ -104,16 +108,43 @@ export class PaymentsService {
         throw new DomainException('TENANT_SCOPE_VIOLATION', 'Active tenant context is required.');
       }
       return this.tenantDb.withTenant(effectiveTenantId, async (tx) => {
-        const filters = [eq(payments.tenantId, effectiveTenantId)];
+        const filters: SQL[] = [eq(payments.tenantId, effectiveTenantId)];
         if (query.invoiceId) filters.push(eq(payments.invoiceId, query.invoiceId));
         if (query.status) filters.push(eq(payments.status, query.status));
+        const pattern = buildSearchPattern(query.search);
+        if (pattern) {
+          filters.push(
+            or(
+              ilike(payments.providerReference, pattern),
+              ilike(invoices.invoiceNumber, pattern),
+              ilike(tenants.name, pattern),
+            )!,
+          );
+        }
         const whereClause = and(...filters);
 
         const [countRow] = await tx
           .select({ total: sql<number>`COUNT(*)::int` })
           .from(payments)
+          .innerJoin(tenants, eq(tenants.id, payments.tenantId))
+          .innerJoin(invoices, eq(invoices.id, payments.invoiceId))
           .where(whereClause);
         const total = countRow?.total ?? 0;
+
+        const orderExprs = resolveSortOrder(
+          {
+            amountMinor: payments.amountMinor,
+            status: payments.status,
+            provider: payments.provider,
+            paidAt: payments.paidAt,
+            createdAt: payments.createdAt,
+            invoiceNumber: invoices.invoiceNumber,
+            tenantName: tenants.name,
+          },
+          query.sortBy,
+          query.sortOrder,
+          desc(payments.createdAt),
+        );
 
         const rows = await tx
           .select({
@@ -125,7 +156,7 @@ export class PaymentsService {
           .innerJoin(tenants, eq(tenants.id, payments.tenantId))
           .innerJoin(invoices, eq(invoices.id, payments.invoiceId))
           .where(whereClause)
-          .orderBy(desc(payments.createdAt))
+          .orderBy(...orderExprs)
           .limit(query.limit)
           .offset(offset);
 
@@ -168,13 +199,40 @@ export class PaymentsService {
       }
       if (query.invoiceId) filters.push(eq(payments.invoiceId, query.invoiceId));
       if (query.status) filters.push(eq(payments.status, query.status));
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        filters.push(
+          or(
+            ilike(payments.providerReference, pattern),
+            ilike(invoices.invoiceNumber, pattern),
+            ilike(tenants.name, pattern),
+          )!,
+        );
+      }
 
       const whereClause = filters.length > 0 ? and(...filters) : undefined;
       const [countRow] = await tx
         .select({ total: sql<number>`COUNT(*)::int` })
         .from(payments)
+        .innerJoin(tenants, eq(tenants.id, payments.tenantId))
+        .innerJoin(invoices, eq(invoices.id, payments.invoiceId))
         .where(whereClause);
       const total = countRow?.total ?? 0;
+
+      const orderExprs = resolveSortOrder(
+        {
+          amountMinor: payments.amountMinor,
+          status: payments.status,
+          provider: payments.provider,
+          paidAt: payments.paidAt,
+          createdAt: payments.createdAt,
+          invoiceNumber: invoices.invoiceNumber,
+          tenantName: tenants.name,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(payments.createdAt),
+      );
 
       const rows = await tx
         .select({
@@ -186,7 +244,7 @@ export class PaymentsService {
         .innerJoin(tenants, eq(tenants.id, payments.tenantId))
         .innerJoin(invoices, eq(invoices.id, payments.invoiceId))
         .where(whereClause)
-        .orderBy(desc(payments.createdAt))
+        .orderBy(...orderExprs)
         .limit(query.limit)
         .offset(offset);
 

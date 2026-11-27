@@ -27,12 +27,14 @@ import {
   Input,
   Label,
   PageHeader,
+  PaginationBar,
   SelectField,
   StateBoundary,
   StatusBadge,
   Textarea,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { setActiveTenantId } from '../../../store/ui-slice';
@@ -59,10 +61,14 @@ export function KnowledgeExplorerView() {
   const canManage = permSet.has('knowledge.articles.manage');
   const isStaff = Boolean(me?.user.isPlatformStaff);
 
-  const [search, setSearch] = useState('');
   const [visibilityFilter, setVisibilityFilter] = useState<'ALL' | KnowledgeVisibility>('ALL');
   const [overdueOnly, setOverdueOnly] = useState(false);
   const [includeRetired, setIncludeRetired] = useState(false);
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'updatedAt',
+      initialSortOrder: 'desc',
+    });
 
   const [createOpen, setCreateOpen] = useState(false);
   const [categoryId, setCategoryId] = useState('');
@@ -82,12 +88,14 @@ export function KnowledgeExplorerView() {
   const articlesQuery = useGetKnowledgeArticlesQuery(
     {
       tenantId: resolvedTenantId,
-      page: 1,
-      limit: 50,
-      search: search.trim() || undefined,
+      page,
+      limit: 20,
+      search: debouncedSearch.trim() || undefined,
       visibility: visibilityFilter === 'ALL' ? undefined : visibilityFilter,
       overdueOnly: overdueOnly || undefined,
       includeRetired: includeRetired && canManage ? true : undefined,
+      sortBy,
+      sortOrder,
     },
     { skip: !resolvedTenantId },
   );
@@ -101,6 +109,7 @@ export function KnowledgeExplorerView() {
   const categories = categoriesQuery.data?.data ?? [];
   const filteredCatsForVisibility = categories.filter((c) => c.visibility === visibility);
   const articles = articlesQuery.data?.data ?? [];
+  const articlesPagination = articlesQuery.data?.meta?.pagination;
   const ackSummary = ackSummaryQuery.data?.data ?? [];
   const pendingAckCount = articles.filter(
     (a) => a.status === 'PUBLISHED' && a.requiresAcknowledgment && !a.userAcknowledgedCurrentVersion,
@@ -193,7 +202,11 @@ export function KnowledgeExplorerView() {
         <Card>
           <CardContent className="p-3.5">
             <p className="text-[11px] text-muted-foreground">Visible Articles</p>
-            <p className="text-lg font-semibold text-foreground">{articles.length}</p>
+            <p className="text-lg font-semibold text-foreground">
+              {articlesPagination && articlesPagination.type === 'offset'
+                ? articlesPagination.total
+                : articles.length}
+            </p>
           </CardContent>
         </Card>
         <Card>
@@ -227,7 +240,10 @@ export function KnowledgeExplorerView() {
           <SelectField
             size="sm"
             value={visibilityFilter}
-            onValueChange={(v) => setVisibilityFilter(v as 'ALL' | KnowledgeVisibility)}
+            onValueChange={(v) => {
+              setVisibilityFilter(v as 'ALL' | KnowledgeVisibility);
+              setPage(1);
+            }}
             options={[
               { value: 'ALL', label: 'All Permitted Scopes' },
               ...(isStaff
@@ -238,6 +254,22 @@ export function KnowledgeExplorerView() {
             className="w-44 text-xs"
             aria-label="Filter visibility"
           />
+          <SelectField
+            size="sm"
+            value={`${sortBy ?? 'updatedAt'}:${sortOrder}`}
+            onValueChange={(val) => {
+              const [nextField, nextOrder] = val.split(':') as [string, 'asc' | 'desc'];
+              sorting.onSortChange(nextField, nextOrder);
+            }}
+            options={[
+              { value: 'updatedAt:desc', label: 'Recently Updated' },
+              { value: 'createdAt:desc', label: 'Newest First' },
+              { value: 'title:asc', label: 'Title (A-Z)' },
+              { value: 'reviewDueAt:asc', label: 'Review Due (Soonest)' },
+            ]}
+            className="w-44 text-xs"
+            aria-label="Sort knowledge articles"
+          />
           <Label
             htmlFor="kb-filter-overdue"
             className="cursor-pointer gap-1.5 rounded-xl bg-muted/45 px-2.5 py-1.5 text-xs"
@@ -245,7 +277,10 @@ export function KnowledgeExplorerView() {
             <Checkbox
               id="kb-filter-overdue"
               checked={overdueOnly}
-              onCheckedChange={(checked) => setOverdueOnly(Boolean(checked))}
+              onCheckedChange={(checked) => {
+                setOverdueOnly(Boolean(checked));
+                setPage(1);
+              }}
             />
             <span>Overdue Review</span>
           </Label>
@@ -257,7 +292,10 @@ export function KnowledgeExplorerView() {
               <Checkbox
                 id="kb-filter-retired"
                 checked={includeRetired}
-                onCheckedChange={(checked) => setIncludeRetired(Boolean(checked))}
+                onCheckedChange={(checked) => {
+                  setIncludeRetired(Boolean(checked));
+                  setPage(1);
+                }}
               />
               <span>Include Retired</span>
             </Label>
@@ -330,6 +368,15 @@ export function KnowledgeExplorerView() {
               </Card>
             ))
           )}
+          {articlesPagination && articlesPagination.type === 'offset' ? (
+            <PaginationBar
+              standalone
+              page={articlesPagination.page}
+              totalPages={articlesPagination.totalPages}
+              total={articlesPagination.total}
+              onPageChange={setPage}
+            />
+          ) : null}
         </div>
       </StateBoundary>
 

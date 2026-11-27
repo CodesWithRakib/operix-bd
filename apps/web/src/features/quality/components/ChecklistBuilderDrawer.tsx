@@ -20,10 +20,12 @@ import {
   FormField,
   Input,
   Label,
+  PaginationBar,
   SelectField,
   StatusBadge,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import {
   useCreateQaTemplateMutation,
   useGetQaTemplatesQuery,
@@ -276,10 +278,20 @@ export function ChecklistBuilderModal({
   onClose: () => void;
 }) {
   const { tenantId } = useQualityTenantContext();
+  const { page, setPage, search, debouncedSearch, setSearch } = useTableQueryState({
+    initialSortBy: 'createdAt',
+    initialSortOrder: 'desc',
+  });
   const { data: templatesRes } = useGetQaTemplatesQuery(
-    { tenantId, limit: 50 },
+    {
+      tenantId,
+      page,
+      limit: 15,
+      search: debouncedSearch.trim() || undefined,
+    },
     { skip: !open || !tenantId },
   );
+  const templatesPagination = templatesRes?.meta?.pagination;
   const [createTemplate, { isLoading: isCreating }] = useCreateQaTemplateMutation();
   const [publishVersion, { isLoading: isPublishing }] = usePublishChecklistVersionMutation();
 
@@ -354,10 +366,22 @@ export function ChecklistBuilderModal({
           />
         ) : (
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-muted-foreground">
-                {templates.length} active template(s) configured
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground">
+                  {templatesPagination && templatesPagination.type === 'offset'
+                    ? templatesPagination.total
+                    : templates.length}{' '}
+                  template(s) configured
+                </span>
+                <Input
+                  aria-label="Search QA templates"
+                  placeholder="Search templates..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="h-8 w-44 text-xs"
+                />
+              </div>
               <Button
                 size="sm"
                 onClick={() => {
@@ -408,6 +432,15 @@ export function ChecklistBuilderModal({
                 </div>
               ))}
             </div>
+            {templatesPagination && templatesPagination.type === 'offset' ? (
+              <PaginationBar
+                standalone
+                page={templatesPagination.page}
+                totalPages={templatesPagination.totalPages}
+                total={templatesPagination.total}
+                onPageChange={setPage}
+              />
+            ) : null}
           </div>
         )}
       </DialogContent>

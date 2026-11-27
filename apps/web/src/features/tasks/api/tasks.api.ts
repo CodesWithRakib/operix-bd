@@ -12,6 +12,7 @@ import type {
   TasksQueryDto,
 } from '@operix/contracts';
 import { apiSlice } from '../../../store/api-slice';
+import { buildOffsetQueryString } from '../../../lib/query-params';
 
 export interface AssignableTaskStaffOption {
   userId: string;
@@ -36,22 +37,10 @@ export const tasksApi = apiSlice.injectEndpoints({
       PaginatedEnvelope<TaskDto>,
       Partial<TasksQueryDto> & { tenantId?: string }
     >({
-      query: ({ tenantId, ...params }) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.status) qs.set('status', params.status);
-        if (params.priority) qs.set('priority', params.priority);
-        if (params.taskType) qs.set('taskType', params.taskType);
-        if (params.assignedUserId) qs.set('assignedUserId', params.assignedUserId);
-        if (params.overdueOnly) qs.set('overdueOnly', 'true');
-        if (params.mineOnly) qs.set('mineOnly', 'true');
-        const q = qs.toString();
-        return {
-          url: `/tasks${q ? `?${q}` : ''}`,
-          ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
-        };
-      },
+      query: ({ tenantId, ...params }) => ({
+        url: `/tasks${buildOffsetQueryString(params)}`,
+        ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
+      }),
       providesTags: ['Tasks'],
     }),
 

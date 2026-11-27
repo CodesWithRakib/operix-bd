@@ -8,6 +8,7 @@ import type {
   PermissionKey,
 } from '@operix/contracts';
 import { Badge, PageHeader, Skeleton, ToggleGroup, ToggleGroupItem } from '@operix/ui';
+import { useDebouncedValue } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { setActiveTenantId } from '../../../store/ui-slice';
@@ -69,7 +70,9 @@ export function InboxShell({
     initialConversationId ? 'chat' : 'threads',
   );
 
+  const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 250);
   const [channelFilter, setChannelFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [priorityFilter, setPriorityFilter] = useState('ALL');
@@ -83,18 +86,21 @@ export function InboxShell({
     {
       tenantId: resolvedTenantId,
       queue,
-      page: 1,
-      limit: 50,
+      page,
+      limit: 40,
       channel: channelFilter === 'ALL' ? undefined : (channelFilter as never),
       status: statusFilter === 'ALL' ? undefined : (statusFilter as never),
       priority: priorityFilter === 'ALL' ? undefined : (priorityFilter as never),
       unreadOnly: unreadOnly || undefined,
-      search: search.trim() || undefined,
+      search: debouncedSearch.trim() || undefined,
     },
     { skip: !resolvedTenantId },
   );
 
   const conversations = convosQuery.data?.data ?? [];
+  const convosPagination = convosQuery.data?.meta?.pagination;
+  const convosOffsetMeta =
+    convosPagination && convosPagination.type === 'offset' ? convosPagination : null;
 
   useEffect(() => {
     if (!selectedConversationId && conversations.length > 0 && !initialConversationId) {
@@ -137,6 +143,7 @@ export function InboxShell({
   const handleQueueChange = useCallback(
     (nextQueue: ConversationPresetQueue) => {
       setQueue(nextQueue);
+      setPage(1);
       if (initialConversationId) {
         router.push(`/app/inbox/${nextQueue}`);
       }
@@ -240,15 +247,34 @@ export function InboxShell({
             isError={convosQuery.isError}
             onRetry={() => void convosQuery.refetch()}
             search={search}
-            onSearchChange={setSearch}
+            onSearchChange={(val) => {
+              setSearch(val);
+              setPage(1);
+            }}
             channelFilter={channelFilter}
-            onChannelFilterChange={setChannelFilter}
+            onChannelFilterChange={(val) => {
+              setChannelFilter(val);
+              setPage(1);
+            }}
             statusFilter={statusFilter}
-            onStatusFilterChange={setStatusFilter}
+            onStatusFilterChange={(val) => {
+              setStatusFilter(val);
+              setPage(1);
+            }}
             priorityFilter={priorityFilter}
-            onPriorityFilterChange={setPriorityFilter}
+            onPriorityFilterChange={(val) => {
+              setPriorityFilter(val);
+              setPage(1);
+            }}
             unreadOnly={unreadOnly}
-            onUnreadOnlyChange={setUnreadOnly}
+            onUnreadOnlyChange={(val) => {
+              setUnreadOnly(val);
+              setPage(1);
+            }}
+            currentPage={convosOffsetMeta?.page ?? page}
+            totalPages={convosOffsetMeta?.totalPages}
+            totalThreads={convosOffsetMeta?.total}
+            onPageChange={setPage}
           />
         </div>
 

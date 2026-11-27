@@ -20,6 +20,7 @@ import {
   type DataTableColumn,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { setActiveTenantId } from '../../../store/ui-slice';
@@ -59,6 +60,8 @@ export function buildProductColumns(params: {
     {
       key: 'name',
       header: 'Product & SKUs',
+      sortable: true,
+      sortKey: 'name',
       render: (p) => (
         <div className="space-y-1">
           <div className="flex items-center gap-2">
@@ -167,10 +170,13 @@ export function ProductsView({ mode }: { mode: 'staff' | 'portal' }) {
   const canReadCost = permSet.has('catalog.products.cost_read');
   const canAdjustStock = permSet.has('catalog.inventory.adjust');
 
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [lowStockOnly, setLowStockOnly] = useState(false);
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'createdAt',
+      initialSortOrder: 'desc',
+    });
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductListDto | null>(null);
@@ -188,7 +194,9 @@ export function ProductsView({ mode }: { mode: 'staff' | 'portal' }) {
       limit: 20,
       categoryId: categoryFilter || undefined,
       lowStockOnly: lowStockOnly || undefined,
-      search: search.trim() || undefined,
+      search: debouncedSearch.trim() || undefined,
+      sortBy,
+      sortOrder,
     },
     { skip: !resolvedTenantId },
   );
@@ -330,6 +338,7 @@ export function ProductsView({ mode }: { mode: 'staff' | 'portal' }) {
         data={items}
         columns={columns}
         getRowKey={(p) => p.id}
+        sorting={sorting}
         isLoading={productsQuery.isLoading}
         isForbidden={parsedErr?.status === 403}
         errorMessage={parsedErr?.message ?? null}

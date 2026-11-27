@@ -147,6 +147,8 @@ export class CustomersService {
         exactPhoneHash,
         channel: query.channel,
         includeMerged: query.includeMerged,
+        sortBy: query.sortBy,
+        sortOrder: query.sortOrder,
         limit: query.limit,
         offset,
       });

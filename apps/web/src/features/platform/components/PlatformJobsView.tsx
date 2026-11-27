@@ -32,6 +32,7 @@ import {
 import { Eye, RefreshCw, RotateCcw } from 'lucide-react';
 import { parseRtkError } from '../../../lib/auth-routing';
 import { formatDhakaDateTime } from '../../../lib/datetime';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import {
   useGetJobFailuresQuery,
   useGetQueueDepthsQuery,
@@ -41,10 +42,13 @@ import {
 const STATUS_ALL = 'ALL' as const;
 
 export function PlatformJobsView() {
-  const [page, setPage] = useState(1);
   const [queueFilter, setQueueFilter] = useState<string>(STATUS_ALL);
   const [statusFilter, setStatusFilter] = useState<string>(STATUS_ALL);
-  const [search, setSearch] = useState('');
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'createdAt',
+      initialSortOrder: 'desc',
+    });
 
   const [inspectTarget, setInspectTarget] = useState<JobFailureDto | null>(null);
   const [retryTarget, setRetryTarget] = useState<JobFailureDto | null>(null);
@@ -58,7 +62,9 @@ export function PlatformJobsView() {
     limit: 20,
     queueName: queueFilter === STATUS_ALL ? undefined : queueFilter,
     status: statusFilter === STATUS_ALL ? undefined : (statusFilter as JobFailureStatus),
-    search: search.trim() || undefined,
+    search: debouncedSearch.trim() || undefined,
+    sortBy,
+    sortOrder,
   });
   const [retryJobFailure, { isLoading: isRetrying }] = useRetryJobFailureMutation();
 
@@ -94,8 +100,10 @@ export function PlatformJobsView() {
 
   const columns: DataTableColumn<JobFailureDto>[] = [
     {
-      key: 'queue',
+      key: 'queueName',
       header: 'Queue & Job',
+      sortable: true,
+      sortKey: 'queueName',
       render: (row) => (
         <div className="space-y-0.5">
           <div className="flex items-center gap-1.5">
@@ -118,8 +126,10 @@ export function PlatformJobsView() {
       ),
     },
     {
-      key: 'error',
+      key: 'createdAt',
       header: 'Failure Details',
+      sortable: true,
+      sortKey: 'createdAt',
       render: (row) => (
         <div className="max-w-72 space-y-0.5">
           <p className="truncate text-xs text-rose-700 dark:text-rose-300" title={row.errorMessage}>
@@ -134,6 +144,8 @@ export function PlatformJobsView() {
     {
       key: 'status',
       header: 'Status',
+      sortable: true,
+      sortKey: 'status',
       render: (row) => (
         <div className="space-y-0.5">
           <StatusBadge status={row.status} />
@@ -277,6 +289,7 @@ export function PlatformJobsView() {
         data={failures}
         columns={columns}
         getRowKey={(r) => r.id}
+        sorting={sorting}
         isLoading={failuresQuery.isLoading}
         isForbidden={parsedErr?.status === 403}
         errorMessage={parsedErr && parsedErr.status !== 403 ? parsedErr.message : null}

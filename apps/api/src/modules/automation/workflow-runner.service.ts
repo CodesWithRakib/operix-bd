@@ -11,8 +11,12 @@ import {
   type WorkflowRunDto,
   type WorkflowRunsQueryDto,
 } from '@operix/contracts';
-import { and, count, desc, eq } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, or, type SQL } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import {
+  buildSearchPattern,
+  resolveSortOrder,
+} from '../../common/helpers/list-query.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
 import {
@@ -44,12 +48,21 @@ export class WorkflowRunnerService {
     query: WorkflowRunsQueryDto,
   ): Promise<PaginatedResult<WorkflowRunDto>> {
     return this.tenantDb.withTenant(tenantId, async (tx) => {
-      const conds = [eq(automationRuns.tenantId, tenantId)];
+      const conds: SQL[] = [eq(automationRuns.tenantId, tenantId)];
       if (query.status) {
         conds.push(eq(automationRuns.status, query.status));
       }
       if (query.workflowId) {
         conds.push(eq(automationVersions.workflowId, query.workflowId));
+      }
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        conds.push(
+          or(
+            ilike(automationWorkflows.name, pattern),
+            ilike(automationRuns.errorMessage, pattern),
+          )!,
+        );
       }
 
       const [{ total }] = (await tx
@@ -59,9 +72,26 @@ export class WorkflowRunnerService {
           automationVersions,
           eq(automationVersions.id, automationRuns.workflowVersionId),
         )
+        .innerJoin(
+          automationWorkflows,
+          eq(automationWorkflows.id, automationVersions.workflowId),
+        )
         .where(and(...conds))) as [{ total: number }];
 
       const offset = (query.page - 1) * query.limit;
+      const orderExprs = resolveSortOrder(
+        {
+          workflowName: automationWorkflows.name,
+          status: automationRuns.status,
+          depth: automationRuns.depth,
+          startedAt: automationRuns.startedAt,
+          finishedAt: automationRuns.finishedAt,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(automationRuns.startedAt),
+      );
+
       const rows = await tx
         .select({
           run: automationRuns,
@@ -79,7 +109,7 @@ export class WorkflowRunnerService {
           eq(automationWorkflows.id, automationVersions.workflowId),
         )
         .where(and(...conds))
-        .orderBy(desc(automationRuns.startedAt))
+        .orderBy(...orderExprs)
         .limit(query.limit)
         .offset(offset);
 

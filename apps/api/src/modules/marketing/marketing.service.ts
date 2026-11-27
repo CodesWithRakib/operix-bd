@@ -11,8 +11,13 @@ import {
   type ReferralRewardStatus,
   type ReferralsQueryDto,
 } from '@operix/contracts';
-import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import {
+  buildPaginationMeta,
+  buildSearchPattern,
+  resolveSortOrder,
+} from '../../common/helpers/list-query.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
 import {
@@ -33,18 +38,54 @@ export class MarketingService {
   ) {}
 
   async listCampaigns(query: CampaignsQueryDto): Promise<CampaignSummaryReportDto> {
+    const offset = (query.page - 1) * query.limit;
+
     return this.tenantDb.withPlatformScope(async (tx) => {
-      const filters = [];
+      const filters: SQL[] = [];
       if (query.status) {
         filters.push(eq(campaigns.status, query.status));
       }
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        filters.push(
+          or(
+            ilike(campaigns.name, pattern),
+            ilike(campaigns.channel, pattern),
+            ilike(campaigns.utmCampaign, pattern),
+          )!,
+        );
+      }
+
+      const whereClause = filters.length > 0 ? and(...filters) : undefined;
+      const [countRow] = await tx
+        .select({ total: sql<number>`COUNT(*)::int` })
+        .from(campaigns)
+        .where(whereClause);
+      const total = countRow?.total ?? 0;
+
+      const orderExprs = resolveSortOrder(
+        {
+          name: campaigns.name,
+          channel: campaigns.channel,
+          budgetMinor: campaigns.budgetMinor,
+          spendMinor: campaigns.spendMinor,
+          startsAt: campaigns.startsAt,
+          status: campaigns.status,
+          createdAt: campaigns.createdAt,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(campaigns.startsAt),
+        desc(campaigns.createdAt),
+      );
 
       const campaignRows = await tx
         .select()
         .from(campaigns)
-        .where(filters.length > 0 ? and(...filters) : undefined)
-        .orderBy(desc(campaigns.startsAt), desc(campaigns.createdAt))
-        .limit(query.limit);
+        .where(whereClause)
+        .orderBy(...orderExprs)
+        .limit(query.limit)
+        .offset(offset);
 
       const ids = campaignRows.map((c) => c.id);
       const links =
@@ -101,6 +142,7 @@ export class MarketingService {
       return {
         campaigns: metrics,
         unattributedLeadsCount: unattributedRow?.count ?? 0,
+        pagination: buildPaginationMeta(query.page, query.limit, total),
       };
     });
   }
@@ -239,17 +281,42 @@ export class MarketingService {
     const offset = (query.page - 1) * query.limit;
 
     return this.tenantDb.withPlatformScope(async (tx) => {
-      const filters = [];
+      const filters: SQL[] = [];
       if (query.rewardStatus) {
         filters.push(eq(referrals.rewardStatus, query.rewardStatus));
+      }
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        filters.push(
+          or(
+            ilike(referrals.referrerName, pattern),
+            ilike(leads.businessName, pattern),
+            ilike(tenants.name, pattern),
+          )!,
+        );
       }
 
       const whereClause = filters.length > 0 ? and(...filters) : undefined;
       const [countRow] = await tx
         .select({ total: sql<number>`COUNT(*)::int` })
         .from(referrals)
+        .innerJoin(leads, eq(leads.id, referrals.referredLeadId))
+        .leftJoin(tenants, eq(tenants.id, referrals.referrerTenantId))
         .where(whereClause);
       const total = countRow?.total ?? 0;
+
+      const orderExprs = resolveSortOrder(
+        {
+          referrerName: referrals.referrerName,
+          referredBusinessName: leads.businessName,
+          rewardStatus: referrals.rewardStatus,
+          rewardAmountMinor: referrals.rewardAmountMinor,
+          createdAt: referrals.createdAt,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(referrals.createdAt),
+      );
 
       const rows = await tx
         .select({
@@ -262,7 +329,7 @@ export class MarketingService {
         .innerJoin(leads, eq(leads.id, referrals.referredLeadId))
         .leftJoin(tenants, eq(tenants.id, referrals.referrerTenantId))
         .where(whereClause)
-        .orderBy(desc(referrals.createdAt))
+        .orderBy(...orderExprs)
         .limit(query.limit)
         .offset(offset);
 

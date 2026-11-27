@@ -11,17 +11,12 @@ import type {
   SuccessEnvelope,
 } from '@operix/contracts';
 import { apiSlice } from '../../../store/api-slice';
+import { buildOffsetQueryString } from '../../../lib/query-params';
 
 export const marketingApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
     getCampaigns: builder.query<SuccessEnvelope<CampaignSummaryReportDto>, Partial<CampaignsQueryDto>>({
-      query: (params) => {
-        const qs = new URLSearchParams();
-        if (params.status) qs.set('status', params.status);
-        if (params.limit) qs.set('limit', String(params.limit));
-        const queryString = qs.toString();
-        return `/marketing/campaigns${queryString ? `?${queryString}` : ''}`;
-      },
+      query: (params) => `/marketing/campaigns${buildOffsetQueryString(params)}`,
       providesTags: ['Campaigns'],
     }),
     createCampaign: builder.mutation<
@@ -47,14 +42,7 @@ export const marketingApi = apiSlice.injectEndpoints({
       invalidatesTags: ['Campaigns', 'AuditLogs'],
     }),
     getReferrals: builder.query<PaginatedEnvelope<ReferralDto>, Partial<ReferralsQueryDto>>({
-      query: (params) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.rewardStatus) qs.set('rewardStatus', params.rewardStatus);
-        const queryString = qs.toString();
-        return `/marketing/referrals${queryString ? `?${queryString}` : ''}`;
-      },
+      query: (params) => `/marketing/referrals${buildOffsetQueryString(params)}`,
       providesTags: ['Referrals'],
     }),
     createReferral: builder.mutation<

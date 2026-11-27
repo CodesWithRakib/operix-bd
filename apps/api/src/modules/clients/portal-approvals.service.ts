@@ -8,8 +8,12 @@ import {
   type PortalApprovalsQueryDto,
   type PortalApprovalsSummaryDto,
 } from '@operix/contracts';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import {
+  buildSearchPattern,
+  resolveSortOrder,
+} from '../../common/helpers/list-query.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
 import {
@@ -107,12 +111,22 @@ export class PortalApprovalsService {
     const offset = (query.page - 1) * query.limit;
 
     return this.tenantDb.withTenant(tenantId, async (tx) => {
-      const filters = [eq(clientApprovals.tenantId, tenantId)];
+      const filters: SQL[] = [eq(clientApprovals.tenantId, tenantId)];
       if (query.status) {
         filters.push(eq(clientApprovals.status, query.status));
       }
       if (query.approvalType) {
         filters.push(eq(clientApprovals.approvalType, query.approvalType));
+      }
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        filters.push(
+          or(
+            ilike(clientApprovals.approvalType, pattern),
+            ilike(clientApprovals.entityType, pattern),
+            ilike(clientApprovals.decisionReason, pattern),
+          )!,
+        );
       }
       const whereClause = and(...filters);
 
@@ -122,14 +136,25 @@ export class PortalApprovalsService {
         .where(whereClause);
       const total = countRow?.total ?? 0;
 
+      const orderExprs = resolveSortOrder(
+        {
+          approvalType: clientApprovals.approvalType,
+          entityType: clientApprovals.entityType,
+          status: clientApprovals.status,
+          decisionAt: clientApprovals.decisionAt,
+          createdAt: clientApprovals.createdAt,
+        },
+        query.sortBy,
+        query.sortOrder,
+        sql`CASE WHEN ${clientApprovals.status} = 'PENDING' THEN 0 ELSE 1 END`,
+        desc(clientApprovals.createdAt),
+      );
+
       const rows = await tx
         .select()
         .from(clientApprovals)
         .where(whereClause)
-        .orderBy(
-          sql`CASE WHEN ${clientApprovals.status} = 'PENDING' THEN 0 ELSE 1 END`,
-          desc(clientApprovals.createdAt),
-        )
+        .orderBy(...orderExprs)
         .limit(query.limit)
         .offset(offset);
 

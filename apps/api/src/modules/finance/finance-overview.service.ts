@@ -4,8 +4,11 @@ import type {
   ClientProfitabilityDto,
   FinanceAgingBucketDto,
   FinanceOverviewDto,
+  ProfitabilityQueryDto,
 } from '@operix/contracts';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { buildPaginationMeta, buildSearchPattern } from '../../common/helpers/list-query.helper.js';
+import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import {
   employees,
   expenses,
@@ -167,8 +170,19 @@ export class FinanceOverviewService {
     });
   }
 
-  async getClientProfitability(onlyTenantId?: string | null): Promise<ClientProfitabilityDto[]> {
+  async getClientProfitability(
+    query: ProfitabilityQueryDto = { page: 1, limit: 20, sortOrder: 'desc' },
+  ): Promise<PaginatedResult<ClientProfitabilityDto>> {
     return this.tenantDb.withSystemBypass(async (tx) => {
+      const tenantFilters: SQL[] = [];
+      if (query.tenantId) {
+        tenantFilters.push(eq(tenants.id, query.tenantId));
+      }
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        tenantFilters.push(or(ilike(tenants.name, pattern), ilike(plans.name, pattern))!);
+      }
+
       const tenantRows = await tx
         .select({
           tenantId: tenants.id,
@@ -180,7 +194,7 @@ export class FinanceOverviewService {
         .from(tenants)
         .leftJoin(subscriptions, eq(subscriptions.tenantId, tenants.id))
         .leftJoin(plans, eq(plans.id, subscriptions.planId))
-        .where(onlyTenantId ? eq(tenants.id, onlyTenantId) : undefined);
+        .where(tenantFilters.length > 0 ? and(...tenantFilters) : undefined);
 
       const invoiceAggRows = await tx
         .select({
@@ -293,7 +307,37 @@ export class FinanceOverviewService {
         });
       }
 
-      return results;
+      const sortDir = query.sortOrder === 'asc' ? 1 : -1;
+      const sortBy = query.sortBy ?? 'netContributionMinor';
+      results.sort((a, b) => {
+        switch (sortBy) {
+          case 'tenantName':
+            return sortDir * a.tenantName.localeCompare(b.tenantName);
+          case 'saasMrrMinor':
+            return sortDir * (a.saasMrrMinor - b.saasMrrMinor);
+          case 'saasInvoicedMinor':
+            return sortDir * (a.saasInvoicedMinor - b.saasInvoicedMinor);
+          case 'saasCollectedMinor':
+            return sortDir * (a.saasCollectedMinor - b.saasCollectedMinor);
+          case 'allocatedStaffCostMinor':
+            return sortDir * (a.allocatedStaffCostMinor - b.allocatedStaffCostMinor);
+          case 'directExpensesMinor':
+            return sortDir * (a.directExpensesMinor - b.directExpensesMinor);
+          case 'marginPercent':
+            return sortDir * (a.marginPercent - b.marginPercent);
+          case 'assignedStaffCount':
+            return sortDir * (a.assignedStaffCount - b.assignedStaffCount);
+          case 'netContributionMinor':
+          default:
+            return sortDir * (a.netContributionMinor - b.netContributionMinor);
+        }
+      });
+
+      const total = results.length;
+      const offset = (query.page - 1) * query.limit;
+      const pageItems = results.slice(offset, offset + query.limit);
+
+      return new PaginatedResult(pageItems, buildPaginationMeta(query.page, query.limit, total));
     });
   }
 }

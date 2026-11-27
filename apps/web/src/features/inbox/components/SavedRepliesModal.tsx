@@ -13,8 +13,10 @@ import {
   DialogTitle,
   Input,
   Label,
+  PaginationBar,
   Textarea,
 } from '@operix/ui';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import {
   useCreateSavedReplyMutation,
   useDeleteSavedReplyMutation,
@@ -34,14 +36,21 @@ export function SavedRepliesModal({
   canManage,
   onInsertReply,
 }: SavedRepliesModalProps) {
-  const [search, setSearch] = useState('');
+  const { page, setPage, search, debouncedSearch, setSearch } = useTableQueryState({
+    initialSortBy: 'shortcut',
+    initialSortOrder: 'asc',
+  });
   const [shortcut, setShortcut] = useState('');
   const [title, setTitle] = useState('');
   const [bodyEn, setBodyEn] = useState('');
   const [bodyBn, setBodyBn] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
 
-  const repliesQuery = useGetSavedRepliesQuery({ limit: 50, search }, { skip: !open });
+  const repliesQuery = useGetSavedRepliesQuery(
+    { page, limit: 20, search: debouncedSearch.trim() || undefined },
+    { skip: !open },
+  );
+  const repliesPagination = repliesQuery.data?.meta?.pagination;
   const [createSavedReply, createState] = useCreateSavedReplyMutation();
   const [deleteSavedReply] = useDeleteSavedReplyMutation();
 
@@ -150,6 +159,16 @@ export function SavedRepliesModal({
               ))
             )}
           </div>
+
+          {repliesPagination && repliesPagination.type === 'offset' ? (
+            <PaginationBar
+              standalone
+              page={repliesPagination.page}
+              totalPages={repliesPagination.totalPages}
+              total={repliesPagination.total}
+              onPageChange={setPage}
+            />
+          ) : null}
 
           {canManage ? (
             <form onSubmit={handleCreate} className="space-y-2 rounded-xl border border-border/35 p-3">

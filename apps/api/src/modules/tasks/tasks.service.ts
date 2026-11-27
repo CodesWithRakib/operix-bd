@@ -13,8 +13,12 @@ import type {
   TaskStatus,
   TaskType,
 } from '@operix/contracts';
-import { and, asc, desc, eq, inArray, lt, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, lt, or, sql } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import {
+  buildSearchPattern,
+  resolveSortOrder,
+} from '../../common/helpers/list-query.helper.js';
 import {
   hasStaffTenantAccess,
   listAssignableStaffForTenant,
@@ -103,6 +107,10 @@ export class TasksService {
           ),
         );
       }
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        filters.push(or(ilike(tasks.title, pattern), ilike(tasks.description, pattern))!);
+      }
 
       const whereClause = and(...filters);
       const [countRow] = await tx
@@ -111,11 +119,25 @@ export class TasksService {
         .where(whereClause);
       const total = countRow?.total ?? 0;
 
+      const orderExprs = resolveSortOrder(
+        {
+          title: tasks.title,
+          taskType: tasks.taskType,
+          priority: tasks.priority,
+          status: tasks.status,
+          dueAt: tasks.dueAt,
+          createdAt: tasks.createdAt,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(tasks.createdAt),
+      );
+
       const rows = await tx
         .select()
         .from(tasks)
         .where(whereClause)
-        .orderBy(desc(tasks.createdAt))
+        .orderBy(...orderExprs)
         .limit(query.limit)
         .offset(offset);
 

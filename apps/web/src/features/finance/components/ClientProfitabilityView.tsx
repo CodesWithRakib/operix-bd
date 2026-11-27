@@ -10,6 +10,7 @@ import {
   CardHeader,
   CardTitle,
   DataTable,
+  Input,
   PageHeader,
   StateBoundary,
   StatusBadge,
@@ -17,17 +18,34 @@ import {
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
 import { formatMoney } from '../../../lib/money';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetFinanceProfitabilityQuery } from '../api/finance.api';
 
 export function ClientProfitabilityView() {
-  const profQuery = useGetFinanceProfitabilityQuery({});
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'netContributionMinor',
+      initialSortOrder: 'desc',
+    });
+
+  const profQuery = useGetFinanceProfitabilityQuery({
+    page,
+    limit: 20,
+    search: debouncedSearch.trim() || undefined,
+    sortBy,
+    sortOrder,
+  });
   const rows = profQuery.data?.data ?? [];
+  const pagination = profQuery.data?.meta?.pagination;
+  const totalCount = pagination && 'total' in pagination ? pagination.total : rows.length;
   const err = parseRtkError(profQuery.error);
 
   const columns: DataTableColumn<ClientProfitabilityDto>[] = [
     {
       key: 'tenantName',
       header: 'Client Workspace',
+      sortable: true,
+      defaultSortOrder: 'asc',
       render: (row) => (
         <div>
           <p className="text-xs font-medium">{row.tenantName}</p>
@@ -45,8 +63,10 @@ export function ClientProfitabilityView() {
       ),
     },
     {
-      key: 'saasMrr',
+      key: 'saasMrrMinor',
       header: 'SaaS MRR / Invoiced',
+      sortable: true,
+      defaultSortOrder: 'desc',
       className: 'text-right',
       render: (row) => (
         <div className="text-xs tabular-nums">
@@ -58,8 +78,10 @@ export function ClientProfitabilityView() {
       ),
     },
     {
-      key: 'staffCost',
+      key: 'allocatedStaffCostMinor',
       header: 'Allocated Staff Cost',
+      sortable: true,
+      defaultSortOrder: 'desc',
       className: 'text-right',
       render: (row) => (
         <div className="text-xs tabular-nums">
@@ -71,16 +93,20 @@ export function ClientProfitabilityView() {
       ),
     },
     {
-      key: 'directExp',
+      key: 'directExpensesMinor',
       header: 'Direct Expenses',
+      sortable: true,
+      defaultSortOrder: 'desc',
       className: 'text-right',
       render: (row) => (
         <span className="text-xs tabular-nums">{formatMoney(row.directExpensesMinor)}</span>
       ),
     },
     {
-      key: 'contribution',
+      key: 'netContributionMinor',
       header: 'Net Contribution',
+      sortable: true,
+      defaultSortOrder: 'desc',
       className: 'text-right',
       render: (row) => (
         <div className="text-xs tabular-nums">
@@ -107,9 +133,18 @@ export function ClientProfitabilityView() {
           title="Client Contribution Profitability (P&L)"
           description="Per-client SaaS service contribution: SaaS Revenue minus Allocated Staff Cost minus Direct Expenses (seller COD strictly excluded)."
           actions={
-            <Button asChild variant="outline" size="sm">
-              <Link href="/app/finance/overview">← Finance Overview</Link>
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                aria-label="Search client profitability"
+                className="h-8 w-56 text-xs"
+                placeholder="Search client or plan..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              <Button asChild variant="outline" size="sm">
+                <Link href="/app/finance/overview">← Finance Overview</Link>
+              </Button>
+            </div>
           }
         />
 
@@ -123,7 +158,7 @@ export function ClientProfitabilityView() {
         <Card>
           <CardHeader>
             <CardTitle className="text-sm font-semibold">
-              Workspace Profitability Breakdown ({rows.length})
+              Workspace Profitability Breakdown ({totalCount})
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
@@ -134,6 +169,17 @@ export function ClientProfitabilityView() {
               getRowKey={(r) => r.tenantId}
               emptyTitle="No tenant workspaces available"
               emptyDescription="Onboarded client workspaces and SaaS subscriptions will appear here."
+              sorting={sorting}
+              pagination={
+                pagination && pagination.type === 'offset'
+                  ? {
+                      page: pagination.page,
+                      totalPages: pagination.totalPages,
+                      total: pagination.total,
+                      onPageChange: setPage,
+                    }
+                  : null
+              }
             />
           </CardContent>
         </Card>

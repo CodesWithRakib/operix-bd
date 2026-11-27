@@ -7,8 +7,12 @@ import type {
   ClockOutDto,
   CorrectAttendanceDto,
 } from '@operix/contracts';
-import { and, desc, eq, gte, isNull, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, ilike, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import {
+  buildSearchPattern,
+  resolveSortOrder,
+} from '../../common/helpers/list-query.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
 import {
@@ -45,7 +49,7 @@ export class AttendanceService {
     const canManage = principal.effectivePermissions.has('workforce.shifts.manage');
 
     return this.tenantDb.withPlatformScope(async (tx) => {
-      const filters = [];
+      const filters: SQL[] = [];
       if (!canManage) {
         filters.push(eq(employees.userId, principal.userId));
       } else if (query.employeeId) {
@@ -54,6 +58,12 @@ export class AttendanceService {
       if (query.dateFrom) filters.push(gte(attendanceRecords.workDate, query.dateFrom));
       if (query.dateTo) filters.push(lte(attendanceRecords.workDate, query.dateTo));
       if (query.status) filters.push(eq(attendanceRecords.status, query.status));
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        filters.push(
+          or(ilike(users.fullName, pattern), ilike(employees.employeeCode, pattern))!,
+        );
+      }
 
       const whereClause = filters.length > 0 ? and(...filters) : undefined;
 
@@ -61,8 +71,23 @@ export class AttendanceService {
         .select({ total: sql<number>`COUNT(*)::int` })
         .from(attendanceRecords)
         .innerJoin(employees, eq(employees.id, attendanceRecords.employeeId))
+        .innerJoin(users, eq(users.id, employees.userId))
         .where(whereClause);
       const total = countRow?.total ?? 0;
+
+      const orderExprs = resolveSortOrder(
+        {
+          workDate: attendanceRecords.workDate,
+          clockInAt: attendanceRecords.clockInAt,
+          status: attendanceRecords.status,
+          employeeName: users.fullName,
+          employeeCode: employees.employeeCode,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(attendanceRecords.workDate),
+        desc(attendanceRecords.clockInAt),
+      );
 
       const rows = await tx
         .select({
@@ -74,7 +99,7 @@ export class AttendanceService {
         .innerJoin(employees, eq(employees.id, attendanceRecords.employeeId))
         .innerJoin(users, eq(users.id, employees.userId))
         .where(whereClause)
-        .orderBy(desc(attendanceRecords.workDate), desc(attendanceRecords.clockInAt))
+        .orderBy(...orderExprs)
         .limit(query.limit)
         .offset(offset);
 

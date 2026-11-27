@@ -1,8 +1,8 @@
 import { z } from 'zod';
+import { OffsetPaginationQuerySchema } from './envelopes.js';
 import { PriorityLevelSchema, TaskStatusSchema, TaskTypeSchema } from './enums.js';
 
-export const TasksQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
+export const TasksQuerySchema = OffsetPaginationQuerySchema.extend({
   limit: z.coerce.number().int().min(1).max(100).default(50),
   status: TaskStatusSchema.optional(),
   priority: PriorityLevelSchema.optional(),

@@ -20,6 +20,10 @@ import type {
 import { Queue } from 'bullmq';
 import { and, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import {
+  buildSearchPattern,
+  resolveSortOrder,
+} from '../../common/helpers/list-query.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
 import { ApiEnvService } from '../../core/config/core-config.module.js';
@@ -117,8 +121,8 @@ export class JobRecoveryService implements OnModuleDestroy {
       if (query.status) {
         filters.push(eq(jobFailures.status, query.status));
       }
-      if (query.search?.trim()) {
-        const pattern = `%${query.search.trim()}%`;
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
         const searchCond = or(
           ilike(jobFailures.jobId, pattern),
           ilike(jobFailures.jobName, pattern),
@@ -126,6 +130,17 @@ export class JobRecoveryService implements OnModuleDestroy {
         );
         if (searchCond) filters.push(searchCond);
       }
+      const orderBy = resolveSortOrder(
+        {
+          createdAt: jobFailures.createdAt,
+          queueName: jobFailures.queueName,
+          status: jobFailures.status,
+          attemptsMade: jobFailures.attemptsMade,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(jobFailures.createdAt),
+      );
       const whereClause = filters.length > 0 ? and(...filters) : undefined;
 
       const [countRow] = await tx
@@ -144,7 +159,7 @@ export class JobRecoveryService implements OnModuleDestroy {
         .leftJoin(tenants, eq(tenants.id, jobFailures.tenantId))
         .leftJoin(users, eq(users.id, jobFailures.retriedBy))
         .where(whereClause)
-        .orderBy(desc(jobFailures.createdAt))
+        .orderBy(...orderBy)
         .limit(query.limit)
         .offset(offset);
 

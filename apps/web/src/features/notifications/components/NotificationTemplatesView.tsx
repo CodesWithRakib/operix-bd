@@ -20,6 +20,7 @@ import {
   Input,
   Label,
   PageHeader,
+  PaginationBar,
   SelectField,
   StateBoundary,
   Switch,
@@ -27,6 +28,7 @@ import {
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
 import { formatDhakaDateTime } from '../../../lib/datetime';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import { useAppSelector } from '../../../store/hooks';
 import {
@@ -44,12 +46,6 @@ export function NotificationTemplatesView() {
     me?.permissions.some((p) => p.key === 'notifications.templates.manage'),
   );
 
-  const templatesQuery = useGetNotificationTemplatesQuery(
-    resolvedTenantId ? { tenantId: resolvedTenantId } : undefined,
-    { skip: !me || !canManage },
-  );
-  const [upsertTemplate, upsertState] = useUpsertNotificationTemplateMutation();
-
   const [eventKey, setEventKey] = useState('order_created');
   const [channel, setChannel] = useState<NotificationChannel>('EMAIL');
   const [locale, setLocale] = useState<'en' | 'bn'>('en');
@@ -63,12 +59,29 @@ export function NotificationTemplatesView() {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
 
+  const { page, setPage, search, debouncedSearch, setSearch } = useTableQueryState({
+    initialSortBy: 'eventKey',
+    initialSortOrder: 'asc',
+  });
+
+  const templatesQuery = useGetNotificationTemplatesQuery(
+    {
+      tenantId: resolvedTenantId,
+      page,
+      limit: 25,
+      channel: channelFilter === 'ALL' ? undefined : (channelFilter as NotificationChannel),
+      search: debouncedSearch.trim() || undefined,
+      sortBy: 'eventKey',
+      sortOrder: 'asc',
+    },
+    { skip: !me || !canManage },
+  );
+  const [upsertTemplate, upsertState] = useUpsertNotificationTemplateMutation();
+
   const parsedErr = parseRtkError(templatesQuery.error);
-  const allTemplates = templatesQuery.data?.data ?? [];
-  const filteredTemplates =
-    channelFilter === 'ALL'
-      ? allTemplates
-      : allTemplates.filter((item) => item.channel === channelFilter);
+  const templates = templatesQuery.data?.data ?? [];
+  const pagination = templatesQuery.data?.meta?.pagination;
+  const totalCount = pagination && 'total' in pagination ? pagination.total : templates.length;
 
   const loadTemplateIntoEditor = (tpl: NotificationTemplateDto) => {
     setEventKey(tpl.eventKey);
@@ -234,62 +247,84 @@ export function NotificationTemplatesView() {
           </Card>
 
           <Card className="lg:col-span-2">
-            <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+            <CardHeader className="flex flex-wrap items-center justify-between gap-2 pb-2">
               <CardTitle className="flex items-center gap-2 text-sm">
                 <FileText className="h-4 w-4 text-primary" aria-hidden="true" />
-                <span>{t('templatesCatalogTitle')} ({filteredTemplates.length})</span>
+                <span>{t('templatesCatalogTitle')} ({totalCount})</span>
               </CardTitle>
-              <div className="w-40">
-                <SelectField
-                  size="sm"
-                  aria-label={t('channelLabel')}
-                  value={channelFilter}
-                  onValueChange={setChannelFilter}
-                  options={[
-                    { value: 'ALL', label: t('allChannels') },
-                    ...NotificationChannelSchema.options.map((ch) => ({
-                      value: ch,
-                      label: ch,
-                    })),
-                  ]}
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  aria-label="Search templates"
+                  className="h-8 w-48 text-xs"
+                  placeholder="Search event key or text..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
                 />
+                <div className="w-40">
+                  <SelectField
+                    size="sm"
+                    aria-label={t('channelLabel')}
+                    value={channelFilter}
+                    onValueChange={(v) => {
+                      setChannelFilter(v);
+                      setPage(1);
+                    }}
+                    options={[
+                      { value: 'ALL', label: t('allChannels') },
+                      ...NotificationChannelSchema.options.map((ch) => ({
+                        value: ch,
+                        label: ch,
+                      })),
+                    ]}
+                  />
+                </div>
               </div>
             </CardHeader>
-            <CardContent className="divide-y divide-border/50 text-xs">
-              {filteredTemplates.map((tpl) => (
-                <div
-                  key={tpl.id}
-                  className="flex flex-wrap items-start justify-between gap-3 py-2.5"
-                >
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-mono font-medium text-foreground">{tpl.eventKey}</span>
-                      <Badge tone="info">{tpl.channel}</Badge>
-                      <Badge tone="neutral">{tpl.locale.toUpperCase()}</Badge>
-                      <Badge tone={tpl.tenantId ? 'warning' : 'success'}>
-                        {tpl.tenantId ? 'Tenant Override' : 'Global Default'}
-                      </Badge>
-                    </div>
-                    {tpl.subject ? (
-                      <p className="font-medium text-foreground">{tpl.subject}</p>
-                    ) : null}
-                    <p className="line-clamp-2 text-[11px] text-muted-foreground">
-                      {tpl.bodyTemplate}
-                    </p>
-                    <p className="text-[10px] text-muted-foreground">
-                      {formatDhakaDateTime(tpl.updatedAt)}
-                    </p>
-                  </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => loadTemplateIntoEditor(tpl)}
+            <CardContent className="p-0">
+              <div className="divide-y divide-border/50 px-6 text-xs">
+                {templates.map((tpl) => (
+                  <div
+                    key={tpl.id}
+                    className="flex flex-wrap items-start justify-between gap-3 py-2.5"
                   >
-                    {t('edit')}
-                  </Button>
-                </div>
-              ))}
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-mono font-medium text-foreground">{tpl.eventKey}</span>
+                        <Badge tone="info">{tpl.channel}</Badge>
+                        <Badge tone="neutral">{tpl.locale.toUpperCase()}</Badge>
+                        <Badge tone={tpl.tenantId ? 'warning' : 'success'}>
+                          {tpl.tenantId ? 'Tenant Override' : 'Global Default'}
+                        </Badge>
+                      </div>
+                      {tpl.subject ? (
+                        <p className="font-medium text-foreground">{tpl.subject}</p>
+                      ) : null}
+                      <p className="line-clamp-2 text-[11px] text-muted-foreground">
+                        {tpl.bodyTemplate}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {formatDhakaDateTime(tpl.updatedAt)}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => loadTemplateIntoEditor(tpl)}
+                    >
+                      {t('edit')}
+                    </Button>
+                  </div>
+                ))}
+              </div>
+              {pagination && pagination.type === 'offset' ? (
+                <PaginationBar
+                  page={pagination.page}
+                  totalPages={pagination.totalPages}
+                  total={pagination.total}
+                  onPageChange={setPage}
+                />
+              ) : null}
             </CardContent>
           </Card>
         </div>

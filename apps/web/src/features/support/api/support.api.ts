@@ -16,6 +16,7 @@ import type {
   UpdateTicketStatusDto,
 } from '@operix/contracts';
 import { apiSlice } from '../../../store/api-slice';
+import { buildOffsetQueryString } from '../../../lib/query-params';
 
 interface TenantScoped {
   tenantId?: string;
@@ -35,24 +36,10 @@ export const supportApi = apiSlice.injectEndpoints({
       PaginatedEnvelope<TicketSummaryDto>,
       Partial<TicketsQueryDto> & TenantScoped
     >({
-      query: ({ tenantId, ...params }) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.status) qs.set('status', params.status);
-        if (params.priority) qs.set('priority', params.priority);
-        if (params.category) qs.set('category', params.category);
-        if (params.assignedUserId) qs.set('assignedUserId', params.assignedUserId);
-        if (params.unassignedOnly !== undefined) {
-          qs.set('unassignedOnly', String(params.unassignedOnly));
-        }
-        if (params.search?.trim()) qs.set('search', params.search.trim());
-        const q = qs.toString();
-        return {
-          url: `/tickets${q ? `?${q}` : ''}`,
-          headers: buildTicketHeaders(tenantId),
-        };
-      },
+      query: ({ tenantId, ...params }) => ({
+        url: `/tickets${buildOffsetQueryString(params)}`,
+        headers: buildTicketHeaders(tenantId),
+      }),
       providesTags: ['Tickets'],
     }),
 

@@ -23,6 +23,8 @@ import {
   type PayrollActionDto,
   PayrollQuerySchema,
   type PayrollQueryDto,
+  ProfitabilityQuerySchema,
+  type ProfitabilityQueryDto,
   UpsertSalaryRecordSchema,
   type UpsertSalaryRecordDto,
 } from '@operix/contracts';
@@ -69,8 +71,10 @@ export class ExpensesPayrollController {
   @ApiOperation({
     summary: 'Client service contribution profitability strictly excluding seller COD (UI-052)',
   })
-  async getProfitability(@Query('tenantId') tenantId?: string) {
-    return this.overviewService.getClientProfitability(tenantId || null);
+  async getProfitability(
+    @Query(new ZodValidationPipe(ProfitabilityQuerySchema)) query: ProfitabilityQueryDto,
+  ) {
+    return this.overviewService.getClientProfitability(query);
   }
 
   @Post('finance/billing/run-cycle')

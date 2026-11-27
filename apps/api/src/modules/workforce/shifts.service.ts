@@ -9,8 +9,12 @@ import {
   type ShiftsQueryDto,
   type ShiftStatus,
 } from '@operix/contracts';
-import { and, asc, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, ilike, inArray, lte, or, sql, type SQL } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import {
+  buildSearchPattern,
+  resolveSortOrder,
+} from '../../common/helpers/list-query.helper.js';
 import { hasStaffTenantAccess } from '../../common/helpers/staff-tenant-access.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
@@ -44,7 +48,7 @@ export class ShiftsService {
     const empReadScope = principal.effectivePermissions.get('workforce.employees.read');
 
     return this.tenantDb.withPlatformScope(async (tx) => {
-      const filters = [];
+      const filters: SQL[] = [];
       if (!canManageShifts && empReadScope === 'OWN') {
         filters.push(eq(employees.userId, principal.userId));
       } else if (query.employeeId) {
@@ -59,14 +63,35 @@ export class ShiftsService {
       if (query.status) {
         filters.push(eq(employeeShifts.status, query.status));
       }
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        filters.push(
+          or(ilike(users.fullName, pattern), ilike(employees.employeeCode, pattern))!,
+        );
+      }
 
       const whereClause = filters.length > 0 ? and(...filters) : undefined;
       const [countRow] = await tx
         .select({ total: sql<number>`COUNT(*)::int` })
         .from(employeeShifts)
         .innerJoin(employees, eq(employees.id, employeeShifts.employeeId))
+        .innerJoin(users, eq(users.id, employees.userId))
         .where(whereClause);
       const total = countRow?.total ?? 0;
+
+      const orderExprs = resolveSortOrder(
+        {
+          shiftDate: employeeShifts.shiftDate,
+          startTime: employeeShifts.startTime,
+          status: employeeShifts.status,
+          employeeName: users.fullName,
+          employeeCode: employees.employeeCode,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(employeeShifts.shiftDate),
+        asc(employeeShifts.startTime),
+      );
 
       const rows = await tx
         .select({
@@ -81,7 +106,7 @@ export class ShiftsService {
         .innerJoin(employees, eq(employees.id, employeeShifts.employeeId))
         .innerJoin(users, eq(users.id, employees.userId))
         .where(whereClause)
-        .orderBy(desc(employeeShifts.shiftDate), asc(employeeShifts.startTime))
+        .orderBy(...orderExprs)
         .limit(query.limit)
         .offset(offset);
 

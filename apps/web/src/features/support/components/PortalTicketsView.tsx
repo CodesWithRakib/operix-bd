@@ -28,6 +28,7 @@ import {
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
 import { formatDhakaDateTime } from '../../../lib/datetime';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import { useAppSelector } from '../../../store/hooks';
 import {
@@ -63,8 +64,11 @@ function PortalTicketsQueueView() {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [priorityFilter, setPriorityFilter] = useState('ALL');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'updatedAt',
+      initialSortOrder: 'desc',
+    });
 
   const [createOpen, setCreateOpen] = useState(false);
   const [category, setCategory] = useState<TicketCategory>('ORDERS_DELIVERY');
@@ -86,7 +90,9 @@ function PortalTicketsQueueView() {
       status: statusFilter === 'ALL' ? undefined : (statusFilter as never),
       priority: priorityFilter === 'ALL' ? undefined : (priorityFilter as never),
       category: categoryFilter === 'ALL' ? undefined : (categoryFilter as never),
-      search: search.trim() || undefined,
+      search: debouncedSearch.trim() || undefined,
+      sortBy,
+      sortOrder,
     },
     { skip: !tenantId },
   );
@@ -160,10 +166,7 @@ function PortalTicketsQueueView() {
               id="portal-ticket-search"
               placeholder="Search TKT-2026-... or subject"
               value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
+              onChange={(e) => setSearch(e.target.value)}
             />
           </div>
           <div className="w-40 space-y-1">
@@ -250,10 +253,23 @@ function PortalTicketsQueueView() {
         <DataTable
           data={rows}
           getRowKey={(r) => r.id}
+          sorting={sorting}
+          pagination={
+            pagination && pagination.type === 'offset'
+              ? {
+                  page: pagination.page,
+                  totalPages: pagination.totalPages,
+                  total: pagination.total,
+                  onPageChange: setPage,
+                }
+              : null
+          }
           columns={[
             {
-              key: 'ticket',
+              key: 'ticketNumber',
               header: 'Ticket',
+              sortable: true,
+              sortKey: 'ticketNumber',
               render: (row) => (
                 <Link href={`/portal/tickets/${row.id}`} className="block hover:underline">
                   <p className="font-mono text-[11px] font-semibold text-primary">
@@ -266,6 +282,8 @@ function PortalTicketsQueueView() {
             {
               key: 'category',
               header: 'Category',
+              sortable: true,
+              sortKey: 'category',
               render: (row) => (
                 <span className="text-xs text-muted-foreground">
                   {row.category.replaceAll('_', ' ')}
@@ -275,6 +293,8 @@ function PortalTicketsQueueView() {
             {
               key: 'priority',
               header: 'Priority',
+              sortable: true,
+              sortKey: 'priority',
               render: (row) => <StatusBadge status={row.priority} />,
             },
             {
@@ -287,11 +307,15 @@ function PortalTicketsQueueView() {
             {
               key: 'status',
               header: 'Status',
+              sortable: true,
+              sortKey: 'status',
               render: (row) => <StatusBadge status={row.status} />,
             },
             {
-              key: 'updated',
+              key: 'updatedAt',
               header: 'Updated',
+              sortable: true,
+              sortKey: 'updatedAt',
               render: (row) => (
                 <span className="text-xs text-muted-foreground">
                   {formatDhakaDateTime(row.updatedAt)}
@@ -300,30 +324,6 @@ function PortalTicketsQueueView() {
             },
           ]}
         />
-
-        {pagination && pagination.type === 'offset' && pagination.totalPages > 1 ? (
-          <div className="flex items-center justify-end gap-2 text-xs">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              Previous
-            </Button>
-            <span className="text-muted-foreground">
-              Page {pagination.page} of {pagination.totalPages}
-            </span>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page >= pagination.totalPages}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              Next
-            </Button>
-          </div>
-        ) : null}
       </StateBoundary>
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>

@@ -7,8 +7,12 @@ import {
   type WebhookEventDto,
   type WebhookEventsQueryDto,
 } from '@operix/contracts';
-import { and, desc, eq, inArray, lte, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, ilike, inArray, lte, or, sql, type SQL } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import {
+  buildSearchPattern,
+  resolveSortOrder,
+} from '../../common/helpers/list-query.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
 import { ApiEnvService } from '../../core/config/core-config.module.js';
@@ -348,6 +352,16 @@ export class WebhooksService {
       if (query.tenantId) {
         filters.push(eq(webhookEvents.tenantId, query.tenantId));
       }
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        filters.push(
+          or(
+            ilike(webhookEvents.provider, pattern),
+            ilike(webhookEvents.externalEventId, pattern),
+            ilike(webhookEvents.errorMessage, pattern),
+          )!,
+        );
+      }
 
       const whereClause = filters.length > 0 ? and(...filters) : undefined;
       const [countRow] = await tx
@@ -358,11 +372,25 @@ export class WebhooksService {
       const total = countRow?.total ?? 0;
       const offset = (query.page - 1) * query.limit;
 
+      const orderExprs = resolveSortOrder(
+        {
+          provider: webhookEvents.provider,
+          externalEventId: webhookEvents.externalEventId,
+          status: webhookEvents.status,
+          signatureValid: webhookEvents.signatureValid,
+          receivedAt: webhookEvents.receivedAt,
+          processedAt: webhookEvents.processedAt,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(webhookEvents.receivedAt),
+      );
+
       const rows = await tx
         .select()
         .from(webhookEvents)
         .where(whereClause)
-        .orderBy(desc(webhookEvents.receivedAt))
+        .orderBy(...orderExprs)
         .limit(query.limit)
         .offset(offset);
 

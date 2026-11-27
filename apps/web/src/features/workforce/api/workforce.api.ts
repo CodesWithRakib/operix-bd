@@ -30,6 +30,7 @@ import type {
   UpdateEmployeeResultDto,
 } from '@operix/contracts';
 import { apiSlice } from '../../../store/api-slice';
+import { buildOffsetQueryString } from '../../../lib/query-params';
 
 export const workforceApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
@@ -42,17 +43,7 @@ export const workforceApi = apiSlice.injectEndpoints({
       PaginatedEnvelope<EmployeeDto>,
       Partial<EmployeesQueryDto>
     >({
-      query: (params) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.search?.trim()) qs.set('search', params.search.trim());
-        if (params.employmentStatus) qs.set('employmentStatus', params.employmentStatus);
-        if (params.department) qs.set('department', params.department);
-        if (params.teamId) qs.set('teamId', params.teamId);
-        const q = qs.toString();
-        return `/employees${q ? `?${q}` : ''}`;
-      },
+      query: (params) => `/employees${buildOffsetQueryString(params)}`,
       providesTags: ['Employees'],
     }),
 
@@ -105,14 +96,7 @@ export const workforceApi = apiSlice.injectEndpoints({
     }),
 
     getTeams: builder.query<PaginatedEnvelope<TeamDetailDto>, Partial<TeamsQueryDto>>({
-      query: (params) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.activeOnly) qs.set('activeOnly', 'true');
-        const q = qs.toString();
-        return `/teams${q ? `?${q}` : ''}`;
-      },
+      query: (params) => `/teams${buildOffsetQueryString(params)}`,
       providesTags: ['Teams'],
     }),
 
@@ -138,17 +122,7 @@ export const workforceApi = apiSlice.injectEndpoints({
     }),
 
     getShifts: builder.query<PaginatedEnvelope<ShiftDto>, Partial<ShiftsQueryDto>>({
-      query: (params) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.employeeId) qs.set('employeeId', params.employeeId);
-        if (params.dateFrom) qs.set('dateFrom', params.dateFrom);
-        if (params.dateTo) qs.set('dateTo', params.dateTo);
-        if (params.status) qs.set('status', params.status);
-        const q = qs.toString();
-        return `/shifts${q ? `?${q}` : ''}`;
-      },
+      query: (params) => `/shifts${buildOffsetQueryString(params)}`,
       providesTags: ['Shifts'],
     }),
 
@@ -174,17 +148,7 @@ export const workforceApi = apiSlice.injectEndpoints({
     }),
 
     getAttendance: builder.query<PaginatedEnvelope<AttendanceDto>, Partial<AttendanceQueryDto>>({
-      query: (params) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.employeeId) qs.set('employeeId', params.employeeId);
-        if (params.dateFrom) qs.set('dateFrom', params.dateFrom);
-        if (params.dateTo) qs.set('dateTo', params.dateTo);
-        if (params.status) qs.set('status', params.status);
-        const q = qs.toString();
-        return `/attendance${q ? `?${q}` : ''}`;
-      },
+      query: (params) => `/attendance${buildOffsetQueryString(params)}`,
       providesTags: ['Attendance'],
     }),
 
@@ -219,15 +183,7 @@ export const workforceApi = apiSlice.injectEndpoints({
     }),
 
     getLeaves: builder.query<PaginatedEnvelope<LeaveRequestDto>, Partial<LeavesQueryDto>>({
-      query: (params) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.employeeId) qs.set('employeeId', params.employeeId);
-        if (params.status) qs.set('status', params.status);
-        const q = qs.toString();
-        return `/leaves${q ? `?${q}` : ''}`;
-      },
+      query: (params) => `/leaves${buildOffsetQueryString(params)}`,
       providesTags: ['Leaves'],
     }),
 

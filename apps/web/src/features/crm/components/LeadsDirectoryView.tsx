@@ -16,6 +16,7 @@ import {
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
 import { formatDhakaDateTime } from '../../../lib/datetime';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetLeadSourcesQuery, useGetLeadsQuery } from '../api/crm.api';
 import { CreateLeadSheet } from './CreateLeadSheet';
 
@@ -32,18 +33,23 @@ const STAGES: readonly LeadStage[] = [
 
 export function LeadsDirectoryView() {
   const router = useRouter();
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState('');
   const [stage, setStage] = useState<LeadStage | ''>('');
   const [sourceId, setSourceId] = useState('');
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'updatedAt',
+      initialSortOrder: 'desc',
+    });
 
   const sourcesQuery = useGetLeadSourcesQuery();
   const query = useGetLeadsQuery({
     page,
     limit: 20,
-    search: search.trim() || undefined,
+    search: debouncedSearch.trim() || undefined,
     stage: stage || undefined,
     sourceId: sourceId || undefined,
+    sortBy,
+    sortOrder,
   });
 
   const parsedErr = parseRtkError(query.error);
@@ -55,6 +61,8 @@ export function LeadsDirectoryView() {
     {
       key: 'business',
       header: 'Prospect Business',
+      sortable: true,
+      sortKey: 'businessName',
       render: (row) => (
         <div>
           <p className="font-medium text-foreground">{row.businessName}</p>
@@ -77,11 +85,15 @@ export function LeadsDirectoryView() {
     {
       key: 'stage',
       header: 'Stage',
+      sortable: true,
+      sortKey: 'stage',
       render: (row) => <StatusBadge status={row.stage} />,
     },
     {
       key: 'volume',
       header: 'Est. Orders/Mo',
+      sortable: true,
+      sortKey: 'estimatedMonthlyOrders',
       render: (row) => <span className="tabular-nums">{row.estimatedMonthlyOrders ?? '—'}</span>,
     },
     {
@@ -94,6 +106,8 @@ export function LeadsDirectoryView() {
     {
       key: 'updated',
       header: 'Updated',
+      sortable: true,
+      sortKey: 'updatedAt',
       render: (row) => (
         <span className="text-[11px] text-muted-foreground">{formatDhakaDateTime(row.updatedAt)}</span>
       ),
@@ -167,6 +181,7 @@ export function LeadsDirectoryView() {
         data={items}
         columns={columns}
         getRowKey={(r) => r.id}
+        sorting={sorting}
         onRowClick={(r) => router.push(`/app/crm/leads/${r.id}`)}
         isLoading={query.isLoading}
         isForbidden={parsedErr?.status === 403}

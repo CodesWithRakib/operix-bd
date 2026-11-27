@@ -13,11 +13,13 @@ import {
   CardTitle,
   Input,
   Label,
+  PaginationBar,
   SelectField,
   StateBoundary,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
 import { formatDhakaDateTime } from '../../../lib/datetime';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import {
   useCreateDataRequestMutation,
@@ -68,17 +70,26 @@ export function DataRequestsPanel({ tenantId, compactPortal = false }: DataReque
     null,
   );
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'createdAt',
+      initialSortOrder: 'desc',
+    });
 
   const listQuery = useGetDataRequestsQuery(
     {
       tenantId,
-      page: 1,
+      page,
       limit: compactPortal ? 10 : 25,
       status: statusFilter === 'ALL' ? undefined : statusFilter,
       requestType: compactPortal ? 'EXPORT' : typeFilter === 'ALL' ? undefined : typeFilter,
+      search: debouncedSearch.trim() || undefined,
+      sortBy,
+      sortOrder,
     },
     { skip: !canRequest },
   );
+  const pagination = listQuery.data?.meta?.pagination;
 
   const [createRequest, { isLoading: isCreating }] = useCreateDataRequestMutation();
   const [decideRequest, { isLoading: isDeciding }] = useDecideDataRequestMutation();
@@ -270,12 +281,22 @@ export function DataRequestsPanel({ tenantId, compactPortal = false }: DataReque
                   className="h-8 w-52 text-xs"
                 />
               ) : null}
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search reason..."
+                aria-label="Search data requests"
+                className="h-8 w-44 text-xs"
+              />
               <SelectField
                 size="sm"
                 aria-label="Filter by request type"
                 className="w-32"
                 value={typeFilter}
-                onValueChange={(v) => setTypeFilter(v as 'ALL' | DataRequestType)}
+                onValueChange={(v) => {
+                  setTypeFilter(v as 'ALL' | DataRequestType);
+                  setPage(1);
+                }}
                 options={[
                   { value: 'ALL', label: 'All Types' },
                   { value: 'EXPORT', label: 'Export' },
@@ -287,7 +308,10 @@ export function DataRequestsPanel({ tenantId, compactPortal = false }: DataReque
                 aria-label="Filter by request status"
                 className="w-36"
                 value={statusFilter}
-                onValueChange={(v) => setStatusFilter(v as 'ALL' | DataRequestStatus)}
+                onValueChange={(v) => {
+                  setStatusFilter(v as 'ALL' | DataRequestStatus);
+                  setPage(1);
+                }}
                 options={[
                   { value: 'ALL', label: 'All Statuses' },
                   { value: 'REQUESTED', label: 'Requested' },
@@ -296,6 +320,21 @@ export function DataRequestsPanel({ tenantId, compactPortal = false }: DataReque
                   { value: 'COMPLETED', label: 'Completed' },
                   { value: 'REJECTED', label: 'Rejected' },
                   { value: 'FAILED', label: 'Failed' },
+                ]}
+              />
+              <SelectField
+                size="sm"
+                aria-label="Sort data requests"
+                className="w-36"
+                value={`${sortBy ?? 'createdAt'}:${sortOrder}`}
+                onValueChange={(val) => {
+                  const [nextField, nextOrder] = val.split(':') as [string, 'asc' | 'desc'];
+                  sorting.onSortChange(nextField, nextOrder);
+                }}
+                options={[
+                  { value: 'createdAt:desc', label: 'Newest First' },
+                  { value: 'createdAt:asc', label: 'Oldest First' },
+                  { value: 'status:asc', label: 'Status (A-Z)' },
                 ]}
               />
             </div>
@@ -418,6 +457,17 @@ export function DataRequestsPanel({ tenantId, compactPortal = false }: DataReque
                 );
               })}
             </div>
+            {pagination && pagination.type === 'offset' ? (
+              <div className="mt-3">
+                <PaginationBar
+                  standalone
+                  page={pagination.page}
+                  totalPages={pagination.totalPages}
+                  total={pagination.total}
+                  onPageChange={setPage}
+                />
+              </div>
+            ) : null}
           </StateBoundary>
         </CardContent>
       </Card>

@@ -29,6 +29,7 @@ import {
 import { parseRtkError } from '../../../lib/auth-routing';
 import { formatDhakaDateTime } from '../../../lib/datetime';
 import { formatMoney } from '../../../lib/money';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import { useGetClientsQuery } from '../../clients/api/clients.api';
 import {
@@ -46,7 +47,11 @@ export function InvoicesWorkspaceView() {
   const canIssue = perms.has('billing.invoices.issue');
 
   const [statusFilter, setStatusFilter] = useState('');
-  const [page, setPage] = useState(1);
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'createdAt',
+      initialSortOrder: 'desc',
+    });
   const [createOpen, setCreateOpen] = useState(false);
   const [adjInvoice, setAdjInvoice] = useState<InvoiceDto | null>(null);
   const [bannerError, setBannerError] = useState<string | null>(null);
@@ -70,6 +75,9 @@ export function InvoicesWorkspaceView() {
     page,
     limit: 20,
     status: (statusFilter || undefined) as InvoiceStatus | undefined,
+    search: debouncedSearch.trim() || undefined,
+    sortBy,
+    sortOrder,
   });
   const clientsQuery = useGetClientsQuery({ page: 1, limit: 100 }, { skip: !createOpen });
   const approversQuery = useGetInvoiceApproversQuery(undefined, { skip: !adjInvoice });
@@ -80,6 +88,8 @@ export function InvoicesWorkspaceView() {
 
   const err = parseRtkError(invoicesQuery.error);
   const rows = invoicesQuery.data?.data ?? [];
+  const pagination = invoicesQuery.data?.meta?.pagination;
+  const totalCount = pagination && 'total' in pagination ? pagination.total : rows.length;
   const clients = clientsQuery.data?.data ?? [];
   const approvers = approversQuery.data?.data ?? [];
 
@@ -156,6 +166,8 @@ export function InvoicesWorkspaceView() {
     {
       key: 'invoiceNumber',
       header: 'Invoice & Client',
+      sortable: true,
+      defaultSortOrder: 'asc',
       render: (row) => (
         <div>
           <div className="flex items-center gap-1.5">
@@ -174,8 +186,10 @@ export function InvoicesWorkspaceView() {
       ),
     },
     {
-      key: 'amounts',
+      key: 'totalMinor',
       header: 'Total / Balance Due',
+      sortable: true,
+      defaultSortOrder: 'desc',
       className: 'text-right',
       render: (row) => (
         <div className="text-xs tabular-nums">
@@ -189,6 +203,8 @@ export function InvoicesWorkspaceView() {
     {
       key: 'status',
       header: 'Status',
+      sortable: true,
+      defaultSortOrder: 'asc',
       render: (row) => <StatusBadge status={row.status} />,
     },
     {
@@ -252,6 +268,13 @@ export function InvoicesWorkspaceView() {
           description="Create BDT draft invoices, issue immutable PDF documents, and apply maker-checker Credit or Debit Notes."
           actions={
             <div className="flex flex-wrap items-center gap-2">
+              <Input
+                aria-label="Search invoices"
+                className="h-8 w-48 text-xs"
+                placeholder="Search invoice # or client..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
               <SelectField
                 size="sm"
                 aria-label="Filter invoice status"
@@ -293,7 +316,7 @@ export function InvoicesWorkspaceView() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm font-semibold">Invoices ({rows.length})</CardTitle>
+            <CardTitle className="text-sm font-semibold">Invoices ({totalCount})</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             <DataTable
@@ -303,6 +326,17 @@ export function InvoicesWorkspaceView() {
               getRowKey={(r) => r.id}
               emptyTitle="No invoices recorded"
               emptyDescription="Create a draft invoice or run a subscription billing cycle."
+              sorting={sorting}
+              pagination={
+                pagination && pagination.type === 'offset'
+                  ? {
+                      page: pagination.page,
+                      totalPages: pagination.totalPages,
+                      total: pagination.total,
+                      onPageChange: setPage,
+                    }
+                  : null
+              }
             />
           </CardContent>
         </Card>

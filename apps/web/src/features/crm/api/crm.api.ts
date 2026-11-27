@@ -23,6 +23,7 @@ import type {
   UpdateProposalDto,
 } from '@operix/contracts';
 import { apiSlice } from '../../../store/api-slice';
+import { buildOffsetQueryString } from '../../../lib/query-params';
 
 export const crmApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
@@ -31,17 +32,7 @@ export const crmApi = apiSlice.injectEndpoints({
       providesTags: ['LeadSources'],
     }),
     getLeads: builder.query<PaginatedEnvelope<LeadDto>, Partial<LeadQueryDto>>({
-      query: (params) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.stage) qs.set('stage', params.stage);
-        if (params.sourceId) qs.set('sourceId', params.sourceId);
-        if (params.assignedTo) qs.set('assignedTo', params.assignedTo);
-        if (params.search) qs.set('search', params.search);
-        const queryString = qs.toString();
-        return `/crm/leads${queryString ? `?${queryString}` : ''}`;
-      },
+      query: (params) => `/crm/leads${buildOffsetQueryString(params)}`,
       providesTags: (result) =>
         result
           ? [
@@ -130,15 +121,7 @@ export const crmApi = apiSlice.injectEndpoints({
       invalidatesTags: ['Leads', 'AuditLogs'],
     }),
     getProposals: builder.query<PaginatedEnvelope<ProposalDto>, Partial<ProposalsQueryDto>>({
-      query: (params) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.leadId) qs.set('leadId', params.leadId);
-        if (params.status) qs.set('status', params.status);
-        const queryString = qs.toString();
-        return `/crm/proposals${queryString ? `?${queryString}` : ''}`;
-      },
+      query: (params) => `/crm/proposals${buildOffsetQueryString(params)}`,
       providesTags: ['Proposals'],
     }),
     createProposal: builder.mutation<
@@ -169,15 +152,7 @@ export const crmApi = apiSlice.injectEndpoints({
       invalidatesTags: ['Proposals', 'Leads', 'AuditLogs'],
     }),
     getContracts: builder.query<PaginatedEnvelope<ContractDto>, Partial<ContractsQueryDto>>({
-      query: (params) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.leadId) qs.set('leadId', params.leadId);
-        if (params.status) qs.set('status', params.status);
-        const queryString = qs.toString();
-        return `/crm/contracts${queryString ? `?${queryString}` : ''}`;
-      },
+      query: (params) => `/crm/contracts${buildOffsetQueryString(params)}`,
       providesTags: ['Contracts'],
     }),
     createContract: builder.mutation<

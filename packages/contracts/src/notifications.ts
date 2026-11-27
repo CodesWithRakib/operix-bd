@@ -138,6 +138,16 @@ export interface NotificationPrefDto {
   updatedAt: string;
 }
 
+export const NotificationTemplatesQuerySchema = OffsetPaginationQuerySchema.extend({
+  channel: NotificationChannelSchema.optional(),
+  locale: z.enum(['en', 'bn']).optional(),
+  isActive: z
+    .enum(['true', 'false'])
+    .transform((v) => v === 'true')
+    .optional(),
+});
+export type NotificationTemplatesQueryDto = z.infer<typeof NotificationTemplatesQuerySchema>;
+
 export const UpsertNotificationTemplateSchema = z
   .object({
     tenantId: z.string().uuid().nullable().optional(),

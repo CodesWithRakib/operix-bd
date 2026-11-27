@@ -5,14 +5,21 @@ import type {
   AuthTenantAccessDto,
   PermissionCatalogDto,
   PermissionKey,
+  PermissionsCatalogQueryDto,
   RoleCategory,
   RoleCode,
   RoleMatrixDto,
   ScopeType,
 } from '@operix/contracts';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import {
+  buildPaginationMeta,
+  buildSearchPattern,
+  resolveSortOrder,
+} from '../../common/helpers/list-query.helper.js';
 import { resolveStaffAccessibleTenantIds } from '../../common/helpers/staff-tenant-access.helper.js';
+import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import {
   apiKeys,
   mfaMethods,
@@ -514,16 +521,65 @@ export class AccessControlService {
     });
   }
 
-  async listPermissionsCatalog(): Promise<PermissionCatalogDto[]> {
+  async listPermissionsCatalog(
+    query: PermissionsCatalogQueryDto = { page: 1, limit: 50, sortOrder: 'desc' },
+  ): Promise<PaginatedResult<PermissionCatalogDto>> {
+    const offset = (query.page - 1) * query.limit;
+
     return this.tenantDb.withSystemBypass(async (tx) => {
-      const rows = await tx.select().from(permissions).orderBy(asc(permissions.permId));
-      return rows.map((r) => ({
-        id: r.id,
-        permId: r.permId,
-        key: r.key as PermissionKey,
-        moduleCode: r.moduleCode,
-        description: r.description,
-      }));
+      const filters: SQL[] = [];
+      if (query.moduleCode?.trim()) {
+        filters.push(eq(permissions.moduleCode, query.moduleCode.trim()));
+      }
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        filters.push(
+          or(
+            ilike(permissions.permId, pattern),
+            ilike(permissions.key, pattern),
+            ilike(permissions.moduleCode, pattern),
+            ilike(permissions.description, pattern),
+          )!,
+        );
+      }
+      const whereClause = filters.length > 0 ? and(...filters) : undefined;
+
+      const [countRow] = await tx
+        .select({ total: sql<number>`COUNT(*)::int` })
+        .from(permissions)
+        .where(whereClause);
+      const total = countRow?.total ?? 0;
+
+      const orderExprs = resolveSortOrder(
+        {
+          permId: permissions.permId,
+          key: permissions.key,
+          moduleCode: permissions.moduleCode,
+          description: permissions.description,
+        },
+        query.sortBy,
+        query.sortOrder,
+        asc(permissions.permId),
+      );
+
+      const rows = await tx
+        .select()
+        .from(permissions)
+        .where(whereClause)
+        .orderBy(...orderExprs)
+        .limit(query.limit)
+        .offset(offset);
+
+      return new PaginatedResult(
+        rows.map((r) => ({
+          id: r.id,
+          permId: r.permId,
+          key: r.key as PermissionKey,
+          moduleCode: r.moduleCode,
+          description: r.description,
+        })),
+        buildPaginationMeta(query.page, query.limit, total),
+      );
     });
   }
 

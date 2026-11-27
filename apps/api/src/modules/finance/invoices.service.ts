@@ -21,8 +21,12 @@ import {
   type PaymentProvider,
   type UpdateInvoiceDraftDto,
 } from '@operix/contracts';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import {
+  buildSearchPattern,
+  resolveSortOrder,
+} from '../../common/helpers/list-query.helper.js';
 import { resolveStaffAccessibleTenantIds } from '../../common/helpers/staff-tenant-access.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
@@ -222,22 +226,45 @@ export class InvoicesService {
         throw new DomainException('TENANT_SCOPE_VIOLATION', 'Active tenant context is required.');
       }
       return this.tenantDb.withTenant(effectiveTenantId, async (tx) => {
-        const filters = [eq(invoices.tenantId, effectiveTenantId)];
+        const filters: SQL[] = [eq(invoices.tenantId, effectiveTenantId)];
         if (query.status) filters.push(eq(invoices.status, query.status));
+        const pattern = buildSearchPattern(query.search);
+        if (pattern) {
+          filters.push(
+            or(ilike(invoices.invoiceNumber, pattern), ilike(tenants.name, pattern))!,
+          );
+        }
         const whereClause = and(...filters);
 
         const [countRow] = await tx
           .select({ total: sql<number>`COUNT(*)::int` })
           .from(invoices)
+          .innerJoin(tenants, eq(tenants.id, invoices.tenantId))
           .where(whereClause);
         const total = countRow?.total ?? 0;
+
+        const orderExprs = resolveSortOrder(
+          {
+            invoiceNumber: invoices.invoiceNumber,
+            tenantName: tenants.name,
+            totalMinor: invoices.totalMinor,
+            amountPaidMinor: invoices.amountPaidMinor,
+            status: invoices.status,
+            dueAt: invoices.dueAt,
+            issuedAt: invoices.issuedAt,
+            createdAt: invoices.createdAt,
+          },
+          query.sortBy,
+          query.sortOrder,
+          desc(invoices.createdAt),
+        );
 
         const rows = await tx
           .select({ inv: invoices, tenantName: tenants.name })
           .from(invoices)
           .innerJoin(tenants, eq(tenants.id, invoices.tenantId))
           .where(whereClause)
-          .orderBy(desc(invoices.createdAt))
+          .orderBy(...orderExprs)
           .limit(query.limit)
           .offset(offset);
 
@@ -272,20 +299,43 @@ export class InvoicesService {
         filters.push(inArray(invoices.tenantId, ids));
       }
       if (query.status) filters.push(eq(invoices.status, query.status));
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        filters.push(
+          or(ilike(invoices.invoiceNumber, pattern), ilike(tenants.name, pattern))!,
+        );
+      }
 
       const whereClause = filters.length > 0 ? and(...filters) : undefined;
       const [countRow] = await tx
         .select({ total: sql<number>`COUNT(*)::int` })
         .from(invoices)
+        .innerJoin(tenants, eq(tenants.id, invoices.tenantId))
         .where(whereClause);
       const total = countRow?.total ?? 0;
+
+      const orderExprs = resolveSortOrder(
+        {
+          invoiceNumber: invoices.invoiceNumber,
+          tenantName: tenants.name,
+          totalMinor: invoices.totalMinor,
+          amountPaidMinor: invoices.amountPaidMinor,
+          status: invoices.status,
+          dueAt: invoices.dueAt,
+          issuedAt: invoices.issuedAt,
+          createdAt: invoices.createdAt,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(invoices.createdAt),
+      );
 
       const rows = await tx
         .select({ inv: invoices, tenantName: tenants.name })
         .from(invoices)
         .innerJoin(tenants, eq(tenants.id, invoices.tenantId))
         .where(whereClause)
-        .orderBy(desc(invoices.createdAt))
+        .orderBy(...orderExprs)
         .limit(query.limit)
         .offset(offset);
 

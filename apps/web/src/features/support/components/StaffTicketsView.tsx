@@ -24,6 +24,7 @@ import {
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
 import { formatDhakaDateTime } from '../../../lib/datetime';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import { useAppSelector } from '../../../store/hooks';
 import {
@@ -55,8 +56,11 @@ function StaffTicketsQueueView() {
   const [priorityFilter, setPriorityFilter] = useState('ALL');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [unassignedOnly, setUnassignedOnly] = useState(false);
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'updatedAt',
+      initialSortOrder: 'desc',
+    });
 
   const ticketsQuery = useGetTicketsQuery({
     tenantId: activeTenantId,
@@ -66,7 +70,9 @@ function StaffTicketsQueueView() {
     priority: priorityFilter === 'ALL' ? undefined : (priorityFilter as never),
     category: categoryFilter === 'ALL' ? undefined : (categoryFilter as never),
     unassignedOnly: unassignedOnly || undefined,
-    search: search.trim() || undefined,
+    search: debouncedSearch.trim() || undefined,
+    sortBy,
+    sortOrder,
   });
 
   const rows = ticketsQuery.data?.data ?? [];
@@ -90,10 +96,7 @@ function StaffTicketsQueueView() {
               id="staff-tkt-search"
               placeholder="Search TKT-2026-... or subject"
               value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
+              onChange={(e) => setSearch(e.target.value)}
             />
           </div>
           <div className="w-40 space-y-1">
@@ -192,10 +195,23 @@ function StaffTicketsQueueView() {
         <DataTable
           data={rows}
           getRowKey={(r) => r.id}
+          sorting={sorting}
+          pagination={
+            pagination && pagination.type === 'offset'
+              ? {
+                  page: pagination.page,
+                  totalPages: pagination.totalPages,
+                  total: pagination.total,
+                  onPageChange: setPage,
+                }
+              : null
+          }
           columns={[
             {
-              key: 'ticket',
+              key: 'ticketNumber',
               header: 'Ticket',
+              sortable: true,
+              sortKey: 'ticketNumber',
               render: (row) => (
                 <Link href={`/app/support/tickets/${row.id}`} className="block hover:underline">
                   <p className="font-mono text-[11px] font-semibold text-primary">
@@ -226,6 +242,8 @@ function StaffTicketsQueueView() {
             {
               key: 'priority',
               header: 'Priority',
+              sortable: true,
+              sortKey: 'priority',
               render: (row) => <StatusBadge status={row.priority} />,
             },
             {
@@ -238,11 +256,15 @@ function StaffTicketsQueueView() {
             {
               key: 'status',
               header: 'Status',
+              sortable: true,
+              sortKey: 'status',
               render: (row) => <StatusBadge status={row.status} />,
             },
             {
-              key: 'updated',
+              key: 'updatedAt',
               header: 'Updated',
+              sortable: true,
+              sortKey: 'updatedAt',
               render: (row) => (
                 <span className="text-xs text-muted-foreground">
                   {formatDhakaDateTime(row.updatedAt)}
@@ -251,30 +273,6 @@ function StaffTicketsQueueView() {
             },
           ]}
         />
-
-        {pagination && pagination.type === 'offset' && pagination.totalPages > 1 ? (
-          <div className="flex items-center justify-end gap-2 text-xs">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              Previous
-            </Button>
-            <span className="text-muted-foreground">
-              Page {pagination.page} of {pagination.totalPages}
-            </span>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page >= pagination.totalPages}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              Next
-            </Button>
-          </div>
-        ) : null}
       </StateBoundary>
     </div>
   );

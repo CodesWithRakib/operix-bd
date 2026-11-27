@@ -16,6 +16,7 @@ import {
   Card,
   CardContent,
   Checkbox,
+  DataTable,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -29,19 +30,15 @@ import {
   SelectField,
   StateBoundary,
   StatusBadge,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
   Textarea,
+  type DataTableColumn,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import {
   useGetQaReviewsQuery,
   useGetQaSampleCandidatesQuery,
@@ -288,6 +285,11 @@ export function QaReviewsQueueView() {
   const [targetFilter, setTargetFilter] = useState('');
   const [passFilter, setPassFilter] = useState('');
   const [unackOnly, setUnackOnly] = useState(false);
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'createdAt',
+      initialSortOrder: 'desc',
+    });
 
   const [templatesModalOpen, setTemplatesModalOpen] = useState(false);
   const [reviewModalCandidate, setReviewModalCandidate] =
@@ -298,10 +300,14 @@ export function QaReviewsQueueView() {
   const reviewsQuery = useGetQaReviewsQuery(
     {
       tenantId,
+      page,
+      limit: 25,
       targetType: (targetFilter || undefined) as QaReviewTarget | undefined,
       passed: passFilter === 'true' ? true : passFilter === 'false' ? false : undefined,
       unacknowledgedOnly: unackOnly || undefined,
-      limit: 50,
+      search: debouncedSearch.trim() || undefined,
+      sortBy,
+      sortOrder,
     },
     { skip: !tenantId },
   );
@@ -319,8 +325,79 @@ export function QaReviewsQueueView() {
   );
 
   const reviews = reviewsQuery.data?.data ?? [];
+  const reviewsPagination = reviewsQuery.data?.meta?.pagination;
   const samples = samplesQuery.data?.data ?? [];
   const templates = templatesQuery.data?.data ?? [];
+  type QaReviewRow = (typeof reviews)[number];
+  const reviewColumns: DataTableColumn<QaReviewRow>[] = [
+    {
+      key: 'templateName',
+      header: 'Review & Checklist',
+      sortable: true,
+      sortKey: 'createdAt',
+      render: (rev) => (
+        <div>
+          <div className="font-medium text-foreground">{rev.templateName}</div>
+          <div className="text-[11px] text-muted-foreground">
+            {rev.targetType} · v{rev.checklistVersion} · {new Date(rev.createdAt).toLocaleDateString()}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'reviewedUser',
+      header: 'Reviewed Agent',
+      render: (rev) => rev.reviewedUserName ?? 'Specialist',
+    },
+    {
+      key: 'totalScore',
+      header: 'Score',
+      sortable: true,
+      sortKey: 'totalScore',
+      render: (rev) => (
+        <div className="flex items-center gap-1.5">
+          <span className="font-semibold text-foreground">{rev.totalScore}/100</span>
+          <StatusBadge status={rev.passed ? 'PASSED' : 'FAILED'} />
+        </div>
+      ),
+    },
+    {
+      key: 'severity',
+      header: 'Severity & Rework',
+      sortable: true,
+      sortKey: 'severity',
+      render: (rev) => (
+        <div className="flex items-center gap-1.5">
+          <StatusBadge status={rev.severity} />
+          {rev.reworkTaskStatus ? (
+            <Badge tone="warning">Task: {rev.reworkTaskStatus}</Badge>
+          ) : null}
+        </div>
+      ),
+    },
+    {
+      key: 'acknowledgedAt',
+      header: 'Ack',
+      sortable: true,
+      sortKey: 'acknowledgedAt',
+      render: (rev) => (
+        <StatusBadge status={rev.acknowledgedAt ? 'ACKNOWLEDGED' : 'PENDING'} />
+      ),
+    },
+    {
+      key: 'inspect',
+      header: 'Inspect',
+      className: 'text-right',
+      render: (rev) => (
+        <Button size="sm" variant="outline" asChild>
+          <Link href={`/app/quality/reviews/${rev.id}`}>
+            <ClipboardCheck className="h-3.5 w-3.5" />
+            Open Split View
+          </Link>
+        </Button>
+      ),
+    },
+  ];
 
   const errInfo = reviewsQuery.error ? parseRtkError(reviewsQuery.error) : null;
   const isForbidden = errInfo?.status === 403 || errInfo?.code === 'PERMISSION_DENIED';
@@ -361,12 +438,23 @@ export function QaReviewsQueueView() {
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
+        <Input
+          aria-label="Search QA reviews"
+          placeholder="Search checklist, agent, notes..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="h-8 w-56 text-xs"
+        />
+
         <SelectField
           aria-label="Filter QA target"
           size="sm"
           className="w-44"
           value={targetFilter}
-          onValueChange={setTargetFilter}
+          onValueChange={(v) => {
+            setTargetFilter(v);
+            setPage(1);
+          }}
           options={[
             { value: '', label: 'All Targets' },
             { value: 'CONVERSATION', label: 'CONVERSATION' },
@@ -380,7 +468,10 @@ export function QaReviewsQueueView() {
           size="sm"
           className="w-40"
           value={passFilter}
-          onValueChange={setPassFilter}
+          onValueChange={(v) => {
+            setPassFilter(v);
+            setPage(1);
+          }}
           options={[
             { value: '', label: 'All Outcomes' },
             { value: 'true', label: 'PASSED' },
@@ -391,7 +482,10 @@ export function QaReviewsQueueView() {
         <Label className="flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-border/45 bg-card px-2.5 text-xs font-normal">
           <Checkbox
             checked={unackOnly}
-            onCheckedChange={(checked) => setUnackOnly(checked === true)}
+            onCheckedChange={(checked) => {
+              setUnackOnly(checked === true);
+              setPage(1);
+            }}
           />
           <span>Pending Acknowledgment</span>
         </Label>
@@ -399,85 +493,42 @@ export function QaReviewsQueueView() {
 
       <Tabs defaultValue="reviews">
         <TabsList>
-          <TabsTrigger value="reviews">QA Reviews ({reviews.length})</TabsTrigger>
+          <TabsTrigger value="reviews">
+            QA Reviews (
+            {reviewsPagination && reviewsPagination.type === 'offset'
+              ? reviewsPagination.total
+              : reviews.length}
+            )
+          </TabsTrigger>
           {canCreateReview ? (
             <TabsTrigger value="sampling">Sampling Queue ({samples.length})</TabsTrigger>
           ) : null}
         </TabsList>
 
         <TabsContent value="reviews" className="pt-3">
-          <StateBoundary
+          <DataTable
+            columns={reviewColumns}
+            data={reviews}
+            getRowKey={(rev) => rev.id}
+            sorting={sorting}
+            pagination={
+              reviewsPagination && reviewsPagination.type === 'offset'
+                ? {
+                    page: reviewsPagination.page,
+                    totalPages: reviewsPagination.totalPages,
+                    total: reviewsPagination.total,
+                    onPageChange: setPage,
+                  }
+                : undefined
+            }
             isLoading={meLoading || reviewsQuery.isLoading}
             isForbidden={isForbidden}
             errorMessage={!isForbidden ? (errInfo?.message ?? null) : null}
-            requestId={errInfo?.requestId}
+            requestId={errInfo?.requestId ?? null}
             onRetry={() => void reviewsQuery.refetch()}
-            isEmpty={reviews.length === 0}
             emptyTitle="No QA reviews recorded"
             emptyDescription="Start scoring sampled conversations, orders, or COD calls from the Sampling Queue."
-          >
-            <Card className="overflow-hidden">
-              <CardContent className="p-0">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="hover:bg-transparent">
-                      <TableHead>Review & Checklist</TableHead>
-                      <TableHead>Reviewed Agent</TableHead>
-                      <TableHead>Score</TableHead>
-                      <TableHead>Severity & Rework</TableHead>
-                      <TableHead>Ack</TableHead>
-                      <TableHead className="text-right">Inspect</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {reviews.map((rev) => (
-                      <TableRow key={rev.id}>
-                        <TableCell>
-                          <div className="font-medium text-foreground">{rev.templateName}</div>
-                          <div className="text-[11px] text-muted-foreground">
-                            {rev.targetType} · v{rev.checklistVersion} ·{' '}
-                            {new Date(rev.createdAt).toLocaleDateString()}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          {rev.reviewedUserName ?? 'Specialist'}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-semibold text-foreground">
-                              {rev.totalScore}/100
-                            </span>
-                            <StatusBadge status={rev.passed ? 'PASSED' : 'FAILED'} />
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-1.5">
-                            <StatusBadge status={rev.severity} />
-                            {rev.reworkTaskStatus ? (
-                              <Badge tone="warning">Task: {rev.reworkTaskStatus}</Badge>
-                            ) : null}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <StatusBadge
-                            status={rev.acknowledgedAt ? 'ACKNOWLEDGED' : 'PENDING'}
-                          />
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Button size="sm" variant="outline" asChild>
-                            <Link href={`/app/quality/reviews/${rev.id}`}>
-                              <ClipboardCheck className="h-3.5 w-3.5" />
-                              Open Split View
-                            </Link>
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-          </StateBoundary>
+          />
         </TabsContent>
 
         {canCreateReview ? (

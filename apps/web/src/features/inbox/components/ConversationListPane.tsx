@@ -41,6 +41,10 @@ interface ConversationListPaneProps {
   onPriorityFilterChange: (val: string) => void;
   unreadOnly: boolean;
   onUnreadOnlyChange: (val: boolean) => void;
+  currentPage?: number;
+  totalPages?: number;
+  totalThreads?: number;
+  onPageChange?: (page: number) => void;
 }
 
 function formatShortAge(iso: string): string {
@@ -72,7 +76,12 @@ export function ConversationListPane({
   onPriorityFilterChange,
   unreadOnly,
   onUnreadOnlyChange,
+  currentPage,
+  totalPages,
+  totalThreads,
+  onPageChange,
 }: ConversationListPaneProps) {
+  const threadCount = totalThreads ?? conversations.length;
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-border/35 bg-card">
       <div className="space-y-2 border-b border-border/35 p-3">
@@ -171,7 +180,7 @@ export function ConversationListPane({
             {unreadOnly ? 'Unread Only ✓' : 'Unread Only'}
           </Button>
           <span className="tabular-nums text-muted-foreground">
-            {conversations.length} thread{conversations.length === 1 ? '' : 's'}
+            {threadCount} thread{threadCount === 1 ? '' : 's'}
           </span>
         </div>
       </div>
@@ -247,6 +256,34 @@ export function ConversationListPane({
           })
         )}
       </div>
+
+      {onPageChange && currentPage && totalPages && totalPages > 1 ? (
+        <div className="flex items-center justify-between border-t border-border/35 px-2.5 py-1.5 text-[11px] text-muted-foreground">
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className="h-6 px-2 text-[11px]"
+            disabled={currentPage <= 1}
+            onClick={() => onPageChange(Math.max(1, currentPage - 1))}
+          >
+            Prev
+          </Button>
+          <span className="tabular-nums">
+            Page {currentPage} of {totalPages}
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className="h-6 px-2 text-[11px]"
+            disabled={currentPage >= totalPages}
+            onClick={() => onPageChange(currentPage + 1)}
+          >
+            Next
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }

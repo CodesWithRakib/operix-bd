@@ -23,14 +23,19 @@ import {
 import { Database, RefreshCw } from 'lucide-react';
 import { parseRtkError } from '../../../lib/auth-routing';
 import { formatDhakaDateTime } from '../../../lib/datetime';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetBackupsQuery, useLogRestoreDrillMutation } from '../api/platform.api';
 
 const FILTER_ALL = 'ALL' as const;
 
 export function PlatformBackupsView() {
-  const [page, setPage] = useState(1);
   const [backupType, setBackupType] = useState<string>(FILTER_ALL);
   const [statusFilter, setStatusFilter] = useState<string>(FILTER_ALL);
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'executedAt',
+      initialSortOrder: 'desc',
+    });
 
   const [drillStatus, setDrillStatus] = useState<BackupStatus>('VERIFIED');
   const [rpoMinutes, setRpoMinutes] = useState('5');
@@ -43,6 +48,9 @@ export function PlatformBackupsView() {
     limit: 20,
     backupType: backupType === FILTER_ALL ? undefined : (backupType as BackupType),
     status: statusFilter === FILTER_ALL ? undefined : (statusFilter as BackupStatus),
+    search: debouncedSearch.trim() || undefined,
+    sortBy,
+    sortOrder,
   });
   const [logDrill, { isLoading: isSubmitting }] = useLogRestoreDrillMutation();
 
@@ -79,8 +87,10 @@ export function PlatformBackupsView() {
 
   const columns: DataTableColumn<BackupRecordDto>[] = [
     {
-      key: 'type',
+      key: 'backupType',
       header: 'Type',
+      sortable: true,
+      sortKey: 'backupType',
       render: (row) => (
         <Badge tone={row.backupType === 'RESTORE_DRILL' ? 'info' : 'neutral'}>
           {row.backupType}
@@ -90,11 +100,15 @@ export function PlatformBackupsView() {
     {
       key: 'status',
       header: 'Status',
+      sortable: true,
+      sortKey: 'status',
       render: (row) => <StatusBadge status={row.status} />,
     },
     {
       key: 'metrics',
       header: 'RPO / RTO',
+      sortable: true,
+      sortKey: 'rpoMinutes',
       render: (row) => (
         <span className="text-xs text-foreground tabular-nums">
           RPO: {row.rpoMinutes !== null ? `${row.rpoMinutes}m` : '—'} · RTO:{' '}
@@ -121,6 +135,8 @@ export function PlatformBackupsView() {
     {
       key: 'executedAt',
       header: 'Executed At',
+      sortable: true,
+      sortKey: 'executedAt',
       render: (row) => (
         <span className="text-[11px] text-muted-foreground tabular-nums">
           {formatDhakaDateTime(row.executedAt)}
@@ -227,6 +243,13 @@ export function PlatformBackupsView() {
       </Card>
 
       <div className="flex flex-wrap items-center gap-2">
+        <Input
+          aria-label="Search backup notes"
+          placeholder="Search verification notes..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="h-8 w-56 text-xs"
+        />
         <SelectField
           size="sm"
           aria-label="Filter backups by type"
@@ -264,6 +287,7 @@ export function PlatformBackupsView() {
         data={items}
         columns={columns}
         getRowKey={(r) => r.id}
+        sorting={sorting}
         isLoading={query.isLoading}
         isForbidden={parsedErr?.status === 403}
         errorMessage={parsedErr && parsedErr.status !== 403 ? parsedErr.message : null}

@@ -8,8 +8,12 @@ import type {
   CreateApiKeyDto,
   PermissionKey,
 } from '@operix/contracts';
-import { and, desc, eq, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, ilike, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import {
+  buildSearchPattern,
+  resolveSortOrder,
+} from '../../common/helpers/list-query.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
 import { apiKeys } from '../../core/database/schema/index.js';
@@ -76,13 +80,30 @@ export class ApiKeysService {
       if (!query.includeRevoked) {
         filters.push(isNull(apiKeys.revokedAt));
       }
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        const cond = or(ilike(apiKeys.name, pattern), ilike(apiKeys.keyPrefix, pattern));
+        if (cond) filters.push(cond);
+      }
+
+      const orderBy = resolveSortOrder(
+        {
+          createdAt: apiKeys.createdAt,
+          name: apiKeys.name,
+          lastUsedAt: apiKeys.lastUsedAt,
+          expiresAt: apiKeys.expiresAt,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(apiKeys.createdAt),
+      );
 
       const whereClause = filters.length > 0 ? and(...filters) : undefined;
       const rows = await tx
         .select()
         .from(apiKeys)
         .where(whereClause)
-        .orderBy(desc(apiKeys.createdAt))
+        .orderBy(...orderBy)
         .limit(query.limit)
         .offset(offset);
 

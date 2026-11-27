@@ -25,8 +25,12 @@ import {
   type SubmitQaReviewDto,
   validateChecklistWeightTotal,
 } from '@operix/contracts';
-import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import {
+  buildSearchPattern,
+  resolveSortOrder,
+} from '../../common/helpers/list-query.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
 import {
@@ -121,7 +125,7 @@ export class QaService {
   ): Promise<PaginatedResult<QaTemplateDto>> {
     const offset = (query.page - 1) * query.limit;
     return this.runTemplateScope(tenantId, async (tx) => {
-      const filters = [];
+      const filters: SQL[] = [];
       if (tenantId) {
         filters.push(eq(qaTemplates.tenantId, tenantId));
       } else {
@@ -129,6 +133,10 @@ export class QaService {
       }
       if (query.reviewTarget) filters.push(eq(qaTemplates.reviewTarget, query.reviewTarget));
       if (query.activeOnly) filters.push(eq(qaTemplates.isActive, true));
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        filters.push(ilike(qaTemplates.name, pattern));
+      }
 
       const whereClause = and(...filters);
       const [countRow] = await tx
@@ -137,11 +145,24 @@ export class QaService {
         .where(whereClause);
       const total = countRow?.total ?? 0;
 
+      const orderExprs = resolveSortOrder(
+        {
+          name: qaTemplates.name,
+          reviewTarget: qaTemplates.reviewTarget,
+          isActive: qaTemplates.isActive,
+          updatedAt: qaTemplates.updatedAt,
+          createdAt: qaTemplates.createdAt,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(qaTemplates.updatedAt),
+      );
+
       const templateRows = await tx
         .select()
         .from(qaTemplates)
         .where(whereClause)
-        .orderBy(desc(qaTemplates.updatedAt))
+        .orderBy(...orderExprs)
         .limit(query.limit)
         .offset(offset);
 
@@ -834,7 +855,7 @@ export class QaService {
 
     const offset = (query.page - 1) * query.limit;
     return this.tenantDb.withTenant(tenantId, async (tx) => {
-      const filters = [eq(qaReviews.tenantId, tenantId)];
+      const filters: SQL[] = [eq(qaReviews.tenantId, tenantId)];
       if (allowedUserIds) {
         filters.push(inArray(qaReviews.reviewedUserId, allowedUserIds));
       } else if (query.reviewedUserId) {
@@ -844,13 +865,36 @@ export class QaService {
       if (query.passed !== undefined) filters.push(eq(qaReviews.passed, query.passed));
       if (query.severity) filters.push(eq(qaReviews.severity, query.severity));
       if (query.unacknowledgedOnly) filters.push(isNull(qaReviews.acknowledgedAt));
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        filters.push(
+          or(ilike(qaTemplates.name, pattern), ilike(qaReviews.feedback, pattern))!,
+        );
+      }
 
       const whereClause = and(...filters);
       const [countRow] = await tx
         .select({ total: sql<number>`COUNT(*)::int` })
         .from(qaReviews)
+        .innerJoin(qaChecklists, eq(qaChecklists.id, qaReviews.checklistId))
+        .innerJoin(qaTemplates, eq(qaTemplates.id, qaChecklists.templateId))
         .where(whereClause);
       const total = countRow?.total ?? 0;
+
+      const orderExprs = resolveSortOrder(
+        {
+          templateName: qaTemplates.name,
+          targetType: qaReviews.targetType,
+          totalScore: qaReviews.totalScore,
+          totalScorePercent: qaReviews.totalScore,
+          passed: qaReviews.passed,
+          severity: qaReviews.severity,
+          createdAt: qaReviews.createdAt,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(qaReviews.createdAt),
+      );
 
       const rows = await tx
         .select({
@@ -863,7 +907,7 @@ export class QaService {
         .innerJoin(qaChecklists, eq(qaChecklists.id, qaReviews.checklistId))
         .innerJoin(qaTemplates, eq(qaTemplates.id, qaChecklists.templateId))
         .where(whereClause)
-        .orderBy(desc(qaReviews.createdAt))
+        .orderBy(...orderExprs)
         .limit(query.limit)
         .offset(offset);
 

@@ -19,6 +19,7 @@ import {
   ToggleGroupItem,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
+import { useDebouncedValue } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { setActiveTenantId } from '../../../store/ui-slice';
@@ -66,7 +67,9 @@ export function PortalInboxView({ initialConversationId }: PortalInboxViewProps)
     initialConversationId ? 'chat' : 'threads',
   );
 
+  const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 250);
   const [channelFilter, setChannelFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [priorityFilter, setPriorityFilter] = useState('ALL');
@@ -80,13 +83,13 @@ export function PortalInboxView({ initialConversationId }: PortalInboxViewProps)
     {
       tenantId: resolvedTenantId,
       queue,
-      page: 1,
+      page,
       limit: 40,
       channel: channelFilter === 'ALL' ? undefined : (channelFilter as never),
       status: statusFilter === 'ALL' ? undefined : (statusFilter as never),
       priority: priorityFilter === 'ALL' ? undefined : (priorityFilter as never),
       unreadOnly: unreadOnly || undefined,
-      search: search.trim() || undefined,
+      search: debouncedSearch.trim() || undefined,
     },
     { skip: !resolvedTenantId || !canRead },
   );
@@ -94,6 +97,9 @@ export function PortalInboxView({ initialConversationId }: PortalInboxViewProps)
   const convosErr = parseRtkError(convosQuery.error);
   const isInboxHidden = convosErr?.status === 403;
   const conversations = convosQuery.data?.data ?? [];
+  const convosPagination = convosQuery.data?.meta?.pagination;
+  const convosOffsetMeta =
+    convosPagination && convosPagination.type === 'offset' ? convosPagination : null;
 
   useEffect(() => {
     if (!selectedConversationId && conversations.length > 0 && !initialConversationId) {
@@ -239,7 +245,10 @@ export function PortalInboxView({ initialConversationId }: PortalInboxViewProps)
         <div className={`min-h-0 ${mobileTab === 'threads' ? 'flex flex-col' : 'hidden lg:flex lg:flex-col'}`}>
           <ConversationListPane
             queue={queue}
-            onQueueChange={(next) => setQueue(next)}
+            onQueueChange={(next) => {
+              setQueue(next);
+              setPage(1);
+            }}
             canViewUnassigned={false}
             conversations={conversations}
             selectedConversationId={selectedConversationId}
@@ -248,15 +257,34 @@ export function PortalInboxView({ initialConversationId }: PortalInboxViewProps)
             isError={convosQuery.isError}
             onRetry={() => void convosQuery.refetch()}
             search={search}
-            onSearchChange={setSearch}
+            onSearchChange={(val) => {
+              setSearch(val);
+              setPage(1);
+            }}
             channelFilter={channelFilter}
-            onChannelFilterChange={setChannelFilter}
+            onChannelFilterChange={(val) => {
+              setChannelFilter(val);
+              setPage(1);
+            }}
             statusFilter={statusFilter}
-            onStatusFilterChange={setStatusFilter}
+            onStatusFilterChange={(val) => {
+              setStatusFilter(val);
+              setPage(1);
+            }}
             priorityFilter={priorityFilter}
-            onPriorityFilterChange={setPriorityFilter}
+            onPriorityFilterChange={(val) => {
+              setPriorityFilter(val);
+              setPage(1);
+            }}
             unreadOnly={unreadOnly}
-            onUnreadOnlyChange={setUnreadOnly}
+            onUnreadOnlyChange={(val) => {
+              setUnreadOnly(val);
+              setPage(1);
+            }}
+            currentPage={convosOffsetMeta?.page ?? page}
+            totalPages={convosOffsetMeta?.totalPages}
+            totalThreads={convosOffsetMeta?.total}
+            onPageChange={setPage}
           />
         </div>
 

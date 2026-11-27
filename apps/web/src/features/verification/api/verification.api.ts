@@ -11,6 +11,7 @@ import type {
   VerificationTasksQueryDto,
 } from '@operix/contracts';
 import { apiSlice } from '../../../store/api-slice';
+import { buildOffsetQueryString } from '../../../lib/query-params';
 
 export const verificationApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
@@ -18,19 +19,10 @@ export const verificationApi = apiSlice.injectEndpoints({
       PaginatedEnvelope<VerificationTaskDto>,
       Partial<VerificationTasksQueryDto> & { tenantId?: string }
     >({
-      query: ({ tenantId, ...params }) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.status) qs.set('status', params.status);
-        if (params.assignedUserId) qs.set('assignedUserId', params.assignedUserId);
-        if (params.dueOnly) qs.set('dueOnly', 'true');
-        const q = qs.toString();
-        return {
-          url: `/verification-tasks${q ? `?${q}` : ''}`,
-          ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
-        };
-      },
+      query: ({ tenantId, ...params }) => ({
+        url: `/verification-tasks${buildOffsetQueryString(params)}`,
+        ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
+      }),
       providesTags: ['Verification'],
     }),
 

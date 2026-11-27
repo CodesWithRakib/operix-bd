@@ -22,6 +22,7 @@ import type {
   UpdateSavedReplyDto,
 } from '@operix/contracts';
 import { HEADER_IDEMPOTENCY_KEY, HEADER_TENANT_ID } from '@operix/config';
+import { buildOffsetQueryString } from '../../../lib/query-params';
 import { apiSlice } from '../../../store/api-slice';
 
 export const inboxApi = apiSlice.injectEndpoints({
@@ -31,18 +32,20 @@ export const inboxApi = apiSlice.injectEndpoints({
       Partial<ConversationsQueryDto> & { tenantId?: string }
     >({
       query: ({ tenantId, ...params }) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.queue) qs.set('queue', params.queue);
-        if (params.channel) qs.set('channel', params.channel);
-        if (params.status) qs.set('status', params.status);
-        if (params.priority) qs.set('priority', params.priority);
-        if (params.assignedUserId) qs.set('assignedUserId', params.assignedUserId);
-        if (params.unreadOnly) qs.set('unreadOnly', 'true');
-        if (params.updatedAfter) qs.set('updatedAfter', params.updatedAfter);
-        if (params.search?.trim()) qs.set('search', params.search.trim());
-        const q = qs.toString();
+        const q = buildOffsetQueryString({
+          page: params.page,
+          limit: params.limit,
+          search: params.search,
+          sortBy: params.sortBy,
+          sortOrder: params.sortOrder,
+          queue: params.queue,
+          channel: params.channel,
+          status: params.status,
+          priority: params.priority,
+          assignedUserId: params.assignedUserId,
+          unreadOnly: params.unreadOnly ? true : undefined,
+          updatedAfter: params.updatedAfter,
+        });
         return {
           url: `/conversations${q ? `?${q}` : ''}`,
           ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
@@ -218,12 +221,14 @@ export const inboxApi = apiSlice.injectEndpoints({
       Partial<SavedRepliesQueryDto>
     >({
       query: (params) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.channelScope) qs.set('channelScope', params.channelScope);
-        if (params.search?.trim()) qs.set('search', params.search.trim());
-        const q = qs.toString();
+        const q = buildOffsetQueryString({
+          page: params.page,
+          limit: params.limit,
+          search: params.search,
+          sortBy: params.sortBy,
+          sortOrder: params.sortOrder,
+          channelScope: params.channelScope,
+        });
         return `/saved-replies${q ? `?${q}` : ''}`;
       },
       providesTags: ['SavedReplies'],

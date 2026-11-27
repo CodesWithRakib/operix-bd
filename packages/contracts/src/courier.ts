@@ -230,6 +230,7 @@ export type CourierAreasQueryDto = z.infer<typeof CourierAreasQuerySchema>;
 
 export const ShipmentsQuerySchema = OffsetPaginationQuerySchema.extend({
   status: ShipmentStatusSchema.optional(),
+  boardTab: z.enum(['ACTIVE', 'FAILED_RTO', 'UNKNOWN']).optional(),
   providerCode: CourierProviderCodeSchema.optional(),
   reconciliationRequired: z.coerce.boolean().optional(),
   orderId: z.string().uuid().optional(),

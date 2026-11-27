@@ -9,8 +9,12 @@ import type {
   DataRequestsQueryDto,
   DecideDataRequestDto,
 } from '@operix/contracts';
-import { and, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import {
+  buildSearchPattern,
+  resolveSortOrder,
+} from '../../common/helpers/list-query.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
 import { customers, dataRequests, users } from '../../core/database/schema/index.js';
@@ -134,13 +138,33 @@ export class DataRequestsService {
       if (query.requestType) {
         filters.push(eq(dataRequests.requestType, query.requestType));
       }
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        const cond = or(
+          ilike(dataRequests.reason, pattern),
+          ilike(dataRequests.status, pattern),
+        );
+        if (cond) filters.push(cond);
+      }
+
+      const orderBy = resolveSortOrder(
+        {
+          createdAt: dataRequests.createdAt,
+          updatedAt: dataRequests.updatedAt,
+          status: dataRequests.status,
+          requestType: dataRequests.requestType,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(dataRequests.createdAt),
+      );
 
       const whereClause = filters.length > 0 ? and(...filters) : undefined;
       const list = await tx
         .select()
         .from(dataRequests)
         .where(whereClause)
-        .orderBy(desc(dataRequests.createdAt))
+        .orderBy(...orderBy)
         .limit(query.limit)
         .offset(offset);
 

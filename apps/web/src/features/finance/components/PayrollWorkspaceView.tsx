@@ -27,6 +27,7 @@ import {
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
 import { formatMoney } from '../../../lib/money';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import { useGetEmployeesQuery } from '../../workforce/api/workforce.api';
 import {
@@ -45,6 +46,11 @@ export function PayrollWorkspaceView() {
   const me = meQuery.data?.data;
 
   const [statusFilter, setStatusFilter] = useState('');
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'periodMonth',
+      initialSortOrder: 'desc',
+    });
   const [modalOpen, setModalOpen] = useState(false);
   const [bannerError, setBannerError] = useState<string | null>(null);
   const [bannerSuccess, setBannerSuccess] = useState<string | null>(null);
@@ -56,9 +62,12 @@ export function PayrollWorkspaceView() {
   const [deductionBdt, setDeductionBdt] = useState('0');
 
   const payrollQuery = useGetPayrollQuery({
-    page: 1,
-    limit: 50,
+    page,
+    limit: 20,
     status: (statusFilter || undefined) as SalaryStatus | undefined,
+    search: debouncedSearch.trim() || undefined,
+    sortBy,
+    sortOrder,
   });
   const employeesQuery = useGetEmployeesQuery({ page: 1, limit: 100 }, { skip: !modalOpen });
   const [upsertSalary, { isLoading: saving }] = useUpsertSalaryRecordMutation();
@@ -66,6 +75,8 @@ export function PayrollWorkspaceView() {
 
   const err = parseRtkError(payrollQuery.error);
   const rows = payrollQuery.data?.data ?? [];
+  const pagination = payrollQuery.data?.meta?.pagination;
+  const totalCount = pagination && 'total' in pagination ? pagination.total : rows.length;
   const employees = employeesQuery.data?.data ?? [];
 
   let previewNetMinor: number | null = null;
@@ -116,8 +127,10 @@ export function PayrollWorkspaceView() {
 
   const columns: DataTableColumn<SalaryRecordDto>[] = [
     {
-      key: 'employee',
+      key: 'employeeName',
       header: 'Operix Staff Member',
+      sortable: true,
+      defaultSortOrder: 'asc',
       render: (row) => (
         <div>
           <p className="text-xs font-medium">{row.employeeName}</p>
@@ -130,11 +143,15 @@ export function PayrollWorkspaceView() {
     {
       key: 'periodMonth',
       header: 'Period',
+      sortable: true,
+      defaultSortOrder: 'desc',
       render: (row) => <span className="text-xs tabular-nums">{row.periodMonth.slice(0, 7)}</span>,
     },
     {
-      key: 'breakdown',
+      key: 'baseSalaryMinor',
       header: 'Base / Bonus / Ded.',
+      sortable: true,
+      defaultSortOrder: 'desc',
       className: 'text-right',
       render: (row) => (
         <span className="text-xs tabular-nums text-muted-foreground">
@@ -144,8 +161,10 @@ export function PayrollWorkspaceView() {
       ),
     },
     {
-      key: 'netPay',
+      key: 'netPayMinor',
       header: 'Net Pay',
+      sortable: true,
+      defaultSortOrder: 'desc',
       className: 'text-right',
       render: (row) => (
         <span className="text-xs font-semibold tabular-nums">{formatMoney(row.netPayMinor)}</span>
@@ -154,6 +173,8 @@ export function PayrollWorkspaceView() {
     {
       key: 'status',
       header: 'Status',
+      sortable: true,
+      defaultSortOrder: 'asc',
       render: (row) => <StatusBadge status={row.status} />,
     },
     {
@@ -212,12 +233,22 @@ export function PayrollWorkspaceView() {
           description="Internal employee monthly compensation with server-computed net pay and maker-checker sign-off (PLATFORM_INTERNAL)."
           actions={
             <div className="flex flex-wrap items-center gap-2">
+              <Input
+                aria-label="Search payroll"
+                className="h-8 w-48 text-xs"
+                placeholder="Search staff or code..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
               <SelectField
                 size="sm"
                 aria-label="Filter payroll status"
                 className="w-40"
                 value={statusFilter}
-                onValueChange={setStatusFilter}
+                onValueChange={(v) => {
+                  setStatusFilter(v);
+                  setPage(1);
+                }}
                 options={[
                   { value: '', label: 'All Statuses' },
                   { value: 'DRAFT', label: 'DRAFT' },
@@ -246,7 +277,7 @@ export function PayrollWorkspaceView() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm font-semibold">Salary Records ({rows.length})</CardTitle>
+            <CardTitle className="text-sm font-semibold">Salary Records ({totalCount})</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             <DataTable
@@ -256,6 +287,17 @@ export function PayrollWorkspaceView() {
               getRowKey={(r) => r.id}
               emptyTitle="No salary records found"
               emptyDescription="Record a monthly payroll entry for active Operix staff."
+              sorting={sorting}
+              pagination={
+                pagination && pagination.type === 'offset'
+                  ? {
+                      page: pagination.page,
+                      totalPages: pagination.totalPages,
+                      total: pagination.total,
+                      onPageChange: setPage,
+                    }
+                  : null
+              }
             />
           </CardContent>
         </Card>

@@ -13,11 +13,13 @@ import {
   CardTitle,
   Input,
   Label,
+  PaginationBar,
   SelectField,
   StateBoundary,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
 import { formatDhakaDateTime } from '../../../lib/datetime';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import { useCreateConsentMutation, useGetConsentsQuery } from '../api/security.api';
 
@@ -37,17 +39,26 @@ export function ConsentLedgerPanel({ tenantId }: { tenantId?: string }) {
   const [decision, setDecision] = useState<'GRANT' | 'REVOKE'>('GRANT');
   const [evidenceRef, setEvidenceRef] = useState('');
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'recordedAt',
+      initialSortOrder: 'desc',
+    });
 
   const consentsQuery = useGetConsentsQuery(
     {
       tenantId,
-      page: 1,
-      limit: 30,
+      page,
+      limit: 25,
       subjectType: subjectFilter === 'ALL' ? undefined : subjectFilter,
       consentType: consentFilter === 'ALL' ? undefined : consentFilter,
+      search: debouncedSearch.trim() || undefined,
+      sortBy,
+      sortOrder,
     },
     { skip: !canReadAudit },
   );
+  const pagination = consentsQuery.data?.meta?.pagination;
 
   const [createConsent, { isLoading: isSubmitting }] = useCreateConsentMutation();
 
@@ -193,12 +204,22 @@ export function ConsentLedgerPanel({ tenantId }: { tenantId?: string }) {
         <CardHeader className="flex flex-wrap items-center justify-between gap-2 pb-3 sm:flex-row">
           <CardTitle className="text-sm">Append-Only Consent Events</CardTitle>
           <div className="flex flex-wrap items-center gap-2">
+            <Input
+              aria-label="Search consent records"
+              placeholder="Search evidence, subject..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="h-8 w-44 text-xs"
+            />
             <SelectField
               size="sm"
               aria-label="Filter by subject type"
               className="w-36"
               value={subjectFilter}
-              onValueChange={(v) => setSubjectFilter(v as 'ALL' | ConsentSubjectType)}
+              onValueChange={(v) => {
+                setSubjectFilter(v as 'ALL' | ConsentSubjectType);
+                setPage(1);
+              }}
               options={[
                 { value: 'ALL', label: 'All Subjects' },
                 { value: 'CUSTOMER', label: 'Customer' },
@@ -211,13 +232,31 @@ export function ConsentLedgerPanel({ tenantId }: { tenantId?: string }) {
               aria-label="Filter by consent type"
               className="w-44"
               value={consentFilter}
-              onValueChange={(v) => setConsentFilter(v as 'ALL' | ConsentType)}
+              onValueChange={(v) => {
+                setConsentFilter(v as 'ALL' | ConsentType);
+                setPage(1);
+              }}
               options={[
                 { value: 'ALL', label: 'All Consent Types' },
                 { value: 'WHATSAPP_OPT_IN', label: 'WHATSAPP_OPT_IN' },
                 { value: 'SMS_OPT_IN', label: 'SMS_OPT_IN' },
                 { value: 'WIDGET_COOKIES', label: 'WIDGET_COOKIES' },
                 { value: 'TESTIMONIAL', label: 'TESTIMONIAL' },
+              ]}
+            />
+            <SelectField
+              size="sm"
+              aria-label="Sort consent records"
+              className="w-36"
+              value={`${sortBy ?? 'recordedAt'}:${sortOrder}`}
+              onValueChange={(val) => {
+                const [nextField, nextOrder] = val.split(':') as [string, 'asc' | 'desc'];
+                sorting.onSortChange(nextField, nextOrder);
+              }}
+              options={[
+                { value: 'recordedAt:desc', label: 'Newest First' },
+                { value: 'recordedAt:asc', label: 'Oldest First' },
+                { value: 'consentType:asc', label: 'Type (A-Z)' },
               ]}
             />
           </div>
@@ -256,6 +295,17 @@ export function ConsentLedgerPanel({ tenantId }: { tenantId?: string }) {
                 </div>
               ))}
             </div>
+            {pagination && pagination.type === 'offset' ? (
+              <div className="mt-3">
+                <PaginationBar
+                  standalone
+                  page={pagination.page}
+                  totalPages={pagination.totalPages}
+                  total={pagination.total}
+                  onPageChange={setPage}
+                />
+              </div>
+            ) : null}
           </StateBoundary>
         </CardContent>
       </Card>

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { OffsetPaginationQuerySchema } from './envelopes.js';
+import { type OffsetPaginationMeta, OffsetPaginationQuerySchema } from './envelopes.js';
 import {
   CampaignStatusSchema,
   ReferralRewardStatusSchema,
@@ -84,6 +84,7 @@ export interface CampaignMetricsDto {
 export interface CampaignSummaryReportDto {
   campaigns: CampaignMetricsDto[];
   unattributedLeadsCount: number;
+  pagination?: OffsetPaginationMeta;
 }
 
 export interface ReferralDto {

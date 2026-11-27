@@ -20,6 +20,7 @@ import type {
 } from '@operix/contracts';
 import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import { resolveSortOrder } from '../../common/helpers/list-query.helper.js';
 import { resolveStaffAccessibleTenantIds } from '../../common/helpers/staff-tenant-access.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
@@ -328,11 +329,23 @@ export class ClientsService {
         .where(whereClause);
       const total = countRow?.total ?? 0;
 
+      const orderExprs = resolveSortOrder(
+        {
+          name: tenants.name,
+          slug: tenants.slug,
+          status: tenants.status,
+          createdAt: tenants.createdAt,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(tenants.createdAt),
+      );
+
       const tenantRows = await tx
         .select()
         .from(tenants)
         .where(whereClause)
-        .orderBy(desc(tenants.createdAt))
+        .orderBy(...orderExprs)
         .limit(query.limit)
         .offset(offset);
 

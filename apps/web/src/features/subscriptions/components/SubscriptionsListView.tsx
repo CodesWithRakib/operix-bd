@@ -24,6 +24,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Input,
   Label,
   PageHeader,
   PermissionGate,
@@ -35,6 +36,7 @@ import {
 import { parseRtkError } from '../../../lib/auth-routing';
 import { formatDhakaDateTime } from '../../../lib/datetime';
 import { formatMoney } from '../../../lib/money';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import { useGetClientsQuery } from '../../clients/api/clients.api';
 import {
@@ -59,12 +61,16 @@ export function SubscriptionsListView() {
   const canManage = permissions.has('subscriptions.manage');
   const canSuspend = permissions.has('subscriptions.suspend');
 
-  const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('');
   const [assignOpen, setAssignOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [bannerError, setBannerError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'createdAt',
+      initialSortOrder: 'desc',
+    });
 
   const [selectedTenantId, setSelectedTenantId] = useState('');
   const [selectedPlanId, setSelectedPlanId] = useState('');
@@ -76,6 +82,9 @@ export function SubscriptionsListView() {
     page,
     limit: 20,
     status: (statusFilter || undefined) as SubscriptionStatus | undefined,
+    search: debouncedSearch.trim() || undefined,
+    sortBy,
+    sortOrder,
   });
   const plansQuery = useGetPlansQuery({ activeOnly: true, limit: 50 });
   const clientsQuery = useGetClientsQuery({ limit: 50 });
@@ -199,6 +208,8 @@ export function SubscriptionsListView() {
     {
       key: 'price',
       header: 'Monthly BDT',
+      sortable: true,
+      sortKey: 'monthlyPriceMinor',
       render: (row) => (
         <div className="space-y-0.5 text-xs tabular-nums">
           <p className="font-medium text-foreground">{formatMoney(row.monthlyPriceMinor, locale)}</p>
@@ -209,6 +220,8 @@ export function SubscriptionsListView() {
     {
       key: 'status',
       header: 'Status',
+      sortable: true,
+      sortKey: 'status',
       render: (row) => (
         <div className="flex flex-col gap-1">
           <StatusBadge status={row.status} />
@@ -221,6 +234,8 @@ export function SubscriptionsListView() {
     {
       key: 'period',
       header: 'Current Period',
+      sortable: true,
+      sortKey: 'currentPeriodEnd',
       render: (row) => (
         <div className="space-y-0.5 text-[11px] text-muted-foreground">
           <p>Start: {formatDhakaDateTime(row.currentPeriodStart, locale)}</p>
@@ -322,6 +337,13 @@ export function SubscriptionsListView() {
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
+        <Input
+          aria-label="Search subscriptions"
+          placeholder="Search tenant or plan..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="h-8 w-56 text-xs"
+        />
         <Label htmlFor="sub-status-filter" className="text-xs text-muted-foreground">
           Status:
         </Label>
@@ -353,6 +375,7 @@ export function SubscriptionsListView() {
         data={rows}
         columns={columns}
         getRowKey={(row) => row.id}
+        sorting={sorting}
         isLoading={subsQuery.isLoading}
         isForbidden={parsedErr?.status === 403}
         errorMessage={parsedErr?.message ?? null}

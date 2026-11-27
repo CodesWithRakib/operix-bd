@@ -38,8 +38,12 @@ import {
   type UpdateCourierAccountDto,
 } from '@operix/contracts';
 import { Queue } from 'bullmq';
-import { and, asc, desc, eq, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import {
+  buildSearchPattern,
+  resolveSortOrder,
+} from '../../common/helpers/list-query.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
 import { ApiEnvService } from '../../core/config/core-config.module.js';
@@ -637,6 +641,26 @@ export class CourierService implements OnModuleDestroy {
       if (query.status) {
         filters.push(eq(shipments.status, query.status));
       }
+      if (query.boardTab === 'UNKNOWN') {
+        filters.push(
+          or(eq(shipments.status, 'UNKNOWN'), eq(shipments.reconciliationRequired, true))!,
+        );
+      } else if (query.boardTab === 'FAILED_RTO') {
+        filters.push(
+          inArray(shipments.status, ['FAILED_ATTEMPT', 'RTO_INITIATED', 'RETURNED', 'CANCELLED']),
+        );
+      } else if (query.boardTab === 'ACTIVE') {
+        filters.push(eq(shipments.reconciliationRequired, false));
+        filters.push(
+          notInArray(shipments.status, [
+            'UNKNOWN',
+            'FAILED_ATTEMPT',
+            'RTO_INITIATED',
+            'RETURNED',
+            'CANCELLED',
+          ]),
+        );
+      }
       if (query.providerCode) {
         filters.push(eq(courierProviders.code, query.providerCode));
       }
@@ -646,16 +670,44 @@ export class CourierService implements OnModuleDestroy {
       if (query.orderId) {
         filters.push(eq(shipments.orderId, query.orderId));
       }
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        filters.push(
+          or(
+            ilike(shipments.trackingNumber, pattern),
+            ilike(orders.orderNumber, pattern),
+            ilike(customers.displayName, pattern),
+            ilike(courierProviders.name, pattern),
+          )!,
+        );
+      }
 
       const [countRow] = await tx
         .select({ total: sql<number>`COUNT(*)::int` })
         .from(shipments)
         .innerJoin(orders, eq(orders.id, shipments.orderId))
+        .innerJoin(customers, eq(customers.id, orders.customerId))
         .innerJoin(courierProviders, eq(courierProviders.id, shipments.courierProviderId))
         .where(and(...filters));
 
       const total = Number(countRow?.total ?? 0);
       const offset = (query.page - 1) * query.limit;
+
+      const orderExprs = resolveSortOrder(
+        {
+          trackingNumber: shipments.trackingNumber,
+          orderNumber: orders.orderNumber,
+          providerName: courierProviders.name,
+          status: shipments.status,
+          codAmountMinor: shipments.codAmountMinor,
+          updatedAt: shipments.updatedAt,
+          createdAt: shipments.createdAt,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(shipments.reconciliationRequired),
+        desc(shipments.updatedAt),
+      );
 
       const rows = await tx
         .select({
@@ -674,7 +726,7 @@ export class CourierService implements OnModuleDestroy {
         .innerJoin(courierProviders, eq(courierProviders.id, shipments.courierProviderId))
         .leftJoin(courierAccounts, eq(courierAccounts.id, shipments.courierAccountId))
         .where(and(...filters))
-        .orderBy(desc(shipments.reconciliationRequired), desc(shipments.updatedAt))
+        .orderBy(...orderExprs)
         .limit(query.limit)
         .offset(offset);
 

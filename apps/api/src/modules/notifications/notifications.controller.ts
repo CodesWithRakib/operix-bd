@@ -14,6 +14,8 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   NotificationDeliveriesQuerySchema,
   type NotificationDeliveriesQueryDto,
+  NotificationTemplatesQuerySchema,
+  type NotificationTemplatesQueryDto,
   NotificationsQuerySchema,
   type NotificationsQueryDto,
   UpdateNotificationPrefsSchema,
@@ -112,8 +114,12 @@ export class NotificationsController {
   @Get('templates')
   @RequirePermissions('notifications.templates.manage')
   @ApiOperation({ summary: 'List localized (en/bn) notification templates (PERM-092)' })
-  async listTemplates(@CurrentUser() principal: AuthenticatedPrincipal) {
-    return this.notificationsService.listTemplates(principal);
+  async listTemplates(
+    @CurrentUser() principal: AuthenticatedPrincipal,
+    @Query(new ZodValidationPipe(NotificationTemplatesQuerySchema))
+    query: NotificationTemplatesQueryDto,
+  ) {
+    return this.notificationsService.listTemplates(principal, query);
   }
 
   @Put('templates')

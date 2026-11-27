@@ -18,11 +18,13 @@ import {
   Checkbox,
   Input,
   Label,
+  PaginationBar,
   SelectField,
   StateBoundary,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
 import { formatDhakaDateTime } from '../../../lib/datetime';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import {
   useCreateApiKeyMutation,
@@ -56,11 +58,25 @@ export function ApiKeysPanel({ tenantId }: { tenantId?: string }) {
   const [createdKey, setCreatedKey] = useState<ApiKeyCreatedDto | null>(null);
   const [copiedSecret, setCopiedSecret] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'createdAt',
+      initialSortOrder: 'desc',
+    });
 
   const keysQuery = useGetApiKeysQuery(
-    { tenantId, page: 1, limit: 25, includeRevoked },
+    {
+      tenantId,
+      page,
+      limit: 25,
+      includeRevoked,
+      search: debouncedSearch.trim() || undefined,
+      sortBy,
+      sortOrder,
+    },
     { skip: !canManage },
   );
+  const pagination = keysQuery.data?.meta?.pagination;
   const [createKey, { isLoading: isCreating }] = useCreateApiKeyMutation();
   const [revokeKey, { isLoading: isRevoking }] = useRevokeApiKeyMutation();
 
@@ -278,13 +294,40 @@ export function ApiKeysPanel({ tenantId }: { tenantId?: string }) {
       <Card>
         <CardHeader className="flex flex-wrap items-center justify-between gap-2 pb-3 sm:flex-row">
           <CardTitle className="text-sm">Issued API Keys</CardTitle>
-          <Label className="flex cursor-pointer items-center gap-2 text-xs font-normal text-muted-foreground">
-            <Checkbox
-              checked={includeRevoked}
-              onCheckedChange={(val) => setIncludeRevoked(val === true)}
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              aria-label="Search API keys"
+              placeholder="Search key name..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="h-8 w-44 text-xs"
             />
-            <span>Show revoked keys</span>
-          </Label>
+            <SelectField
+              size="sm"
+              aria-label="Sort API keys"
+              className="w-36"
+              value={`${sortBy ?? 'createdAt'}:${sortOrder}`}
+              onValueChange={(val) => {
+                const [nextField, nextOrder] = val.split(':') as [string, 'asc' | 'desc'];
+                sorting.onSortChange(nextField, nextOrder);
+              }}
+              options={[
+                { value: 'createdAt:desc', label: 'Newest First' },
+                { value: 'name:asc', label: 'Name (A-Z)' },
+                { value: 'lastUsedAt:desc', label: 'Last Used' },
+              ]}
+            />
+            <Label className="flex cursor-pointer items-center gap-2 text-xs font-normal text-muted-foreground">
+              <Checkbox
+                checked={includeRevoked}
+                onCheckedChange={(val) => {
+                  setIncludeRevoked(val === true);
+                  setPage(1);
+                }}
+              />
+              <span>Show revoked keys</span>
+            </Label>
+          </div>
         </CardHeader>
         <CardContent>
           <StateBoundary
@@ -342,6 +385,17 @@ export function ApiKeysPanel({ tenantId }: { tenantId?: string }) {
                 </div>
               ))}
             </div>
+            {pagination && pagination.type === 'offset' ? (
+              <div className="mt-3">
+                <PaginationBar
+                  standalone
+                  page={pagination.page}
+                  totalPages={pagination.totalPages}
+                  total={pagination.total}
+                  onPageChange={setPage}
+                />
+              </div>
+            ) : null}
           </StateBoundary>
         </CardContent>
       </Card>

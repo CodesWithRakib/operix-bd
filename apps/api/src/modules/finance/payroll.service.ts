@@ -8,8 +8,12 @@ import {
   type SalaryStatus,
   type UpsertSalaryRecordDto,
 } from '@operix/contracts';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import {
+  buildSearchPattern,
+  resolveSortOrder,
+} from '../../common/helpers/list-query.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
 import { employees, salaryRecords, users } from '../../core/database/schema/index.js';
@@ -23,21 +27,53 @@ export class PayrollService {
     @Inject(AuditService) private readonly auditService: AuditService,
   ) {}
 
-  async listPayroll(query: PayrollQueryDto): Promise<PaginatedResult<SalaryRecordDto>> {
-    const offset = (query.page - 1) * query.limit;
+  async listPayroll(query: Partial<PayrollQueryDto> = {}): Promise<PaginatedResult<SalaryRecordDto>> {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+    const offset = (page - 1) * limit;
 
     return this.tenantDb.withPlatformScope(async (tx) => {
-      const filters = [];
+      const filters: SQL[] = [];
       if (query.periodMonth) filters.push(eq(salaryRecords.periodMonth, query.periodMonth));
       if (query.status) filters.push(eq(salaryRecords.status, query.status));
       if (query.employeeId) filters.push(eq(salaryRecords.employeeId, query.employeeId));
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        filters.push(
+          or(
+            ilike(users.fullName, pattern),
+            ilike(employees.employeeCode, pattern),
+            ilike(employees.department, pattern),
+            ilike(employees.jobTitle, pattern),
+          )!,
+        );
+      }
       const whereClause = filters.length > 0 ? and(...filters) : undefined;
 
       const [countRow] = await tx
         .select({ total: sql<number>`COUNT(*)::int` })
         .from(salaryRecords)
+        .innerJoin(employees, eq(employees.id, salaryRecords.employeeId))
+        .innerJoin(users, eq(users.id, employees.userId))
         .where(whereClause);
       const total = countRow?.total ?? 0;
+
+      const orderExprs = resolveSortOrder(
+        {
+          employeeName: users.fullName,
+          employeeCode: employees.employeeCode,
+          department: employees.department,
+          periodMonth: salaryRecords.periodMonth,
+          baseSalaryMinor: salaryRecords.baseSalaryMinor,
+          netPayMinor: salaryRecords.netPayMinor,
+          status: salaryRecords.status,
+          updatedAt: salaryRecords.updatedAt,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(salaryRecords.periodMonth),
+        desc(salaryRecords.updatedAt),
+      );
 
       const rows = await tx
         .select({
@@ -51,8 +87,8 @@ export class PayrollService {
         .innerJoin(employees, eq(employees.id, salaryRecords.employeeId))
         .innerJoin(users, eq(users.id, employees.userId))
         .where(whereClause)
-        .orderBy(desc(salaryRecords.periodMonth), desc(salaryRecords.updatedAt))
-        .limit(query.limit)
+        .orderBy(...orderExprs)
+        .limit(limit)
         .offset(offset);
 
       const data: SalaryRecordDto[] = rows.map((r) => ({
@@ -77,10 +113,10 @@ export class PayrollService {
 
       return new PaginatedResult(data, {
         type: 'offset',
-        page: query.page,
-        limit: query.limit,
+        page,
+        limit,
         total,
-        totalPages: total === 0 ? 0 : Math.ceil(total / query.limit),
+        totalPages: total === 0 ? 0 : Math.ceil(total / limit),
       });
     });
   }

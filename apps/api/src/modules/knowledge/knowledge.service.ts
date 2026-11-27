@@ -249,8 +249,26 @@ export class KnowledgeService {
         )
       : [];
 
+    const sortDir = query.sortOrder === 'asc' ? 1 : -1;
+    const sortBy = query.sortBy ?? 'updatedAt';
     const combined = [...internalRows, ...tenantRows]
-      .sort((a, b) => b.article.updatedAt.getTime() - a.article.updatedAt.getTime())
+      .sort((a, b) => {
+        switch (sortBy) {
+          case 'title':
+            return sortDir * a.article.title.localeCompare(b.article.title);
+          case 'categoryName':
+            return sortDir * a.categoryName.localeCompare(b.categoryName);
+          case 'visibility':
+            return sortDir * a.article.visibility.localeCompare(b.article.visibility);
+          case 'status':
+            return sortDir * a.article.status.localeCompare(b.article.status);
+          case 'createdAt':
+            return sortDir * (a.article.createdAt.getTime() - b.article.createdAt.getTime());
+          case 'updatedAt':
+          default:
+            return sortDir * (a.article.updatedAt.getTime() - b.article.updatedAt.getTime());
+        }
+      })
       .map((row) => this.toArticleDto(row, ackedVersionSet));
 
     const total = combined.length;

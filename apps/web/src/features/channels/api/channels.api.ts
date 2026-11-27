@@ -13,6 +13,7 @@ import type {
   WidgetConfigDto,
 } from '@operix/contracts';
 import { apiSlice } from '../../../store/api-slice';
+import { buildOffsetQueryString } from '../../../lib/query-params';
 
 export const channelsApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
@@ -66,16 +67,7 @@ export const channelsApi = apiSlice.injectEndpoints({
       PaginatedEnvelope<WebhookEventDto>,
       Partial<WebhookEventsQueryDto>
     >({
-      query: (params) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.provider) qs.set('provider', params.provider);
-        if (params.status) qs.set('status', params.status);
-        if (params.tenantId) qs.set('tenantId', params.tenantId);
-        const queryStr = qs.toString();
-        return `/platform/webhooks${queryStr ? `?${queryStr}` : ''}`;
-      },
+      query: (params) => `/platform/webhooks${buildOffsetQueryString(params)}`,
       providesTags: ['Webhooks'],
     }),
 

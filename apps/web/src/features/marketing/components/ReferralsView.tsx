@@ -32,6 +32,7 @@ import {
 import { parseRtkError } from '../../../lib/auth-routing';
 import { formatDhakaDateTime } from '../../../lib/datetime';
 import { formatMoney, tryParseBdtToMinor } from '../../../lib/money';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import { useGetClientsQuery } from '../../clients/api/clients.api';
 import { useGetLeadsQuery } from '../../crm/api/crm.api';
@@ -45,7 +46,11 @@ export function ReferralsView() {
   );
   const canManage = permissions.has('marketing.campaigns.manage');
 
-  const [page, setPage] = useState(1);
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'createdAt',
+      initialSortOrder: 'desc',
+    });
   const [statusFilter, setStatusFilter] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -60,6 +65,9 @@ export function ReferralsView() {
     page,
     limit: 20,
     rewardStatus: (statusFilter || undefined) as ReferralRewardStatus | undefined,
+    search: debouncedSearch.trim() || undefined,
+    sortBy,
+    sortOrder,
   });
   const leadsQuery = useGetLeadsQuery({ limit: 100 });
   const clientsQuery = useGetClientsQuery({ limit: 50 });
@@ -116,8 +124,10 @@ export function ReferralsView() {
 
   const columns: DataTableColumn<ReferralDto>[] = [
     {
-      key: 'referrer',
+      key: 'referrerName',
       header: 'Referrer',
+      sortable: true,
+      defaultSortOrder: 'asc',
       render: (row) => (
         <div className="space-y-0.5">
           <p className="font-medium text-foreground">{row.referrerName}</p>
@@ -128,8 +138,10 @@ export function ReferralsView() {
       ),
     },
     {
-      key: 'lead',
+      key: 'referredBusinessName',
       header: 'Referred Prospect',
+      sortable: true,
+      defaultSortOrder: 'asc',
       render: (row) => (
         <div className="flex items-center gap-2">
           <Link
@@ -143,8 +155,10 @@ export function ReferralsView() {
       ),
     },
     {
-      key: 'reward',
+      key: 'rewardAmountMinor',
       header: 'Reward Amount',
+      sortable: true,
+      defaultSortOrder: 'desc',
       render: (row) => (
         <span className="font-medium tabular-nums text-foreground">
           {formatMoney(row.rewardAmountMinor, locale)}
@@ -152,13 +166,17 @@ export function ReferralsView() {
       ),
     },
     {
-      key: 'status',
+      key: 'rewardStatus',
       header: 'Reward Status',
+      sortable: true,
+      defaultSortOrder: 'asc',
       render: (row) => <StatusBadge status={row.rewardStatus} />,
     },
     {
-      key: 'created',
+      key: 'createdAt',
       header: 'Recorded',
+      sortable: true,
+      defaultSortOrder: 'desc',
       render: (row) => (
         <span className="text-xs text-muted-foreground">
           {formatDhakaDateTime(row.createdAt, locale)}
@@ -199,6 +217,13 @@ export function ReferralsView() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
+        <Input
+          aria-label="Search referrals"
+          className="h-8 w-56 text-xs"
+          placeholder="Search referrer, lead or client..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
         <Label htmlFor="referral-status-filter" className="text-xs text-muted-foreground">
           Reward Status:
         </Label>
@@ -232,6 +257,7 @@ export function ReferralsView() {
         onRetry={() => void referralsQuery.refetch()}
         emptyTitle="No referrals recorded"
         emptyDescription="Record partner or seller referrals linked to CRM prospect leads."
+        sorting={sorting}
         pagination={
           offsetMeta
             ? {

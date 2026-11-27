@@ -13,6 +13,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Input,
   Label,
   PageHeader,
   SelectField,
@@ -23,6 +24,7 @@ import {
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
 import { formatDhakaDateTime } from '../../../lib/datetime';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import { useAppSelector } from '../../../store/hooks';
 import {
@@ -52,7 +54,11 @@ export function PortalApprovalsView() {
 
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [typeFilter, setTypeFilter] = useState('ALL');
-  const [page, setPage] = useState(1);
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'createdAt',
+      initialSortOrder: 'desc',
+    });
 
   const [selected, setSelected] = useState<ClientApprovalDto | null>(null);
   const [reason, setReason] = useState('');
@@ -70,6 +76,9 @@ export function PortalApprovalsView() {
       limit: 20,
       status: statusFilter === 'ALL' ? undefined : (statusFilter as never),
       approvalType: typeFilter === 'ALL' ? undefined : (typeFilter as never),
+      search: debouncedSearch.trim() || undefined,
+      sortBy,
+      sortOrder,
     },
     { skip: !tenantId },
   );
@@ -139,7 +148,19 @@ export function PortalApprovalsView() {
       ) : null}
 
       <Card>
-        <CardContent className="flex flex-wrap items-center gap-3 pt-4">
+        <CardContent className="flex flex-wrap items-end gap-3 pt-4">
+          <div className="w-52 space-y-1">
+            <Label htmlFor="approval-search" className="text-[11px]">
+              Search
+            </Label>
+            <Input
+              id="approval-search"
+              placeholder="Search order, reason..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="h-8 text-xs"
+            />
+          </div>
           <div className="w-44 space-y-1">
             <Label htmlFor="approval-status-filter" className="text-[11px]">
               Status
@@ -200,10 +221,23 @@ export function PortalApprovalsView() {
         <DataTable
           data={rows}
           getRowKey={(row) => row.id}
+          sorting={sorting}
+          pagination={
+            pagination && pagination.type === 'offset'
+              ? {
+                  page: pagination.page,
+                  totalPages: pagination.totalPages,
+                  total: pagination.total,
+                  onPageChange: setPage,
+                }
+              : null
+          }
           columns={[
             {
-              key: 'type',
+              key: 'approvalType',
               header: 'Type',
+              sortable: true,
+              sortKey: 'approvalType',
               render: (row) => (
                 <div>
                   <p className="font-medium text-foreground">{row.approvalType.replaceAll('_', ' ')}</p>
@@ -223,8 +257,10 @@ export function PortalApprovalsView() {
               ),
             },
             {
-              key: 'requested',
+              key: 'createdAt',
               header: 'Requested',
+              sortable: true,
+              sortKey: 'createdAt',
               render: (row) => (
                 <div className="text-xs">
                   <p className="text-foreground">{row.requestedByName ?? 'Operations Staff'}</p>
@@ -237,6 +273,8 @@ export function PortalApprovalsView() {
             {
               key: 'status',
               header: 'Status',
+              sortable: true,
+              sortKey: 'status',
               render: (row) => <StatusBadge status={row.status} />,
             },
             {
@@ -265,30 +303,6 @@ export function PortalApprovalsView() {
             },
           ]}
         />
-
-        {pagination && pagination.type === 'offset' && pagination.totalPages > 1 ? (
-          <div className="flex items-center justify-end gap-2 text-xs">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              Previous
-            </Button>
-            <span className="text-muted-foreground">
-              Page {pagination.page} of {pagination.totalPages}
-            </span>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page >= pagination.totalPages}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              Next
-            </Button>
-          </div>
-        ) : null}
       </StateBoundary>
 
       <Dialog open={Boolean(selected)} onOpenChange={(open) => !open && setSelected(null)}>

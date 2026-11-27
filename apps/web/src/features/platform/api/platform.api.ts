@@ -22,6 +22,7 @@ import type {
   WebhookEventsQueryDto,
 } from '@operix/contracts';
 import { apiSlice } from '../../../store/api-slice';
+import { buildOffsetQueryString } from '../../../lib/query-params';
 
 export const platformApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
@@ -68,16 +69,7 @@ export const platformApi = apiSlice.injectEndpoints({
       PaginatedEnvelope<WebhookEventDto>,
       Partial<WebhookEventsQueryDto>
     >({
-      query: (params) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.provider) qs.set('provider', params.provider);
-        if (params.status) qs.set('status', params.status);
-        if (params.tenantId) qs.set('tenantId', params.tenantId);
-        const queryStr = qs.toString();
-        return `/admin/webhooks${queryStr ? `?${queryStr}` : ''}`;
-      },
+      query: (params) => `/admin/webhooks${buildOffsetQueryString(params)}`,
       providesTags: ['Webhooks'],
     }),
 
@@ -99,16 +91,7 @@ export const platformApi = apiSlice.injectEndpoints({
     }),
 
     getJobFailures: builder.query<PaginatedEnvelope<JobFailureDto>, Partial<JobFailuresQueryDto>>({
-      query: (params) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.queueName) qs.set('queueName', params.queueName);
-        if (params.status) qs.set('status', params.status);
-        if (params.search) qs.set('search', params.search);
-        const queryStr = qs.toString();
-        return `/admin/jobs/failures${queryStr ? `?${queryStr}` : ''}`;
-      },
+      query: (params) => `/admin/jobs/failures${buildOffsetQueryString(params)}`,
       providesTags: ['JobFailures'],
     }),
 
@@ -142,15 +125,7 @@ export const platformApi = apiSlice.injectEndpoints({
     }),
 
     getBackups: builder.query<PaginatedEnvelope<BackupRecordDto>, Partial<BackupRecordsQueryDto>>({
-      query: (params) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.backupType) qs.set('backupType', params.backupType);
-        if (params.status) qs.set('status', params.status);
-        const queryStr = qs.toString();
-        return `/admin/backups${queryStr ? `?${queryStr}` : ''}`;
-      },
+      query: (params) => `/admin/backups${buildOffsetQueryString(params)}`,
       providesTags: ['Backups'],
     }),
 
@@ -167,15 +142,7 @@ export const platformApi = apiSlice.injectEndpoints({
       PaginatedEnvelope<SecurityEventDto>,
       Partial<SecurityEventsQueryDto>
     >({
-      query: (params) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.eventType) qs.set('eventType', params.eventType);
-        if (params.severity) qs.set('severity', params.severity);
-        const queryStr = qs.toString();
-        return `/admin/security-events${queryStr ? `?${queryStr}` : ''}`;
-      },
+      query: (params) => `/admin/security-events${buildOffsetQueryString(params)}`,
       providesTags: ['SecurityEvents'],
     }),
   }),

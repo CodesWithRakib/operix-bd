@@ -28,6 +28,7 @@ import {
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
 import { formatDhakaDateTime } from '../../../lib/datetime';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import {
   useCreateContractMutation,
   useGetContractsQuery,
@@ -35,10 +36,20 @@ import {
 } from '../api/crm.api';
 
 export function ContractsView() {
-  const [page, setPage] = useState(1);
   const [open, setOpen] = useState(false);
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'createdAt',
+      initialSortOrder: 'desc',
+    });
 
-  const query = useGetContractsQuery({ page, limit: 20 });
+  const query = useGetContractsQuery({
+    page,
+    limit: 20,
+    search: debouncedSearch.trim() || undefined,
+    sortBy,
+    sortOrder,
+  });
   const leadsQuery = useGetLeadsQuery({ limit: 50 });
   const [createContract, { isLoading: isCreating }] = useCreateContractMutation();
 
@@ -72,8 +83,10 @@ export function ContractsView() {
 
   const columns: DataTableColumn<ContractDto>[] = [
     {
-      key: 'number',
+      key: 'contractNumber',
       header: 'Contract Number',
+      sortable: true,
+      sortKey: 'contractNumber',
       render: (row) => <span className="font-mono text-xs font-semibold">{row.contractNumber}</span>,
     },
     {
@@ -84,16 +97,22 @@ export function ContractsView() {
     {
       key: 'signer',
       header: 'Signer',
+      sortable: true,
+      sortKey: 'signerName',
       render: (row) => <span className="text-muted-foreground">{row.signerName ?? '—'}</span>,
     },
     {
       key: 'status',
       header: 'Status',
+      sortable: true,
+      sortKey: 'status',
       render: (row) => <StatusBadge status={row.status} />,
     },
     {
       key: 'signedAt',
       header: 'Signed At',
+      sortable: true,
+      sortKey: 'signedAt',
       render: (row) => (
         <span className="text-[11px] text-muted-foreground">
           {row.signedAt ? formatDhakaDateTime(row.signedAt) : '—'}
@@ -170,10 +189,21 @@ export function ContractsView() {
         }
       />
 
+      <div className="flex items-center gap-2">
+        <Input
+          aria-label="Search contracts"
+          placeholder="Search contract # or signer..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="h-8 w-56 text-xs"
+        />
+      </div>
+
       <DataTable
         data={items}
         columns={columns}
         getRowKey={(r) => r.id}
+        sorting={sorting}
         isLoading={query.isLoading}
         isForbidden={parsedErr?.status === 403}
         errorMessage={parsedErr && parsedErr.status !== 403 ? parsedErr.message : null}

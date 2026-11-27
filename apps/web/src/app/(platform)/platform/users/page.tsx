@@ -7,44 +7,41 @@ import type { UserStatus } from '@operix/contracts';
 import {
   Badge,
   Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
+  DataTable,
   Input,
   SelectField,
-  StateBoundary,
   StatusBadge,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
+  type DataTableColumn,
 } from '@operix/ui';
 import { formatDhakaDateTime } from '../../../../lib/datetime';
 import { parseRtkError } from '../../../../lib/auth-routing';
+import { useTableQueryState } from '../../../../lib/use-table-query-state';
 import { useGetAdminUsersQuery, useUpdateAdminUserMutation } from '../../../../store/api-slice';
 
 export default function PlatformUsersDirectoryPage() {
   const tWs = useTranslations('workspace');
-  const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<UserStatus | ''>('');
-  const [page, setPage] = useState(1);
   const [actionError, setActionError] = useState<string | null>(null);
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'createdAt',
+      initialSortOrder: 'desc',
+    });
 
   const query = useGetAdminUsersQuery({
     page,
     limit: 20,
-    search: search.trim() || undefined,
+    search: debouncedSearch.trim() || undefined,
     status: statusFilter || undefined,
+    sortBy,
+    sortOrder,
   });
 
   const [updateUser, { isLoading: isMutating }] = useUpdateAdminUserMutation();
   const parsedErr = parseRtkError(query.error);
 
   const usersList = query.data?.data ?? [];
-  const pagination = query.data?.meta.pagination;
+  const pagination = query.data?.meta?.pagination;
   const offsetMeta = pagination && pagination.type === 'offset' ? pagination : null;
 
   const handleToggleSuspend = async (userId: string, currentStatus: UserStatus) => {
@@ -83,15 +80,13 @@ export default function PlatformUsersDirectoryPage() {
             aria-label="Search users"
             placeholder="Search name or email..."
             value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-            className="w-52"
+            onChange={(e) => setSearch(e.target.value)}
+            className="h-8 w-52 text-xs"
           />
           <SelectField
             id="platform-users-status"
             name="statusFilter"
+            size="sm"
             aria-label="Filter by status"
             value={statusFilter}
             onValueChange={(next) => {
@@ -117,128 +112,126 @@ export default function PlatformUsersDirectoryPage() {
         </div>
       ) : null}
 
-      <StateBoundary
+      <DataTable
+        data={usersList}
+        getRowKey={(u) => u.id}
+        sorting={sorting}
         isLoading={query.isLoading}
         isForbidden={parsedErr?.status === 403}
         errorMessage={parsedErr && parsedErr.status !== 403 ? parsedErr.message : null}
-        requestId={parsedErr?.requestId}
+        requestId={parsedErr?.requestId ?? null}
         onRetry={() => void query.refetch()}
-        isEmpty={usersList.length === 0}
         emptyTitle="No users found"
-      >
-        <Card className="overflow-hidden">
-          <CardHeader>
-            <CardTitle className="flex items-center justify-between text-sm">
-              <span>Users ({offsetMeta?.total ?? usersList.length})</span>
-              {offsetMeta && offsetMeta.totalPages > 1 ? (
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page <= 1}
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  >
-                    Prev
-                  </Button>
-                  <span className="text-xs text-muted-foreground">
-                    {page} / {offsetMeta.totalPages}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page >= offsetMeta.totalPages}
-                    onClick={() => setPage((p) => p + 1)}
-                  >
-                    Next
-                  </Button>
+        pagination={
+          offsetMeta
+            ? {
+                page: offsetMeta.page,
+                totalPages: offsetMeta.totalPages,
+                total: offsetMeta.total,
+                onPageChange: setPage,
+              }
+            : null
+        }
+        columns={
+          [
+            {
+              key: 'fullName',
+              header: 'User',
+              sortable: true,
+              sortKey: 'fullName',
+              render: (u) => (
+                <div>
+                  <p className="font-medium text-foreground">{u.fullName}</p>
+                  <p className="text-[11px] text-muted-foreground">{u.email}</p>
                 </div>
-              ) : null}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead>User</TableHead>
-                  <TableHead>Roles</TableHead>
-                  <TableHead>MFA</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Last Login</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {usersList.map((u) => (
-                  <TableRow key={u.id}>
-                    <TableCell>
-                      <p className="font-medium text-foreground">{u.fullName}</p>
-                      <p className="text-[11px] text-muted-foreground">{u.email}</p>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap gap-1">
-                        {u.roles.map((r) => (
-                          <Badge
-                            key={`${r.roleId}-${r.tenantId ?? 'g'}`}
-                            tone="neutral"
-                            className="px-2 py-0.5 text-[10px]"
-                          >
-                            {r.roleCode}
-                          </Badge>
-                        ))}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge
-                        status={u.mfaEnabled ? 'ACTIVE' : 'PENDING'}
-                        label={u.mfaEnabled ? 'On' : 'Off'}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge status={u.status} />
-                    </TableCell>
-                    <TableCell className="text-[11px] text-muted-foreground">
-                      {u.lastLoginAt ? formatDhakaDateTime(u.lastLoginAt) : 'Never'}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="inline-flex items-center gap-1.5">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={isMutating}
-                          onClick={() => void handleToggleSuspend(u.id, u.status)}
-                        >
-                          {u.status === 'ACTIVE' ? (
-                            <>
-                              <ShieldOff className="h-3 w-3" aria-hidden="true" />
-                              <span>Suspend</span>
-                            </>
-                          ) : (
-                            <>
-                              <UserCheck className="h-3 w-3" aria-hidden="true" />
-                              <span>Activate</span>
-                            </>
-                          )}
-                        </Button>
-                        {u.mfaEnabled ? (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={isMutating}
-                            onClick={() => void handleResetMfa(u.id)}
-                          >
-                            <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                            <span>Reset MFA</span>
-                          </Button>
-                        ) : null}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      </StateBoundary>
+              ),
+            },
+            {
+              key: 'roles',
+              header: 'Roles',
+              render: (u) => (
+                <div className="flex flex-wrap gap-1">
+                  {u.roles.map((r) => (
+                    <Badge
+                      key={`${r.roleId}-${r.tenantId ?? 'g'}`}
+                      tone="neutral"
+                      className="px-2 py-0.5 text-[10px]"
+                    >
+                      {r.roleCode}
+                    </Badge>
+                  ))}
+                </div>
+              ),
+            },
+            {
+              key: 'mfaEnabled',
+              header: 'MFA',
+              render: (u) => (
+                <StatusBadge
+                  status={u.mfaEnabled ? 'ACTIVE' : 'PENDING'}
+                  label={u.mfaEnabled ? 'On' : 'Off'}
+                />
+              ),
+            },
+            {
+              key: 'status',
+              header: 'Status',
+              sortable: true,
+              sortKey: 'status',
+              render: (u) => <StatusBadge status={u.status} />,
+            },
+            {
+              key: 'lastLoginAt',
+              header: 'Last Login',
+              sortable: true,
+              sortKey: 'lastLoginAt',
+              render: (u) => (
+                <span className="text-[11px] text-muted-foreground">
+                  {u.lastLoginAt ? formatDhakaDateTime(u.lastLoginAt) : 'Never'}
+                </span>
+              ),
+            },
+            {
+              key: 'actions',
+              header: 'Actions',
+              className: 'text-right',
+              render: (u) => (
+                <div className="inline-flex items-center gap-1.5">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={isMutating}
+                    onClick={() => void handleToggleSuspend(u.id, u.status)}
+                  >
+                    {u.status === 'ACTIVE' ? (
+                      <>
+                        <ShieldOff className="h-3 w-3" aria-hidden="true" />
+                        <span>Suspend</span>
+                      </>
+                    ) : (
+                      <>
+                        <UserCheck className="h-3 w-3" aria-hidden="true" />
+                        <span>Activate</span>
+                      </>
+                    )}
+                  </Button>
+                  {u.mfaEnabled ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={isMutating}
+                      onClick={() => void handleResetMfa(u.id)}
+                    >
+                      <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                      <span>Reset MFA</span>
+                    </Button>
+                  ) : null}
+                </div>
+              ),
+            },
+          ] satisfies DataTableColumn<(typeof usersList)[number]>[]
+        }
+      />
     </div>
   );
 }

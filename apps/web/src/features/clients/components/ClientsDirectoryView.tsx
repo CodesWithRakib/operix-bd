@@ -29,6 +29,7 @@ import {
   StatusBadge,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import { useGetPlansQuery } from '../../subscriptions/api/subscriptions.api';
 import { useCreateDirectClientMutation, useGetClientsQuery } from '../api/clients.api';
@@ -36,17 +37,22 @@ import { useCreateDirectClientMutation, useGetClientsQuery } from '../api/client
 export function ClientsDirectoryView() {
   const router = useRouter();
   const meQuery = useGetMeQuery();
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState('');
   const [status, setStatus] = useState<TenantStatus | ''>('');
   const [modalOpen, setModalOpen] = useState(false);
   const [submitErr, setSubmitErr] = useState<string | null>(null);
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'createdAt',
+      initialSortOrder: 'desc',
+    });
 
   const query = useGetClientsQuery({
     page,
     limit: 20,
-    search: search.trim() || undefined,
+    search: debouncedSearch.trim() || undefined,
     status: status || undefined,
+    sortBy,
+    sortOrder,
   });
   const plansQuery = useGetPlansQuery({ activeOnly: true });
   const [createDirectClient, { isLoading: isCreating }] = useCreateDirectClientMutation();
@@ -86,8 +92,10 @@ export function ClientsDirectoryView() {
 
   const columns: DataTableColumn<ClientSummaryDto>[] = [
     {
-      key: 'client',
+      key: 'name',
       header: 'Client Organization',
+      sortable: true,
+      sortKey: 'name',
       render: (row) => (
         <div>
           <p className="font-medium text-foreground">{row.name}</p>
@@ -100,6 +108,8 @@ export function ClientsDirectoryView() {
     {
       key: 'status',
       header: 'Tenant Status',
+      sortable: true,
+      sortKey: 'status',
       render: (row) => <StatusBadge status={row.status} />,
     },
     {
@@ -241,6 +251,7 @@ export function ClientsDirectoryView() {
         data={items}
         columns={columns}
         getRowKey={(r) => r.id}
+        sorting={sorting}
         onRowClick={(r) => router.push(`/app/clients/${r.id}`)}
         isLoading={query.isLoading}
         isForbidden={parsedErr?.status === 403}

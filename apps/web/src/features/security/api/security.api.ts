@@ -15,6 +15,7 @@ import type {
   SuccessEnvelope,
 } from '@operix/contracts';
 import { apiSlice } from '../../../store/api-slice';
+import { buildOffsetQueryString } from '../../../lib/query-params';
 
 function buildHeaders(tenantId?: string, withIdempotency = false): Record<string, string> | undefined {
   const headers: Record<string, string> = {};
@@ -36,18 +37,10 @@ export const securityApi = apiSlice.injectEndpoints({
       PaginatedEnvelope<DataRequestDto>,
       Partial<DataRequestsQueryDto> & { tenantId?: string }
     >({
-      query: ({ tenantId, ...params }) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.status) qs.set('status', params.status);
-        if (params.requestType) qs.set('requestType', params.requestType);
-        const query = qs.toString();
-        return {
-          url: `/data-requests${query ? `?${query}` : ''}`,
-          headers: buildHeaders(tenantId),
-        };
-      },
+      query: ({ tenantId, ...params }) => ({
+        url: `/data-requests${buildOffsetQueryString(params)}`,
+        headers: buildHeaders(tenantId),
+      }),
       providesTags: ['DataRequests'],
     }),
 
@@ -91,19 +84,10 @@ export const securityApi = apiSlice.injectEndpoints({
       PaginatedEnvelope<ApiKeyDto>,
       Partial<ApiKeysQueryDto> & { tenantId?: string }
     >({
-      query: ({ tenantId, ...params }) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.includeRevoked !== undefined) {
-          qs.set('includeRevoked', String(params.includeRevoked));
-        }
-        const query = qs.toString();
-        return {
-          url: `/security/api-keys${query ? `?${query}` : ''}`,
-          headers: buildHeaders(tenantId),
-        };
-      },
+      query: ({ tenantId, ...params }) => ({
+        url: `/security/api-keys${buildOffsetQueryString(params)}`,
+        headers: buildHeaders(tenantId),
+      }),
       providesTags: ['ApiKeys'],
     }),
 
@@ -136,19 +120,10 @@ export const securityApi = apiSlice.injectEndpoints({
       PaginatedEnvelope<ConsentRecordDto>,
       Partial<ConsentsQueryDto> & { tenantId?: string }
     >({
-      query: ({ tenantId, ...params }) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.subjectType) qs.set('subjectType', params.subjectType);
-        if (params.consentType) qs.set('consentType', params.consentType);
-        if (params.subjectId) qs.set('subjectId', params.subjectId);
-        const query = qs.toString();
-        return {
-          url: `/security/consents${query ? `?${query}` : ''}`,
-          headers: buildHeaders(tenantId),
-        };
-      },
+      query: ({ tenantId, ...params }) => ({
+        url: `/security/consents${buildOffsetQueryString(params)}`,
+        headers: buildHeaders(tenantId),
+      }),
       providesTags: ['Consents'],
     }),
 

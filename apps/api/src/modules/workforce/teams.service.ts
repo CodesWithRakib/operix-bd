@@ -6,8 +6,12 @@ import type {
   TeamDetailDto,
   TeamsQueryDto,
 } from '@operix/contracts';
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, sql, type SQL } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import {
+  buildSearchPattern,
+  resolveSortOrder,
+} from '../../common/helpers/list-query.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
 import {
@@ -32,18 +36,37 @@ export class TeamsService {
     const offset = (query.page - 1) * query.limit;
 
     return this.tenantDb.withPlatformScope(async (tx) => {
-      const cond = query.activeOnly ? eq(teams.isActive, true) : undefined;
+      const filters: SQL[] = [];
+      if (query.activeOnly) {
+        filters.push(eq(teams.isActive, true));
+      }
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        filters.push(ilike(teams.name, pattern));
+      }
+      const cond = filters.length > 0 ? and(...filters) : undefined;
       const [countRow] = await tx
         .select({ total: sql<number>`COUNT(*)::int` })
         .from(teams)
         .where(cond);
       const total = countRow?.total ?? 0;
 
+      const orderExprs = resolveSortOrder(
+        {
+          name: teams.name,
+          isActive: teams.isActive,
+          createdAt: teams.createdAt,
+        },
+        query.sortBy,
+        query.sortOrder,
+        asc(teams.name),
+      );
+
       const teamRows = await tx
         .select()
         .from(teams)
         .where(cond)
-        .orderBy(asc(teams.name))
+        .orderBy(...orderExprs)
         .limit(query.limit)
         .offset(offset);
 

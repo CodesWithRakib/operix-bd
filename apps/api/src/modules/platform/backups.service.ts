@@ -6,7 +6,11 @@ import type {
   SecurityEventDto,
   SecurityEventsQueryDto,
 } from '@operix/contracts';
-import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm';
+import {
+  buildSearchPattern,
+  resolveSortOrder,
+} from '../../common/helpers/list-query.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
 import {
@@ -36,6 +40,22 @@ export class BackupsService {
       if (query.status) {
         filters.push(eq(backupRecords.status, query.status));
       }
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        filters.push(ilike(backupRecords.notes, pattern));
+      }
+      const orderBy = resolveSortOrder(
+        {
+          executedAt: backupRecords.executedAt,
+          backupType: backupRecords.backupType,
+          status: backupRecords.status,
+          rpoMinutes: backupRecords.rpoMinutes,
+          rtoMinutes: backupRecords.rtoMinutes,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(backupRecords.executedAt),
+      );
       const whereClause = filters.length > 0 ? and(...filters) : undefined;
 
       const [countRow] = await tx
@@ -52,7 +72,7 @@ export class BackupsService {
         .from(backupRecords)
         .leftJoin(users, eq(users.id, backupRecords.verifiedBy))
         .where(whereClause)
-        .orderBy(desc(backupRecords.executedAt))
+        .orderBy(...orderBy)
         .limit(query.limit)
         .offset(offset);
 
@@ -142,6 +162,24 @@ export class BackupsService {
       if (query.severity) {
         filters.push(eq(securityEvents.severity, query.severity));
       }
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        const searchCond = or(
+          ilike(securityEvents.eventType, pattern),
+          ilike(securityEvents.ipAddress, pattern),
+        );
+        if (searchCond) filters.push(searchCond);
+      }
+      const orderBy = resolveSortOrder(
+        {
+          createdAt: securityEvents.createdAt,
+          severity: securityEvents.severity,
+          eventType: securityEvents.eventType,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(securityEvents.createdAt),
+      );
       const whereClause = filters.length > 0 ? and(...filters) : undefined;
 
       const [countRow] = await tx
@@ -160,7 +198,7 @@ export class BackupsService {
         .leftJoin(tenants, eq(tenants.id, securityEvents.tenantId))
         .leftJoin(users, eq(users.id, securityEvents.userId))
         .where(whereClause)
-        .orderBy(desc(securityEvents.createdAt))
+        .orderBy(...orderBy)
         .limit(query.limit)
         .offset(offset);
 

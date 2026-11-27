@@ -6,8 +6,12 @@ import {
   type CourierSettlementsQueryDto,
   type RecordSettlementDto,
 } from '@operix/contracts';
-import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import {
+  buildSearchPattern,
+  resolveSortOrder,
+} from '../../common/helpers/list-query.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
 import {
@@ -39,13 +43,46 @@ export class SettlementsService {
       if (query.shipmentId) {
         filters.push(eq(courierSettlements.shipmentId, query.shipmentId));
       }
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        filters.push(
+          or(
+            ilike(courierSettlements.settlementReference, pattern),
+            ilike(courierProviders.name, pattern),
+            ilike(shipments.trackingNumber, pattern),
+            ilike(orders.orderNumber, pattern),
+          )!,
+        );
+      }
 
       const [countRow] = await tx
         .select({ total: sql<number>`COUNT(*)::int` })
         .from(courierSettlements)
+        .innerJoin(
+          courierProviders,
+          eq(courierProviders.id, courierSettlements.courierProviderId),
+        )
+        .leftJoin(shipments, eq(shipments.id, courierSettlements.shipmentId))
+        .leftJoin(orders, eq(orders.id, shipments.orderId))
         .where(and(...filters));
       const total = Number(countRow?.total ?? 0);
       const offset = (query.page - 1) * query.limit;
+
+      const orderExprs = resolveSortOrder(
+        {
+          settledAt: courierSettlements.settledAt,
+          createdAt: courierSettlements.createdAt,
+          codCollectedMinor: courierSettlements.codCollectedMinor,
+          courierFeeMinor: courierSettlements.courierFeeMinor,
+          netPayoutMinor: courierSettlements.netPayoutMinor,
+          providerName: courierProviders.name,
+          settlementReference: courierSettlements.settlementReference,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(courierSettlements.settledAt),
+        desc(courierSettlements.createdAt),
+      );
 
       const rows = await tx
         .select({
@@ -65,7 +102,7 @@ export class SettlementsService {
         .leftJoin(orders, eq(orders.id, shipments.orderId))
         .leftJoin(users, eq(users.id, courierSettlements.reconciledBy))
         .where(and(...filters))
-        .orderBy(desc(courierSettlements.settledAt), desc(courierSettlements.createdAt))
+        .orderBy(...orderExprs)
         .limit(query.limit)
         .offset(offset);
 

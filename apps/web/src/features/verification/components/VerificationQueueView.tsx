@@ -13,13 +13,16 @@ import {
   Button,
   Card,
   CardContent,
+  Input,
   PageHeader,
+  PaginationBar,
   SelectField,
   StateBoundary,
   StatusBadge,
   cn,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { setActiveTenantId } from '../../../store/ui-slice';
@@ -58,14 +61,19 @@ export function VerificationQueueView() {
   const [statusFilter, setStatusFilter] = useState<VerificationTaskStatus | ''>('');
   const [dueOnly, setDueOnly] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState();
 
   const tasksQuery = useGetVerificationTasksQuery(
     {
       tenantId: resolvedTenantId,
-      page: 1,
-      limit: 50,
+      page,
+      limit: 25,
       status: statusFilter || undefined,
       dueOnly: dueOnly || undefined,
+      search: debouncedSearch.trim() || undefined,
+      sortBy: sortBy || undefined,
+      sortOrder,
     },
     { skip: !resolvedTenantId },
   );
@@ -76,6 +84,7 @@ export function VerificationQueueView() {
   );
 
   const items = tasksQuery.data?.data ?? [];
+  const pagination = tasksQuery.data?.meta?.pagination;
   const selectedTask =
     items.find((t) => t.id === selectedTaskId) ?? items[0] ?? null;
   const parsedErr = parseRtkError(tasksQuery.error);
@@ -94,11 +103,23 @@ export function VerificationQueueView() {
                 onValueChange={(value) => {
                   dispatch(setActiveTenantId(value || null));
                   setSelectedTaskId(null);
+                  setPage(1);
                 }}
                 options={(me?.tenants ?? []).map((t) => ({ value: t.id, label: t.name }))}
                 className="w-48"
               />
             ) : null}
+
+            <Input
+              aria-label="Search verification queue"
+              className="h-8 w-48 text-xs"
+              placeholder="Search order # or customer..."
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setSelectedTaskId(null);
+              }}
+            />
 
             <SelectField
               aria-label="Filter verification status"
@@ -107,6 +128,7 @@ export function VerificationQueueView() {
               onValueChange={(value) => {
                 setStatusFilter(value as VerificationTaskStatus | '');
                 setSelectedTaskId(null);
+                setPage(1);
               }}
               options={[
                 { value: '', label: 'All Queue States' },
@@ -119,11 +141,36 @@ export function VerificationQueueView() {
               className="w-44"
             />
 
+            <SelectField
+              aria-label="Sort verification queue"
+              size="sm"
+              value={sortBy ? `${sortBy}:${sortOrder}` : 'PRIORITY'}
+              onValueChange={(val) => {
+                if (val === 'PRIORITY') {
+                  sorting.onSortChange('', 'desc');
+                  return;
+                }
+                const [nextField, nextOrder] = val.split(':') as [string, 'asc' | 'desc'];
+                sorting.onSortChange(nextField, nextOrder);
+              }}
+              options={[
+                { value: 'PRIORITY', label: 'Priority (Due First)' },
+                { value: 'createdAt:desc', label: 'Newest First' },
+                { value: 'createdAt:asc', label: 'Oldest First' },
+                { value: 'nextCallbackAt:asc', label: 'Next Callback Soonest' },
+                { value: 'attemptCount:desc', label: 'Most Attempts' },
+              ]}
+              className="w-44"
+            />
+
             <Button
               type="button"
               size="sm"
               variant={dueOnly ? 'default' : 'outline'}
-              onClick={() => setDueOnly((v) => !v)}
+              onClick={() => {
+                setDueOnly((v) => !v);
+                setPage(1);
+              }}
             >
               <Clock className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Due Callbacks Only</span>
@@ -189,6 +236,18 @@ export function VerificationQueueView() {
                 </button>
               );
             })}
+            {pagination && pagination.type === 'offset' ? (
+              <PaginationBar
+                standalone
+                page={pagination.page}
+                totalPages={pagination.totalPages}
+                total={pagination.total}
+                onPageChange={(nextPage) => {
+                  setPage(nextPage);
+                  setSelectedTaskId(null);
+                }}
+              />
+            ) : null}
           </div>
 
           <div className="xl:col-span-7">

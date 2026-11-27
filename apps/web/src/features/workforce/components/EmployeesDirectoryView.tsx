@@ -20,9 +20,8 @@ import type {
 import {
   Badge,
   Button,
-  Card,
-  CardContent,
   Checkbox,
+  DataTable,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -34,16 +33,11 @@ import {
   Label,
   PageHeader,
   SelectField,
-  StateBoundary,
   StatusBadge,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
+  type DataTableColumn,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import {
   useCreateEmployeeMutation,
@@ -71,15 +65,21 @@ export function EmployeesDirectoryView() {
   const permSet = new Set<PermissionKey>((me?.permissions ?? []).map((p) => p.key));
   const canManage = permSet.has('workforce.employees.manage');
 
-  const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'' | EmploymentStatus>('');
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'employeeCode',
+      initialSortOrder: 'asc',
+    });
   const [banner, setBanner] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
 
   const employeesQuery = useGetEmployeesQuery({
-    page: 1,
-    limit: 50,
-    search: search.trim() || undefined,
+    page,
+    limit: 25,
+    search: debouncedSearch.trim() || undefined,
     employmentStatus: statusFilter || undefined,
+    sortBy,
+    sortOrder,
   });
   const tenantOptionsQuery = useGetEmployeeTenantOptionsQuery();
 
@@ -242,6 +242,128 @@ export function EmployeesDirectoryView() {
   }
 
     const parsedErr = parseRtkError(employeesQuery.error);
+    const pagination = employeesQuery.data?.meta?.pagination;
+
+    const columns: DataTableColumn<EmployeeDto>[] = [
+      {
+        key: 'fullName',
+        header: 'Employee',
+        sortable: true,
+        defaultSortOrder: 'asc',
+        render: (emp) => (
+          <div>
+            <div className="font-medium text-foreground">{emp.fullName}</div>
+            <div className="text-xs text-muted-foreground">
+              {emp.employeeCode} · {emp.email}
+            </div>
+          </div>
+        ),
+      },
+      {
+        key: 'department',
+        header: 'Department / Role',
+        sortable: true,
+        defaultSortOrder: 'asc',
+        render: (emp) => (
+          <div>
+            <div className="text-foreground">{emp.jobTitle}</div>
+            <div className="mt-1 flex flex-wrap gap-1">
+              <Badge tone="neutral">{emp.department}</Badge>
+              {emp.roles.map((r) => (
+                <Badge key={r} tone="info">
+                  {r}
+                </Badge>
+              ))}
+            </div>
+          </div>
+        ),
+      },
+      {
+        key: 'employmentStatus',
+        header: 'Status',
+        sortable: true,
+        defaultSortOrder: 'asc',
+        render: (emp) => (
+          <div className="flex flex-col items-start gap-1">
+            <StatusBadge status={emp.employmentStatus} />
+            {emp.userStatus !== 'ACTIVE' ? (
+              <StatusBadge status={emp.userStatus} />
+            ) : null}
+          </div>
+        ),
+      },
+      {
+        key: 'teams',
+        header: 'Teams & Scope',
+        render: (emp) => (
+          <div className="flex flex-wrap gap-1">
+            {emp.teams.map((t) => (
+              <Badge key={t.teamId} tone="neutral">
+                {t.teamName}
+              </Badge>
+            ))}
+            <Badge tone={emp.assignedTenantCount > 0 ? 'success' : 'neutral'}>
+              {emp.assignedTenantCount} Direct Client(s)
+            </Badge>
+          </div>
+        ),
+      },
+      {
+        key: 'joinedOn',
+        header: 'Joined',
+        sortable: true,
+        defaultSortOrder: 'desc',
+        className: 'text-xs text-muted-foreground',
+        render: (emp) => (
+          <div>
+            <div>{emp.joinedOn}</div>
+            {emp.terminatedOn ? (
+              <div className="text-destructive">Left {emp.terminatedOn}</div>
+            ) : null}
+          </div>
+        ),
+      },
+      ...(canManage
+        ? [
+            {
+              key: 'actions',
+              header: 'Actions',
+              className: 'text-right',
+              render: (emp: EmployeeDto) => (
+                <div className="flex justify-end gap-1.5">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={
+                      emp.employmentStatus === 'TERMINATED' ||
+                      emp.employmentStatus === 'SUSPENDED'
+                    }
+                    onClick={() => openAssignmentsModal(emp)}
+                  >
+                    <Building2 className="h-3.5 w-3.5" />
+                    Clients
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={emp.employmentStatus === 'TERMINATED'}
+                    onClick={() => {
+                      setStatusTarget(emp);
+                      setNextStatus(
+                        emp.employmentStatus === 'ACTIVE' ? 'TERMINATED' : 'ACTIVE',
+                      );
+                      setOffboardImpact(null);
+                    }}
+                  >
+                    <ShieldAlert className="h-3.5 w-3.5" />
+                    Offboard
+                  </Button>
+                </div>
+              ),
+            } satisfies DataTableColumn<EmployeeDto>,
+          ]
+        : []),
+    ];
 
   return (
     <div className="space-y-4">
@@ -302,7 +424,10 @@ export function EmployeesDirectoryView() {
           aria-label="Filter employment status"
           className="w-48"
           value={statusFilter}
-          onValueChange={(v) => setStatusFilter((v || '') as '' | EmploymentStatus)}
+          onValueChange={(v) => {
+            setStatusFilter((v || '') as '' | EmploymentStatus);
+            setPage(1);
+          }}
           options={[
             { value: '', label: 'All Statuses' },
             { value: 'ACTIVE', label: 'ACTIVE' },
@@ -313,115 +438,29 @@ export function EmployeesDirectoryView() {
         />
       </div>
 
-      <StateBoundary
+      <DataTable
+        columns={columns}
+        data={rows}
+        getRowKey={(emp) => emp.id}
         isLoading={employeesQuery.isLoading}
         isForbidden={parsedErr?.status === 403}
         errorMessage={parsedErr && parsedErr.status !== 403 ? parsedErr.message : null}
         requestId={parsedErr?.requestId}
-        isEmpty={rows.length === 0}
-        onRetry={() => employeesQuery.refetch()}
+        onRetry={() => void employeesQuery.refetch()}
         emptyTitle="No employees match filters"
         emptyDescription="Invite operational staff or adjust search criteria."
-      >
-        <Card className="overflow-hidden">
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead>Employee</TableHead>
-                  <TableHead>Department / Role</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Teams & Scope</TableHead>
-                  <TableHead>Joined</TableHead>
-                  {canManage ? <TableHead className="text-right">Actions</TableHead> : null}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((emp) => (
-                  <TableRow key={emp.id}>
-                    <TableCell className="align-top">
-                      <div className="font-medium text-foreground">{emp.fullName}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {emp.employeeCode} · {emp.email}
-                      </div>
-                    </TableCell>
-                    <TableCell className="align-top">
-                      <div className="text-foreground">{emp.jobTitle}</div>
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        <Badge tone="neutral">{emp.department}</Badge>
-                        {emp.roles.map((r) => (
-                          <Badge key={r} tone="info">
-                            {r}
-                          </Badge>
-                        ))}
-                      </div>
-                    </TableCell>
-                    <TableCell className="align-top">
-                      <div className="flex flex-col items-start gap-1">
-                        <StatusBadge status={emp.employmentStatus} />
-                        {emp.userStatus !== 'ACTIVE' ? (
-                          <StatusBadge status={emp.userStatus} />
-                        ) : null}
-                      </div>
-                    </TableCell>
-                    <TableCell className="align-top">
-                      <div className="flex flex-wrap gap-1">
-                        {emp.teams.map((t) => (
-                          <Badge key={t.teamId} tone="neutral">
-                            {t.teamName}
-                          </Badge>
-                        ))}
-                        <Badge tone={emp.assignedTenantCount > 0 ? 'success' : 'neutral'}>
-                          {emp.assignedTenantCount} Direct Client(s)
-                        </Badge>
-                      </div>
-                    </TableCell>
-                    <TableCell className="align-top text-xs text-muted-foreground">
-                      <div>{emp.joinedOn}</div>
-                      {emp.terminatedOn ? (
-                        <div className="text-destructive">Left {emp.terminatedOn}</div>
-                      ) : null}
-                    </TableCell>
-                    {canManage ? (
-                      <TableCell className="align-top text-right">
-                        <div className="flex justify-end gap-1.5">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={
-                              emp.employmentStatus === 'TERMINATED' ||
-                              emp.employmentStatus === 'SUSPENDED'
-                            }
-                            onClick={() => openAssignmentsModal(emp)}
-                          >
-                            <Building2 className="h-3.5 w-3.5" />
-                            Clients
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={emp.employmentStatus === 'TERMINATED'}
-                            onClick={() => {
-                              setStatusTarget(emp);
-                              setNextStatus(
-                                emp.employmentStatus === 'ACTIVE' ? 'TERMINATED' : 'ACTIVE',
-                              );
-                              setOffboardImpact(null);
-                            }}
-                          >
-                            <ShieldAlert className="h-3.5 w-3.5" />
-                            Offboard
-                          </Button>
-                        </div>
-                      </TableCell>
-                    ) : null}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      </StateBoundary>
+        sorting={sorting}
+        pagination={
+          pagination && pagination.type === 'offset'
+            ? {
+                page: pagination.page,
+                totalPages: pagination.totalPages,
+                total: pagination.total,
+                onPageChange: setPage,
+              }
+            : null
+        }
+      />
 
       {/* Invite Employee Modal */}
       <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>

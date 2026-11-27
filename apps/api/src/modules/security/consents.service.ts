@@ -4,7 +4,11 @@ import type {
   ConsentsQueryDto,
   CreateConsentDto,
 } from '@operix/contracts';
-import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm';
+import {
+  buildSearchPattern,
+  resolveSortOrder,
+} from '../../common/helpers/list-query.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
 import { consentRecords } from '../../core/database/schema/index.js';
@@ -64,13 +68,32 @@ export class ConsentsService {
       if (query.consentType) {
         filters.push(eq(consentRecords.consentType, query.consentType));
       }
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        const cond = or(
+          ilike(consentRecords.evidenceRef, pattern),
+          sql`${consentRecords.subjectId}::text ilike ${pattern}`,
+        );
+        if (cond) filters.push(cond);
+      }
+
+      const orderBy = resolveSortOrder(
+        {
+          recordedAt: consentRecords.recordedAt,
+          consentType: consentRecords.consentType,
+          subjectType: consentRecords.subjectType,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(consentRecords.recordedAt),
+      );
 
       const whereClause = filters.length > 0 ? and(...filters) : undefined;
       const rows = await tx
         .select()
         .from(consentRecords)
         .where(whereClause)
-        .orderBy(desc(consentRecords.recordedAt))
+        .orderBy(...orderBy)
         .limit(query.limit)
         .offset(offset);
 

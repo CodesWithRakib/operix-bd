@@ -10,8 +10,12 @@ import {
   type SubscriptionUsageDto,
   type UsageMetricKey,
 } from '@operix/contracts';
-import { and, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, ilike, inArray, lte, or, sql, type SQL } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import {
+  buildSearchPattern,
+  resolveSortOrder,
+} from '../../common/helpers/list-query.helper.js';
 import { resolveStaffAccessibleTenantIds } from '../../common/helpers/staff-tenant-access.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
@@ -98,12 +102,23 @@ export class SubscriptionsService {
     const isGlobal = principal.globalPermissions.get('subscriptions.read') === 'GLOBAL';
 
     return this.tenantDb.withSystemBypass(async (tx) => {
-      const filters = [];
+      const filters: SQL[] = [];
       if (query.status) {
         filters.push(eq(subscriptions.status, query.status));
       }
       if (query.tenantId) {
         filters.push(eq(subscriptions.tenantId, query.tenantId));
+      }
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        filters.push(
+          or(
+            ilike(tenants.name, pattern),
+            ilike(tenants.slug, pattern),
+            ilike(plans.name, pattern),
+            ilike(plans.code, pattern),
+          )!,
+        );
       }
       if (!isGlobal) {
         const ids = Array.from(await resolveStaffAccessibleTenantIds(tx, principal.userId));
@@ -123,8 +138,25 @@ export class SubscriptionsService {
       const [countRow] = await tx
         .select({ total: sql<number>`COUNT(*)::int` })
         .from(subscriptions)
+        .innerJoin(plans, eq(plans.id, subscriptions.planId))
+        .innerJoin(tenants, eq(tenants.id, subscriptions.tenantId))
         .where(whereClause);
       const total = countRow?.total ?? 0;
+
+      const orderExprs = resolveSortOrder(
+        {
+          tenantName: tenants.name,
+          planName: plans.name,
+          monthlyPriceMinor: plans.monthlyPriceMinor,
+          status: subscriptions.status,
+          billingCycle: subscriptions.billingCycle,
+          currentPeriodEnd: subscriptions.currentPeriodEnd,
+          createdAt: subscriptions.createdAt,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(subscriptions.createdAt),
+      );
 
       const rows = await tx
         .select({
@@ -139,7 +171,7 @@ export class SubscriptionsService {
         .innerJoin(plans, eq(plans.id, subscriptions.planId))
         .innerJoin(tenants, eq(tenants.id, subscriptions.tenantId))
         .where(whereClause)
-        .orderBy(desc(subscriptions.createdAt))
+        .orderBy(...orderExprs)
         .limit(query.limit)
         .offset(offset);
 

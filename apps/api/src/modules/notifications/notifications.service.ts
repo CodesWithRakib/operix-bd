@@ -11,11 +11,17 @@ import {
   type NotificationSeverity,
   type NotificationsQueryDto,
   type NotificationTemplateDto,
+  type NotificationTemplatesQueryDto,
   type UpdateNotificationPrefsDto,
   type UpsertNotificationTemplateDto,
 } from '@operix/contracts';
-import { and, desc, eq, gt, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, ilike, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import {
+  buildPaginationMeta,
+  buildSearchPattern,
+  resolveSortOrder,
+} from '../../common/helpers/list-query.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
 import {
@@ -558,12 +564,25 @@ export class NotificationsService {
         .where(whereClause);
       const total = countRow?.total ?? 0;
 
+      const orderExprs = resolveSortOrder(
+        {
+          createdAt: notificationDeliveries.createdAt,
+          channel: notificationDeliveries.channel,
+          status: notificationDeliveries.status,
+          provider: notificationDeliveries.provider,
+          sentAt: notificationDeliveries.sentAt,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(notificationDeliveries.createdAt),
+      );
+
       const rows = await tx
         .select({ delivery: notificationDeliveries })
         .from(notificationDeliveries)
         .innerJoin(notifications, eq(notifications.id, notificationDeliveries.notificationId))
         .where(whereClause)
-        .orderBy(desc(notificationDeliveries.createdAt))
+        .orderBy(...orderExprs)
         .limit(query.limit)
         .offset(offset);
 
@@ -721,32 +740,86 @@ export class NotificationsService {
     return this.getPreferences(input.principal);
   }
 
-  async listTemplates(principal: AuthenticatedPrincipal): Promise<NotificationTemplateDto[]> {
+  async listTemplates(
+    principal: AuthenticatedPrincipal,
+    query: NotificationTemplatesQueryDto = { page: 1, limit: 25, sortOrder: 'desc' },
+  ): Promise<PaginatedResult<NotificationTemplateDto>> {
     const scopeTenantId = principal.activeTenantId;
+    const offset = (query.page - 1) * query.limit;
+
     return this.tenantDb.withSystemBypass(async (tx) => {
+      const filters: SQL[] = [
+        scopeTenantId
+          ? or(
+              eq(notificationTemplates.tenantId, scopeTenantId),
+              isNull(notificationTemplates.tenantId),
+            )!
+          : isNull(notificationTemplates.tenantId),
+      ];
+      if (query.channel) {
+        filters.push(eq(notificationTemplates.channel, query.channel));
+      }
+      if (query.locale) {
+        filters.push(eq(notificationTemplates.locale, query.locale));
+      }
+      if (query.isActive !== undefined) {
+        filters.push(eq(notificationTemplates.isActive, query.isActive));
+      }
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        filters.push(
+          or(
+            ilike(notificationTemplates.eventKey, pattern),
+            ilike(notificationTemplates.subject, pattern),
+            ilike(notificationTemplates.bodyTemplate, pattern),
+          )!,
+        );
+      }
+
+      const whereClause = and(...filters);
+      const [countRow] = await tx
+        .select({ total: sql<number>`COUNT(*)::int` })
+        .from(notificationTemplates)
+        .where(whereClause);
+      const total = countRow?.total ?? 0;
+
+      const orderExprs = resolveSortOrder(
+        {
+          eventKey: notificationTemplates.eventKey,
+          channel: notificationTemplates.channel,
+          locale: notificationTemplates.locale,
+          isActive: notificationTemplates.isActive,
+          updatedAt: notificationTemplates.updatedAt,
+        },
+        query.sortBy,
+        query.sortOrder,
+        asc(notificationTemplates.eventKey),
+        asc(notificationTemplates.channel),
+        asc(notificationTemplates.locale),
+      );
+
       const rows = await tx
         .select()
         .from(notificationTemplates)
-        .where(
-          scopeTenantId
-            ? or(
-                eq(notificationTemplates.tenantId, scopeTenantId),
-                isNull(notificationTemplates.tenantId),
-              )
-            : isNull(notificationTemplates.tenantId),
-        );
+        .where(whereClause)
+        .orderBy(...orderExprs)
+        .limit(query.limit)
+        .offset(offset);
 
-      return rows.map((r) => ({
-        id: r.id,
-        tenantId: r.tenantId,
-        eventKey: r.eventKey,
-        channel: r.channel as NotificationTemplateDto['channel'],
-        locale: r.locale,
-        subject: r.subject,
-        bodyTemplate: r.bodyTemplate,
-        isActive: r.isActive,
-        updatedAt: r.updatedAt.toISOString(),
-      }));
+      return new PaginatedResult(
+        rows.map((r) => ({
+          id: r.id,
+          tenantId: r.tenantId,
+          eventKey: r.eventKey,
+          channel: r.channel as NotificationTemplateDto['channel'],
+          locale: r.locale,
+          subject: r.subject,
+          bodyTemplate: r.bodyTemplate,
+          isActive: r.isActive,
+          updatedAt: r.updatedAt.toISOString(),
+        })),
+        buildPaginationMeta(query.page, query.limit, total),
+      );
     });
   }
 

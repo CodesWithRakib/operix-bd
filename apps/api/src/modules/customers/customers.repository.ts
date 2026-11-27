@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { ChannelType } from '@operix/contracts';
 import { and, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { resolveSortOrder, type SortDirection } from '../../common/helpers/list-query.helper.js';
 import { customerIdentities, customers } from '../../core/database/schema/index.js';
 import type { OperixTx } from '../../core/database/tenant-db.service.js';
 
@@ -18,6 +19,8 @@ export class CustomersRepository {
       exactPhoneHash?: string;
       channel?: ChannelType;
       includeMerged?: boolean;
+      sortBy?: string;
+      sortOrder?: SortDirection;
       limit: number;
       offset: number;
     },
@@ -62,13 +65,25 @@ export class CustomersRepository {
     }
 
     const whereClause = and(...conditions);
+    const orderExprs = resolveSortOrder(
+      {
+        displayName: customers.displayName,
+        defaultDistrict: customers.defaultDistrict,
+        totalOrdersCount: customers.totalOrdersCount,
+        rtoCount: customers.rtoCount,
+        createdAt: customers.createdAt,
+      },
+      input.sortBy,
+      input.sortOrder,
+      desc(customers.createdAt),
+    );
 
     const [rows, countRows] = await Promise.all([
       tx
         .select()
         .from(customers)
         .where(whereClause)
-        .orderBy(desc(customers.createdAt))
+        .orderBy(...orderExprs)
         .limit(input.limit)
         .offset(input.offset),
       tx

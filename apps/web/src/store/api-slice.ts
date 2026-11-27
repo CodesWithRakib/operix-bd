@@ -24,12 +24,14 @@ import type {
   MfaVerifyDto,
   PaginatedEnvelope,
   PermissionCatalogDto,
+  PermissionsCatalogQueryDto,
   ResetPasswordDto,
   RoleMatrixDto,
   SessionDto,
   SuccessEnvelope,
   UpdateAdminUserDto,
 } from '@operix/contracts';
+import { buildOffsetQueryString } from '../lib/query-params';
 import { markSessionCleared } from './auth-slice';
 import type { RootState } from './index';
 
@@ -236,8 +238,11 @@ export const apiSlice = createApi({
       query: (sessionId) => ({ url: `/auth/sessions/${encodeURIComponent(sessionId)}`, method: 'DELETE' }),
       invalidatesTags: ['Sessions', 'Me'],
     }),
-    getPermissionsCatalog: builder.query<SuccessEnvelope<PermissionCatalogDto[]>, void>({
-      query: () => '/access-control/permissions',
+    getPermissionsCatalog: builder.query<
+      PaginatedEnvelope<PermissionCatalogDto>,
+      Partial<PermissionsCatalogQueryDto> | void
+    >({
+      query: (params) => `/access-control/permissions${buildOffsetQueryString(params ?? {})}`,
       providesTags: ['Rbac'],
     }),
     getRoleMatrix: builder.query<SuccessEnvelope<RoleMatrixDto[]>, void>({
@@ -258,16 +263,7 @@ export const apiSlice = createApi({
       providesTags: ['AuditLogs'],
     }),
     getAdminUsers: builder.query<PaginatedEnvelope<AdminUserDto>, Partial<AdminUsersQueryDto>>({
-      query: (params) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.search) qs.set('search', params.search);
-        if (params.status) qs.set('status', params.status);
-        if (params.roleCode) qs.set('roleCode', params.roleCode);
-        const queryString = qs.toString();
-        return `/admin/users${queryString ? `?${queryString}` : ''}`;
-      },
+      query: (params) => `/admin/users${buildOffsetQueryString(params)}`,
       providesTags: ['AdminUsers'],
     }),
     updateAdminUser: builder.mutation<

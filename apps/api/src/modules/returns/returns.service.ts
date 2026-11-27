@@ -25,8 +25,12 @@ import {
   type ReturnStatus,
   type ReturnSummaryDto,
 } from '@operix/contracts';
-import { and, asc, desc, eq, inArray, ne, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import {
+  buildSearchPattern,
+  resolveSortOrder,
+} from '../../common/helpers/list-query.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
 import { AesGcmService } from '../../core/crypto/aes-gcm.service.js';
@@ -149,15 +153,41 @@ export class ReturnsService {
       if (query.orderId) {
         filters.push(eq(returnRequests.orderId, query.orderId));
       }
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        filters.push(
+          or(
+            ilike(returnRequests.returnNumber, pattern),
+            ilike(orders.orderNumber, pattern),
+            ilike(customers.displayName, pattern),
+            ilike(returnRequests.reasonCode, pattern),
+          )!,
+        );
+      }
 
       const [countRow] = await tx
         .select({ total: sql<number>`COUNT(*)::int` })
         .from(returnRequests)
         .innerJoin(orders, eq(orders.id, returnRequests.orderId))
+        .innerJoin(customers, eq(customers.id, orders.customerId))
         .where(and(...filters));
 
       const total = Number(countRow?.total ?? 0);
       const offset = (query.page - 1) * query.limit;
+
+      const orderExprs = resolveSortOrder(
+        {
+          returnNumber: returnRequests.returnNumber,
+          orderNumber: orders.orderNumber,
+          customerName: customers.displayName,
+          requestType: returnRequests.requestType,
+          status: returnRequests.status,
+          createdAt: returnRequests.createdAt,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(returnRequests.createdAt),
+      );
 
       const rows = await tx
         .select({
@@ -171,7 +201,7 @@ export class ReturnsService {
         .innerJoin(orders, eq(orders.id, returnRequests.orderId))
         .innerJoin(customers, eq(customers.id, orders.customerId))
         .where(and(...filters))
-        .orderBy(desc(returnRequests.createdAt))
+        .orderBy(...orderExprs)
         .limit(query.limit)
         .offset(offset);
 

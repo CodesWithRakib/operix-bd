@@ -14,6 +14,7 @@ import {
 import { and, desc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { Request } from 'express';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import { resolveSortOrder } from '../../common/helpers/list-query.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js';
 import { AuditService } from '../../core/audit/audit.module.js';
@@ -77,11 +78,24 @@ export class AdminUsersService {
         .where(whereClause);
       const total = countRows[0]?.total ?? 0;
 
+      const orderExprs = resolveSortOrder(
+        {
+          fullName: users.fullName,
+          email: users.email,
+          status: users.status,
+          lastLoginAt: users.lastLoginAt,
+          createdAt: users.createdAt,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(users.createdAt),
+      );
+
       const userRows = await tx
         .select()
         .from(users)
         .where(whereClause)
-        .orderBy(desc(users.createdAt))
+        .orderBy(...orderExprs)
         .limit(query.limit)
         .offset(offset);
 

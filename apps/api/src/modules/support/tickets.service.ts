@@ -17,6 +17,7 @@ import {
 } from '@operix/contracts';
 import { and, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import { resolveSortOrder } from '../../common/helpers/list-query.helper.js';
 import {
   hasStaffTenantAccess,
   listAssignableStaffForTenant,
@@ -134,12 +135,28 @@ export class TicketsService {
           .where(whereClause);
         const total = countRow?.total ?? 0;
 
+        const orderExprs = resolveSortOrder(
+          {
+            ticketNumber: supportTickets.ticketNumber,
+            subject: supportTickets.subject,
+            category: supportTickets.category,
+            priority: supportTickets.priority,
+            status: supportTickets.status,
+            updatedAt: supportTickets.updatedAt,
+            createdAt: supportTickets.createdAt,
+          },
+          query.sortBy,
+          query.sortOrder,
+          desc(supportTickets.updatedAt),
+          desc(supportTickets.createdAt),
+        );
+
         const rows = await tx
           .select({ ticket: supportTickets, tenantName: tenants.name })
           .from(supportTickets)
           .innerJoin(tenants, eq(tenants.id, supportTickets.tenantId))
           .where(whereClause)
-          .orderBy(desc(supportTickets.updatedAt), desc(supportTickets.createdAt))
+          .orderBy(...orderExprs)
           .limit(query.limit)
           .offset(offset);
 
@@ -207,12 +224,29 @@ export class TicketsService {
         .where(whereClause);
       const total = countRow?.total ?? 0;
 
+      const orderExprs = resolveSortOrder(
+        {
+          ticketNumber: supportTickets.ticketNumber,
+          subject: supportTickets.subject,
+          category: supportTickets.category,
+          priority: supportTickets.priority,
+          status: supportTickets.status,
+          tenantName: tenants.name,
+          updatedAt: supportTickets.updatedAt,
+          createdAt: supportTickets.createdAt,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(supportTickets.updatedAt),
+        desc(supportTickets.createdAt),
+      );
+
       const rows = await tx
         .select({ ticket: supportTickets, tenantName: tenants.name })
         .from(supportTickets)
         .innerJoin(tenants, eq(tenants.id, supportTickets.tenantId))
         .where(whereClause)
-        .orderBy(desc(supportTickets.updatedAt), desc(supportTickets.createdAt))
+        .orderBy(...orderExprs)
         .limit(query.limit)
         .offset(offset);
 

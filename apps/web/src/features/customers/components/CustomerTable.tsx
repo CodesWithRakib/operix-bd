@@ -11,6 +11,7 @@ import {
   DataTable,
   type DataTableColumn,
   type DataTablePaginationProps,
+  type DataTableSortingProps,
 } from '@operix/ui';
 import { formatDhakaDateTime } from '../../../lib/datetime';
 import { useLazyGetCustomerDetailQuery } from '../api/customers.api';
@@ -25,6 +26,7 @@ interface CustomerTableProps {
   onRetry: () => void;
   onSelectCustomer: (customer: CustomerSummaryDto) => void;
   pagination: DataTablePaginationProps | null;
+  sorting?: DataTableSortingProps | null;
   emptyAction?: React.ReactNode;
 }
 
@@ -38,6 +40,7 @@ export function CustomerTable({
   onRetry,
   onSelectCustomer,
   pagination,
+  sorting,
   emptyAction,
 }: CustomerTableProps) {
   const locale = useLocale() as SupportedLocale;
@@ -84,8 +87,10 @@ export function CustomerTable({
 
   const columns: DataTableColumn<CustomerSummaryDto>[] = [
     {
-      key: 'name',
+      key: 'displayName',
       header: 'Customer',
+      sortable: true,
+      sortKey: 'displayName',
       render: (row) => (
         <div className="space-y-0.5">
           <p className="font-medium text-foreground">{row.displayName}</p>
@@ -151,6 +156,8 @@ export function CustomerTable({
     {
       key: 'orders',
       header: 'Orders / RTO',
+      sortable: true,
+      sortKey: 'totalOrdersCount',
       render: (row) => (
         <div className="flex items-center gap-1.5 text-xs tabular-nums">
           <Badge tone="neutral">{row.totalOrdersCount} orders</Badge>
@@ -163,6 +170,8 @@ export function CustomerTable({
     {
       key: 'created',
       header: 'Created',
+      sortable: true,
+      sortKey: 'createdAt',
       render: (row) => (
         <span className="text-xs text-muted-foreground">
           {formatDhakaDateTime(row.createdAt, locale)}
@@ -177,6 +186,7 @@ export function CustomerTable({
       columns={columns}
       getRowKey={(row) => row.id}
       onRowClick={onSelectCustomer}
+      sorting={sorting}
       isLoading={isLoading}
       isForbidden={isForbidden}
       errorMessage={errorMessage}

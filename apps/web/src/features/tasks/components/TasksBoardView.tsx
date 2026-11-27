@@ -21,6 +21,7 @@ import {
   Card,
   CardContent,
   Checkbox,
+  DataTable,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -31,20 +32,17 @@ import {
   Input,
   Label,
   PageHeader,
+  PaginationBar,
   SelectField,
   StateBoundary,
   StatusBadge,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
   Textarea,
   ToggleGroup,
   ToggleGroupItem,
+  type DataTableColumn,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { setActiveTenantId } from '../../../store/ui-slice';
@@ -82,15 +80,23 @@ export function TasksBoardView() {
   const [overdueOnly, setOverdueOnly] = useState(false);
   const [mineOnly, setMineOnly] = useState(false);
   const [banner, setBanner] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'createdAt',
+      initialSortOrder: 'desc',
+    });
 
   const tasksQuery = useGetTasksQuery({
     tenantId: resolvedTenantId || undefined,
-    page: 1,
-    limit: 50,
+    page,
+    limit: 25,
     status: statusFilter || undefined,
     priority: priorityFilter || undefined,
     overdueOnly,
     mineOnly,
+    search: debouncedSearch.trim() || undefined,
+    sortBy,
+    sortOrder,
   });
   const staffQuery = useGetTaskAssignableStaffQuery({
     tenantId: resolvedTenantId || undefined,
@@ -121,8 +127,72 @@ export function TasksBoardView() {
   );
 
   const tasks = tasksQuery.data?.data ?? [];
+  const tasksPagination = tasksQuery.data?.meta?.pagination;
   const staffOptions = staffQuery.data?.data ?? [];
   const detail = detailQuery.data?.data;
+  const taskColumns: DataTableColumn<TaskDto>[] = [
+    {
+      key: 'title',
+      header: 'Task',
+      sortable: true,
+      sortKey: 'title',
+      render: (task) => (
+        <div>
+          <div className="font-medium text-foreground">{task.title}</div>
+          <div className="text-xs text-muted-foreground">
+            {task.taskType} · {task.commentsCount} comment(s)
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'priority',
+      header: 'Priority & Status',
+      sortable: true,
+      sortKey: 'priority',
+      render: (task) => (
+        <div className="flex flex-wrap gap-1.5">
+          <StatusBadge status={task.priority} />
+          <StatusBadge status={task.status} />
+        </div>
+      ),
+    },
+    {
+      key: 'assignee',
+      header: 'Assignee',
+      render: (task) => (
+        <span className="text-xs text-foreground">{task.assignedUserName ?? 'Unassigned'}</span>
+      ),
+    },
+    {
+      key: 'dueAt',
+      header: 'Due',
+      sortable: true,
+      sortKey: 'dueAt',
+      render: (task) => (
+        <span className="text-xs text-muted-foreground">
+          {task.dueAt ? new Date(task.dueAt).toLocaleDateString() : '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      className: 'text-right',
+      render: (task) => (
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            setSelectedTask(task);
+            setReassignId(task.assignedUserId ?? '');
+          }}
+        >
+          Inspect
+        </Button>
+      ),
+    },
+  ];
 
   async function handleCreateSubmit(e: FormEvent) {
     e.preventDefault();
@@ -243,12 +313,22 @@ export function TasksBoardView() {
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2.5">
+        <Input
+          aria-label="Search tasks"
+          placeholder="Search tasks, type, notes..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="h-8 w-52 text-xs"
+        />
         <SelectField
           aria-label="Filter task status"
           size="sm"
           className="w-40"
           value={statusFilter}
-          onValueChange={(v) => setStatusFilter((v || '') as '' | TaskStatus)}
+          onValueChange={(v) => {
+            setStatusFilter((v || '') as '' | TaskStatus);
+            setPage(1);
+          }}
           options={[
             { value: '', label: 'All Status' },
             { value: 'OPEN', label: 'OPEN' },
@@ -262,7 +342,10 @@ export function TasksBoardView() {
           size="sm"
           className="w-40"
           value={priorityFilter}
-          onValueChange={(v) => setPriorityFilter((v || '') as '' | PriorityLevel)}
+          onValueChange={(v) => {
+            setPriorityFilter((v || '') as '' | PriorityLevel);
+            setPage(1);
+          }}
           options={[
             { value: '', label: 'All Priority' },
             { value: 'URGENT', label: 'URGENT' },
@@ -271,12 +354,41 @@ export function TasksBoardView() {
             { value: 'LOW', label: 'LOW' },
           ]}
         />
+        <SelectField
+          aria-label="Sort tasks"
+          size="sm"
+          className="w-44"
+          value={`${sortBy ?? 'createdAt'}:${sortOrder}`}
+          onValueChange={(val) => {
+            const [nextField, nextOrder] = val.split(':') as [string, 'asc' | 'desc'];
+            sorting.onSortChange(nextField, nextOrder);
+          }}
+          options={[
+            { value: 'createdAt:desc', label: 'Newest First' },
+            { value: 'dueAt:asc', label: 'Due Date (Soonest)' },
+            { value: 'priority:desc', label: 'Highest Priority' },
+            { value: 'status:asc', label: 'Status (A-Z)' },
+            { value: 'title:asc', label: 'Title (A-Z)' },
+          ]}
+        />
         <Label className="flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-border/45 bg-card px-3 text-xs font-normal">
-          <Checkbox checked={overdueOnly} onCheckedChange={(c) => setOverdueOnly(c === true)} />
+          <Checkbox
+            checked={overdueOnly}
+            onCheckedChange={(c) => {
+              setOverdueOnly(c === true);
+              setPage(1);
+            }}
+          />
           <span>Overdue Only</span>
         </Label>
         <Label className="flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-border/45 bg-card px-3 text-xs font-normal">
-          <Checkbox checked={mineOnly} onCheckedChange={(c) => setMineOnly(c === true)} />
+          <Checkbox
+            checked={mineOnly}
+            onCheckedChange={(c) => {
+              setMineOnly(c === true);
+              setPage(1);
+            }}
+          />
           <span>Assigned to Me</span>
         </Label>
       </div>
@@ -292,6 +404,7 @@ export function TasksBoardView() {
         emptyDescription="Create an operational follow-up or adjust active filters."
       >
         {viewMode === 'board' ? (
+          <>
           <div className="grid gap-3 lg:grid-cols-4">
             {KANBAN_STATUSES.map((col) => {
               const colTasks = tasks.filter((t) => t.status === col);
@@ -353,58 +466,36 @@ export function TasksBoardView() {
               );
             })}
           </div>
+          {tasksPagination && tasksPagination.type === 'offset' ? (
+            <div className="mt-3">
+              <PaginationBar
+                standalone
+                page={tasksPagination.page}
+                totalPages={tasksPagination.totalPages}
+                total={tasksPagination.total}
+                onPageChange={setPage}
+              />
+            </div>
+          ) : null}
+        </>
         ) : (
-          <Card className="overflow-hidden">
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow className="hover:bg-transparent">
-                    <TableHead>Task</TableHead>
-                    <TableHead>Priority & Status</TableHead>
-                    <TableHead>Assignee</TableHead>
-                    <TableHead>Due</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {tasks.map((task) => (
-                    <TableRow key={task.id}>
-                      <TableCell>
-                        <div className="font-medium text-foreground">{task.title}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {task.taskType} · {task.commentsCount} comment(s)
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1.5">
-                          <StatusBadge status={task.priority} />
-                          <StatusBadge status={task.status} />
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-xs text-foreground">
-                        {task.assignedUserName ?? 'Unassigned'}
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        {task.dueAt ? new Date(task.dueAt).toLocaleDateString() : '—'}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            setSelectedTask(task);
-                            setReassignId(task.assignedUserId ?? '');
-                          }}
-                        >
-                          Inspect
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
+          <DataTable
+            columns={taskColumns}
+            data={tasks}
+            getRowKey={(task) => task.id}
+            sorting={sorting}
+            pagination={
+              tasksPagination && tasksPagination.type === 'offset'
+                ? {
+                    page: tasksPagination.page,
+                    totalPages: tasksPagination.totalPages,
+                    total: tasksPagination.total,
+                    onPageChange: setPage,
+                  }
+                : undefined
+            }
+            emptyTitle="No operational tasks in view"
+          />
         )}
       </StateBoundary>
 

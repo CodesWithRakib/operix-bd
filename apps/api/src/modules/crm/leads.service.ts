@@ -16,6 +16,7 @@ import {
 } from '@operix/contracts';
 import { and, asc, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import { resolveSortOrder } from '../../common/helpers/list-query.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
 import {
@@ -172,11 +173,27 @@ export class LeadsService {
         .where(whereClause);
       const total = countRow?.total ?? 0;
 
+      const orderExprs = resolveSortOrder(
+        {
+          businessName: leads.businessName,
+          ownerName: leads.ownerName,
+          niche: leads.niche,
+          stage: leads.stage,
+          estimatedMonthlyOrders: leads.estimatedMonthlyOrders,
+          updatedAt: leads.updatedAt,
+          createdAt: leads.createdAt,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(leads.updatedAt),
+        desc(leads.createdAt),
+      );
+
       const rows = await tx
         .select()
         .from(leads)
         .where(whereClause)
-        .orderBy(desc(leads.updatedAt), desc(leads.createdAt))
+        .orderBy(...orderExprs)
         .limit(query.limit)
         .offset(offset);
 

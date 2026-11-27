@@ -13,6 +13,7 @@ import type {
   UpdateKnowledgeArticleDto,
 } from '@operix/contracts';
 import { apiSlice } from '../../../store/api-slice';
+import { buildOffsetQueryString } from '../../../lib/query-params';
 
 export const knowledgeApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
@@ -44,22 +45,10 @@ export const knowledgeApi = apiSlice.injectEndpoints({
       PaginatedEnvelope<KnowledgeArticleDto>,
       Partial<KnowledgeArticlesQueryDto> & { tenantId?: string }
     >({
-      query: ({ tenantId, ...params }) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.search?.trim()) qs.set('search', params.search.trim());
-        if (params.categoryId) qs.set('categoryId', params.categoryId);
-        if (params.visibility) qs.set('visibility', params.visibility);
-        if (params.status) qs.set('status', params.status);
-        if (params.includeRetired) qs.set('includeRetired', 'true');
-        if (params.overdueOnly) qs.set('overdueOnly', 'true');
-        const q = qs.toString();
-        return {
-          url: `/knowledge/articles${q ? `?${q}` : ''}`,
-          ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
-        };
-      },
+      query: ({ tenantId, ...params }) => ({
+        url: `/knowledge/articles${buildOffsetQueryString(params)}`,
+        ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
+      }),
       providesTags: ['Knowledge'],
     }),
 

@@ -31,6 +31,7 @@ import {
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
 import { formatMoney, tryParseBdtToMinor } from '../../../lib/money';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import { useGetLeadsQuery } from '../../crm/api/crm.api';
 import {
@@ -48,6 +49,11 @@ export function CampaignsView() {
   const canManage = permissions.has('marketing.campaigns.manage');
 
   const [statusFilter, setStatusFilter] = useState<string>('');
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'startsAt',
+      initialSortOrder: 'desc',
+    });
   const [createOpen, setCreateOpen] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -66,8 +72,12 @@ export function CampaignsView() {
   const [selectedLeadId, setSelectedLeadId] = useState('');
 
   const campaignsQuery = useGetCampaignsQuery({
+    page,
+    limit: 20,
     status: (statusFilter || undefined) as CampaignStatus | undefined,
-    limit: 50,
+    search: debouncedSearch.trim() || undefined,
+    sortBy,
+    sortOrder,
   });
   const leadsQuery = useGetLeadsQuery({ limit: 100 });
   const [createCampaign, { isLoading: isCreating }] = useCreateCampaignMutation();
@@ -75,6 +85,7 @@ export function CampaignsView() {
 
   const report = campaignsQuery.data?.data;
   const campaigns = report?.campaigns ?? [];
+  const campaignPagination = report?.pagination;
   const leads = leadsQuery.data?.data ?? [];
   const parsedErr = parseRtkError(campaignsQuery.error);
 
@@ -138,6 +149,8 @@ export function CampaignsView() {
     {
       key: 'name',
       header: 'Campaign',
+      sortable: true,
+      defaultSortOrder: 'asc',
       render: (row) => (
         <div className="space-y-0.5">
           <p className="font-medium text-foreground">{row.name}</p>
@@ -149,8 +162,10 @@ export function CampaignsView() {
       ),
     },
     {
-      key: 'window',
+      key: 'startsAt',
       header: 'Schedule',
+      sortable: true,
+      defaultSortOrder: 'desc',
       render: (row) => (
         <span className="font-mono text-[11px] text-muted-foreground">
           {row.startsAt} → {row.endsAt ?? 'Ongoing'}
@@ -160,11 +175,15 @@ export function CampaignsView() {
     {
       key: 'status',
       header: 'Status',
+      sortable: true,
+      defaultSortOrder: 'asc',
       render: (row) => <StatusBadge status={row.status} />,
     },
     {
-      key: 'spend',
+      key: 'spendMinor',
       header: 'Spend / Budget',
+      sortable: true,
+      defaultSortOrder: 'desc',
       render: (row) => (
         <div className="space-y-0.5 text-xs tabular-nums">
           <p className="font-medium text-foreground">{formatMoney(row.spendMinor, locale)}</p>
@@ -232,7 +251,7 @@ export function CampaignsView() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Total Campaigns"
-          value={campaigns.length}
+          value={campaignPagination?.total ?? campaigns.length}
           icon={<Megaphone className="h-4 w-4" aria-hidden="true" />}
         />
         <StatCard label="Active Now" value={activeCount} />
@@ -267,6 +286,13 @@ export function CampaignsView() {
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
+        <Input
+          aria-label="Search campaigns"
+          className="h-8 w-56 text-xs"
+          placeholder="Search campaign, channel, UTM..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
         <Label htmlFor="campaign-status-filter" className="text-xs text-muted-foreground">
           Status:
         </Label>
@@ -275,13 +301,16 @@ export function CampaignsView() {
           size="sm"
           className="w-44"
           value={statusFilter}
-          onValueChange={setStatusFilter}
+          onValueChange={(v) => {
+            setStatusFilter(v);
+            setPage(1);
+          }}
           options={[
             { value: '', label: 'All Statuses' },
-            { value: 'DRAFT', label: 'Draft' },
+            { value: 'PLANNED', label: 'Planned' },
             { value: 'ACTIVE', label: 'Active' },
             { value: 'PAUSED', label: 'Paused' },
-            { value: 'ENDED', label: 'Ended' },
+            { value: 'COMPLETED', label: 'Completed' },
           ]}
         />
       </div>
@@ -297,6 +326,17 @@ export function CampaignsView() {
         onRetry={() => void campaignsQuery.refetch()}
         emptyTitle="No acquisition campaigns yet"
         emptyDescription="Create a campaign to start tracking Facebook/Instagram ad spend and CAC."
+        sorting={sorting}
+        pagination={
+          campaignPagination
+            ? {
+                page: campaignPagination.page,
+                totalPages: campaignPagination.totalPages,
+                total: campaignPagination.total,
+                onPageChange: setPage,
+              }
+            : null
+        }
       />
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>

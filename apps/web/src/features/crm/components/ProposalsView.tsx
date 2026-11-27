@@ -32,6 +32,7 @@ import {
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
 import { formatMoney } from '../../../lib/money';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetPlansQuery } from '../../subscriptions/api/subscriptions.api';
 import {
   useCreateProposalMutation,
@@ -42,14 +43,21 @@ import {
 
 export function ProposalsView() {
   const locale = useLocale() as SupportedLocale;
-  const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState<ProposalStatus | ''>('');
   const [open, setOpen] = useState(false);
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'createdAt',
+      initialSortOrder: 'desc',
+    });
 
   const query = useGetProposalsQuery({
     page,
     limit: 20,
     status: statusFilter || undefined,
+    search: debouncedSearch.trim() || undefined,
+    sortBy,
+    sortOrder,
   });
   const leadsQuery = useGetLeadsQuery({ limit: 50 });
   const plansQuery = useGetPlansQuery({ activeOnly: true });
@@ -99,6 +107,8 @@ export function ProposalsView() {
     {
       key: 'fee',
       header: 'Proposed Monthly Fee',
+      sortable: true,
+      sortKey: 'proposedMonthlyFeeMinor',
       render: (row) => (
         <span className="font-medium tabular-nums">
           {formatMoney(row.proposedMonthlyFeeMinor, locale)}
@@ -113,6 +123,8 @@ export function ProposalsView() {
     {
       key: 'status',
       header: 'Status',
+      sortable: true,
+      sortKey: 'status',
       render: (row) => <StatusBadge status={row.status} />,
     },
     {
@@ -240,7 +252,14 @@ export function ProposalsView() {
         }
       />
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          aria-label="Search proposals"
+          placeholder="Search lead or scope..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="h-8 w-56 text-xs"
+        />
         <SelectField
           aria-label="Filter proposals by status"
           size="sm"
@@ -264,6 +283,7 @@ export function ProposalsView() {
         data={items}
         columns={columns}
         getRowKey={(r) => r.id}
+        sorting={sorting}
         isLoading={query.isLoading}
         isForbidden={parsedErr?.status === 403}
         errorMessage={parsedErr && parsedErr.status !== 403 ? parsedErr.message : null}

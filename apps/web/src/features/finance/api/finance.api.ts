@@ -22,6 +22,7 @@ import type {
   PayrollQueryDto,
   PresignAttachmentDto,
   PresignAttachmentResponseDto,
+  ProfitabilityQueryDto,
   ReconcileManualPaymentDto,
   SalaryRecordDto,
   SuccessEnvelope,
@@ -30,6 +31,7 @@ import type {
   VerifyPaymentRedirectDto,
 } from '@operix/contracts';
 import { apiSlice } from '../../../store/api-slice';
+import { buildOffsetQueryString } from '../../../lib/query-params';
 
 function buildHeaders(tenantId?: string, extra?: Record<string, string>) {
   const h: Record<string, string> = { ...(extra ?? {}) };
@@ -45,11 +47,10 @@ export const financeApi = apiSlice.injectEndpoints({
     }),
 
     getFinanceProfitability: builder.query<
-      SuccessEnvelope<ClientProfitabilityDto[]>,
-      { tenantId?: string }
+      PaginatedEnvelope<ClientProfitabilityDto>,
+      Partial<ProfitabilityQueryDto>
     >({
-      query: ({ tenantId }) =>
-        tenantId ? `/finance/profitability?tenantId=${encodeURIComponent(tenantId)}` : '/finance/profitability',
+      query: (params) => `/finance/profitability${buildOffsetQueryString(params ?? {})}`,
       providesTags: ['FinanceProfitability', 'Invoices', 'Expenses', 'Payroll'],
     }),
 
@@ -70,18 +71,10 @@ export const financeApi = apiSlice.injectEndpoints({
       PaginatedEnvelope<InvoiceDto>,
       Partial<InvoicesQueryDto> & { activeTenantHeader?: string }
     >({
-      query: ({ activeTenantHeader, ...params }) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.tenantId) qs.set('tenantId', params.tenantId);
-        if (params.status) qs.set('status', params.status);
-        const q = qs.toString();
-        return {
-          url: `/invoices${q ? `?${q}` : ''}`,
-          headers: buildHeaders(activeTenantHeader),
-        };
-      },
+      query: ({ activeTenantHeader, ...params }) => ({
+        url: `/invoices${buildOffsetQueryString(params)}`,
+        headers: buildHeaders(activeTenantHeader),
+      }),
       providesTags: ['Invoices'],
     }),
 
@@ -164,19 +157,10 @@ export const financeApi = apiSlice.injectEndpoints({
       PaginatedEnvelope<PaymentDto>,
       Partial<PaymentsQueryDto> & { activeTenantHeader?: string }
     >({
-      query: ({ activeTenantHeader, ...params }) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.tenantId) qs.set('tenantId', params.tenantId);
-        if (params.invoiceId) qs.set('invoiceId', params.invoiceId);
-        if (params.status) qs.set('status', params.status);
-        const q = qs.toString();
-        return {
-          url: `/payments${q ? `?${q}` : ''}`,
-          headers: buildHeaders(activeTenantHeader),
-        };
-      },
+      query: ({ activeTenantHeader, ...params }) => ({
+        url: `/payments${buildOffsetQueryString(params)}`,
+        headers: buildHeaders(activeTenantHeader),
+      }),
       providesTags: ['Payments'],
     }),
 
@@ -218,16 +202,7 @@ export const financeApi = apiSlice.injectEndpoints({
     }),
 
     getExpenses: builder.query<PaginatedEnvelope<ExpenseDto>, Partial<ExpensesQueryDto>>({
-      query: (params) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.status) qs.set('status', params.status);
-        if (params.categoryId) qs.set('categoryId', params.categoryId);
-        if (params.allocatedTenantId) qs.set('allocatedTenantId', params.allocatedTenantId);
-        const q = qs.toString();
-        return `/expenses${q ? `?${q}` : ''}`;
-      },
+      query: (params) => `/expenses${buildOffsetQueryString(params)}`,
       providesTags: ['Expenses'],
     }),
 
@@ -255,16 +230,7 @@ export const financeApi = apiSlice.injectEndpoints({
     }),
 
     getPayroll: builder.query<PaginatedEnvelope<SalaryRecordDto>, Partial<PayrollQueryDto>>({
-      query: (params) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.periodMonth) qs.set('periodMonth', params.periodMonth);
-        if (params.status) qs.set('status', params.status);
-        if (params.employeeId) qs.set('employeeId', params.employeeId);
-        const q = qs.toString();
-        return `/payroll${q ? `?${q}` : ''}`;
-      },
+      query: (params) => `/payroll${buildOffsetQueryString(params)}`,
       providesTags: ['Payroll'],
     }),
 

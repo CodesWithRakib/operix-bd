@@ -15,6 +15,7 @@ import {
   CardHeader,
   CardTitle,
   Checkbox,
+  DataTable,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -39,8 +40,10 @@ import {
   TabsList,
   TabsTrigger,
   Textarea,
+  type DataTableColumn,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import {
   useGetSlaEventsQuery,
   useGetSlaMonitorQuery,
@@ -167,9 +170,24 @@ function formatCountdown(item: SlaMonitorItemDto): string {
 
 export function SlaPoliciesView() {
   const { meLoading, tenantId } = useQualityTenantContext();
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'occurredAt',
+      initialSortOrder: 'desc',
+    });
   const policiesQuery = useGetSlaPoliciesQuery({ tenantId }, { skip: !tenantId });
   const monitorQuery = useGetSlaMonitorQuery({ tenantId }, { skip: !tenantId });
-  const eventsQuery = useGetSlaEventsQuery({ tenantId, limit: 50 }, { skip: !tenantId });
+  const eventsQuery = useGetSlaEventsQuery(
+    {
+      tenantId,
+      page,
+      limit: 25,
+      search: debouncedSearch.trim() || undefined,
+      sortBy,
+      sortOrder,
+    },
+    { skip: !tenantId },
+  );
 
   const [upsertPolicy, { isLoading: isSaving }] = useUpsertSlaPolicyMutation();
   const [overrideSla, { isLoading: isOverriding }] = useOverrideSlaEventMutation();
@@ -183,6 +201,56 @@ export function SlaPoliciesView() {
   const policies = policiesQuery.data?.data ?? [];
   const monitors = monitorQuery.data?.data ?? [];
   const events = eventsQuery.data?.data ?? [];
+  const eventsPagination = eventsQuery.data?.meta?.pagination;
+  type SlaEventRow = (typeof events)[number];
+  const eventColumns: DataTableColumn<SlaEventRow>[] = [
+    {
+      key: 'occurredAt',
+      header: 'Occurred At',
+      sortable: true,
+      sortKey: 'occurredAt',
+      render: (ev) => (
+        <span className="text-muted-foreground">
+          <Clock className="mr-1 inline h-3 w-3" />
+          {new Date(ev.occurredAt).toLocaleString()}
+        </span>
+      ),
+    },
+    {
+      key: 'eventType',
+      header: 'Event',
+      sortable: true,
+      sortKey: 'eventType',
+      render: (ev) => <StatusBadge status={ev.eventType} />,
+    },
+    {
+      key: 'entityType',
+      header: 'Entity',
+      sortable: true,
+      sortKey: 'entityType',
+      render: (ev) => (
+        <span className="font-mono text-[11px]">
+          {ev.entityType}:{ev.entityId.slice(0, 8)}
+        </span>
+      ),
+    },
+    {
+      key: 'elapsedBusinessMinutes',
+      header: 'Elapsed',
+      sortable: true,
+      sortKey: 'elapsedBusinessMinutes',
+      render: (ev) => `${ev.elapsedBusinessMinutes}m`,
+    },
+    {
+      key: 'reason',
+      header: 'Reason / Actor',
+      render: (ev) => (
+        <span className="text-muted-foreground">
+          {ev.overrideReason ?? ev.actorUserName ?? 'System'}
+        </span>
+      ),
+    },
+  ];
 
   const errInfo = policiesQuery.error ? parseRtkError(policiesQuery.error) : null;
   const isForbidden = errInfo?.status === 403 || errInfo?.code === 'PERMISSION_DENIED';
@@ -281,7 +349,9 @@ export function SlaPoliciesView() {
         <Tabs defaultValue="monitor">
           <TabsList>
             <TabsTrigger value="monitor">Live SLA Clocks ({monitors.length})</TabsTrigger>
-            <TabsTrigger value="events">Append-Only Event Ledger ({events.length})</TabsTrigger>
+            <TabsTrigger value="events">
+              Append-Only Event Ledger ({eventsPagination && eventsPagination.type === 'offset' ? eventsPagination.total : events.length})
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="monitor" className="pt-3">
@@ -350,42 +420,34 @@ export function SlaPoliciesView() {
             </StateBoundary>
           </TabsContent>
 
-          <TabsContent value="events" className="pt-3">
-            <Card className="overflow-hidden">
-              <CardContent className="p-0">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="hover:bg-transparent">
-                      <TableHead>Occurred At</TableHead>
-                      <TableHead>Event</TableHead>
-                      <TableHead>Entity</TableHead>
-                      <TableHead>Elapsed</TableHead>
-                      <TableHead>Reason / Actor</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {events.map((ev) => (
-                      <TableRow key={ev.id}>
-                        <TableCell className="text-muted-foreground">
-                          <Clock className="mr-1 inline h-3 w-3" />
-                          {new Date(ev.occurredAt).toLocaleString()}
-                        </TableCell>
-                        <TableCell>
-                          <StatusBadge status={ev.eventType} />
-                        </TableCell>
-                        <TableCell className="font-mono text-[11px]">
-                          {ev.entityType}:{ev.entityId.slice(0, 8)}
-                        </TableCell>
-                        <TableCell>{ev.elapsedBusinessMinutes}m</TableCell>
-                        <TableCell className="text-muted-foreground">
-                          {ev.overrideReason ?? ev.actorUserName ?? 'System'}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
+          <TabsContent value="events" className="space-y-3 pt-3">
+            <div className="flex items-center justify-end">
+              <Input
+                aria-label="Search SLA events"
+                placeholder="Search entity, event, reason..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="h-8 w-64 text-xs"
+              />
+            </div>
+            <DataTable
+              columns={eventColumns}
+              data={events}
+              getRowKey={(ev) => ev.id}
+              sorting={sorting}
+              pagination={
+                eventsPagination && eventsPagination.type === 'offset'
+                  ? {
+                      page: eventsPagination.page,
+                      totalPages: eventsPagination.totalPages,
+                      total: eventsPagination.total,
+                      onPageChange: setPage,
+                    }
+                  : undefined
+              }
+              emptyTitle="No SLA events recorded yet."
+              isLoading={eventsQuery.isLoading}
+            />
           </TabsContent>
         </Tabs>
       </StateBoundary>

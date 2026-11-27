@@ -13,19 +13,12 @@ import type {
   UpdatePlanDto,
 } from '@operix/contracts';
 import { apiSlice } from '../../../store/api-slice';
+import { buildOffsetQueryString } from '../../../lib/query-params';
 
 export const subscriptionsApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
     getPlans: builder.query<PaginatedEnvelope<PlanDto>, Partial<PlansQueryDto>>({
-      query: (params) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.activeOnly !== undefined) qs.set('activeOnly', String(params.activeOnly));
-        if (params.search) qs.set('search', params.search);
-        const queryString = qs.toString();
-        return `/plans${queryString ? `?${queryString}` : ''}`;
-      },
+      query: (params) => `/plans${buildOffsetQueryString(params)}`,
       providesTags: ['Plans'],
     }),
     createPlan: builder.mutation<SuccessEnvelope<PlanDto>, CreatePlanDto>({
@@ -44,15 +37,7 @@ export const subscriptionsApi = apiSlice.injectEndpoints({
       PaginatedEnvelope<SubscriptionDto>,
       Partial<SubscriptionsQueryDto>
     >({
-      query: (params) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.status) qs.set('status', params.status);
-        if (params.tenantId) qs.set('tenantId', params.tenantId);
-        const queryString = qs.toString();
-        return `/subscriptions${queryString ? `?${queryString}` : ''}`;
-      },
+      query: (params) => `/subscriptions${buildOffsetQueryString(params)}`,
       providesTags: ['Subscriptions'],
     }),
     getCurrentSubscription: builder.query<SuccessEnvelope<SubscriptionUsageDto>, { tenantId?: string }>({

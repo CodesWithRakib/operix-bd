@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { OffsetPaginationQuerySchema } from './envelopes.js';
 import {
   AttendanceStatusSchema,
   EmploymentStatusSchema,
@@ -99,10 +100,8 @@ export function hasShiftLeaveConflict(
   );
 }
 
-export const EmployeesQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
+export const EmployeesQuerySchema = OffsetPaginationQuerySchema.extend({
   limit: z.coerce.number().int().min(1).max(100).default(25),
-  search: z.string().trim().max(120).optional(),
   employmentStatus: EmploymentStatusSchema.optional(),
   department: z.string().trim().max(80).optional(),
   teamId: z.string().uuid().optional(),
@@ -233,8 +232,7 @@ export const EmployeeClientAssignmentDtoSchema = z.object({
 });
 export type EmployeeClientAssignmentDto = z.infer<typeof EmployeeClientAssignmentDtoSchema>;
 
-export const TeamsQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
+export const TeamsQuerySchema = OffsetPaginationQuerySchema.extend({
   limit: z.coerce.number().int().min(1).max(100).default(25),
   activeOnly: z.coerce.boolean().optional(),
 });
@@ -285,8 +283,7 @@ export const TeamDetailDtoSchema = z.object({
 });
 export type TeamDetailDto = z.infer<typeof TeamDetailDtoSchema>;
 
-export const ShiftsQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
+export const ShiftsQuerySchema = OffsetPaginationQuerySchema.extend({
   limit: z.coerce.number().int().min(1).max(100).default(50),
   employeeId: z.string().uuid().optional(),
   dateFrom: z.string().regex(ISO_DATE_REGEX).optional(),
@@ -339,8 +336,7 @@ export const ShiftHandoverResultDtoSchema = z.object({
 });
 export type ShiftHandoverResultDto = z.infer<typeof ShiftHandoverResultDtoSchema>;
 
-export const AttendanceQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
+export const AttendanceQuerySchema = OffsetPaginationQuerySchema.extend({
   limit: z.coerce.number().int().min(1).max(100).default(50),
   employeeId: z.string().uuid().optional(),
   dateFrom: z.string().regex(ISO_DATE_REGEX).optional(),
@@ -385,8 +381,7 @@ export const AttendanceDtoSchema = z.object({
 });
 export type AttendanceDto = z.infer<typeof AttendanceDtoSchema>;
 
-export const LeavesQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
+export const LeavesQuerySchema = OffsetPaginationQuerySchema.extend({
   limit: z.coerce.number().int().min(1).max(100).default(25),
   employeeId: z.string().uuid().optional(),
   status: LeaveStatusSchema.optional(),

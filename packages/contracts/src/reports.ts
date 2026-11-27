@@ -4,6 +4,7 @@ import {
   REPORT_MAX_QUERY_DAYS,
 } from '@operix/config';
 import { z } from 'zod';
+import { OffsetPaginationQuerySchema } from './envelopes.js';
 import {
   ReportExportFormatSchema,
   ReportExportStatusSchema,
@@ -83,7 +84,7 @@ export const CreateReportExportSchema = z.object({
 });
 export type CreateReportExportDto = z.infer<typeof CreateReportExportSchema>;
 
-export const ReportExportsListQuerySchema = z.object({
+export const ReportExportsListQuerySchema = OffsetPaginationQuerySchema.extend({
   limit: z.coerce.number().int().min(1).max(50).default(20),
   reportKey: ReportKeySchema.optional(),
 });

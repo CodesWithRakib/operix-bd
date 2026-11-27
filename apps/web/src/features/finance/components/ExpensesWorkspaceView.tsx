@@ -28,6 +28,7 @@ import {
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
 import { formatMoney } from '../../../lib/money';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import { useGetClientsQuery } from '../../clients/api/clients.api';
 import {
@@ -47,7 +48,11 @@ export function ExpensesWorkspaceView() {
   const canApprove = perms.has('finance.expenses.approve');
 
   const [statusFilter, setStatusFilter] = useState<string>('');
-  const [page, setPage] = useState(1);
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'incurredOn',
+      initialSortOrder: 'desc',
+    });
   const [createOpen, setCreateOpen] = useState(false);
   const [vendorOpen, setVendorOpen] = useState(false);
   const [bannerError, setBannerError] = useState<string | null>(null);
@@ -69,6 +74,9 @@ export function ExpensesWorkspaceView() {
     page,
     limit: 20,
     status: (statusFilter || undefined) as ExpenseStatus | undefined,
+    search: debouncedSearch.trim() || undefined,
+    sortBy,
+    sortOrder,
   });
   const categoriesQuery = useGetExpenseCategoriesQuery();
   const vendorsQuery = useGetVendorsQuery();
@@ -83,6 +91,8 @@ export function ExpensesWorkspaceView() {
   const vendors = vendorsQuery.data?.data ?? [];
   const clients = clientsQuery.data?.data ?? [];
   const rows = expensesQuery.data?.data ?? [];
+  const pagination = expensesQuery.data?.meta?.pagination;
+  const totalCount = pagination && 'total' in pagination ? pagination.total : rows.length;
 
   const handleCreateExpense = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -146,8 +156,10 @@ export function ExpensesWorkspaceView() {
 
   const columns: DataTableColumn<ExpenseDto>[] = [
     {
-      key: 'desc',
+      key: 'categoryName',
       header: 'Expense & Category',
+      sortable: true,
+      defaultSortOrder: 'asc',
       render: (row) => (
         <div>
           <p className="text-xs font-medium">{row.description}</p>
@@ -162,11 +174,15 @@ export function ExpensesWorkspaceView() {
     {
       key: 'incurredOn',
       header: 'Incurred Date',
+      sortable: true,
+      defaultSortOrder: 'desc',
       render: (row) => <span className="text-xs tabular-nums">{row.incurredOn}</span>,
     },
     {
-      key: 'amount',
+      key: 'amountMinor',
       header: 'Amount',
+      sortable: true,
+      defaultSortOrder: 'desc',
       className: 'text-right',
       render: (row) => (
         <span className="text-xs font-semibold tabular-nums">{formatMoney(row.amountMinor)}</span>
@@ -185,6 +201,8 @@ export function ExpensesWorkspaceView() {
     {
       key: 'status',
       header: 'Status',
+      sortable: true,
+      defaultSortOrder: 'asc',
       render: (row) => <StatusBadge status={row.status} />,
     },
     {
@@ -254,6 +272,13 @@ export function ExpensesWorkspaceView() {
           description="Internal corporate expenses with optional client allocation and two-actor approval control (staff-only)."
           actions={
             <div className="flex flex-wrap items-center gap-2">
+              <Input
+                aria-label="Search expenses"
+                className="h-8 w-48 text-xs"
+                placeholder="Search description or vendor..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
               <SelectField
                 size="sm"
                 aria-label="Filter expense status"
@@ -305,7 +330,7 @@ export function ExpensesWorkspaceView() {
         <Card>
           <CardHeader>
             <CardTitle className="text-sm font-semibold">
-              Expense Ledger ({rows.length})
+              Expense Ledger ({totalCount})
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
@@ -316,6 +341,17 @@ export function ExpensesWorkspaceView() {
               getRowKey={(r) => r.id}
               emptyTitle="No expenses found"
               emptyDescription="Submit an operating expense to initiate maker-checker review."
+              sorting={sorting}
+              pagination={
+                pagination && pagination.type === 'offset'
+                  ? {
+                      page: pagination.page,
+                      totalPages: pagination.totalPages,
+                      total: pagination.total,
+                      onPageChange: setPage,
+                    }
+                  : null
+              }
             />
           </CardContent>
         </Card>

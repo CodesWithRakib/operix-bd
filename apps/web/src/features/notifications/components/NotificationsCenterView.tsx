@@ -16,6 +16,7 @@ import {
   CardHeader,
   CardTitle,
   PageHeader,
+  PaginationBar,
   SelectField,
   StateBoundary,
   StatusBadge,
@@ -56,6 +57,7 @@ export function NotificationsCenterView({ isPortal = false }: { isPortal?: boole
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
   const [readFilter, setReadFilter] = useState<'ALL' | 'UNREAD'>('ALL');
   const [cursor, setCursor] = useState<string | undefined>(undefined);
+  const [deliveriesPage, setDeliveriesPage] = useState(1);
   const [selectedNotificationId, setSelectedNotificationId] = useState<string | null>(null);
 
   const unreadQuery = useGetUnreadCountQuery(
@@ -77,7 +79,7 @@ export function NotificationsCenterView({ isPortal = false }: { isPortal?: boole
   const deliveriesQuery = useGetNotificationDeliveriesQuery(
     {
       tenantId: resolvedTenantId,
-      page: 1,
+      page: deliveriesPage,
       limit: 15,
       ...(selectedNotificationId ? { notificationId: selectedNotificationId } : {}),
     },
@@ -89,6 +91,7 @@ export function NotificationsCenterView({ isPortal = false }: { isPortal?: boole
 
   const items = listQuery.data?.data ?? [];
   const pagination = listQuery.data?.meta?.pagination;
+  const deliveriesPagination = deliveriesQuery.data?.meta?.pagination;
   const nextCursor = pagination?.type === 'cursor' && pagination.hasMore ? pagination.nextCursor : null;
   const unreadCount = unreadQuery.data?.data.unreadCount ?? 0;
   const parsedErr = parseRtkError(listQuery.error);
@@ -235,9 +238,10 @@ export function NotificationsCenterView({ isPortal = false }: { isPortal?: boole
                         type="button"
                         size="sm"
                         variant="outline"
-                        onClick={() =>
-                          setSelectedNotificationId((prev) => (prev === item.id ? null : item.id))
-                        }
+                        onClick={() => {
+                          setSelectedNotificationId((prev) => (prev === item.id ? null : item.id));
+                          setDeliveriesPage(1);
+                        }}
                       >
                         {t('telemetry')}
                       </Button>
@@ -263,16 +267,28 @@ export function NotificationsCenterView({ isPortal = false }: { isPortal?: boole
                 );
               })}
 
-              {nextCursor ? (
-                <div className="pt-3 text-center">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setCursor(nextCursor)}
-                  >
-                    {t('loadOlder')}
-                  </Button>
+              {cursor || nextCursor ? (
+                <div className="flex items-center justify-center gap-2 pt-3">
+                  {cursor ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setCursor(undefined)}
+                    >
+                      Latest
+                    </Button>
+                  ) : null}
+                  {nextCursor ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setCursor(nextCursor)}
+                    >
+                      {t('loadOlder')}
+                    </Button>
+                  ) : null}
                 </div>
               ) : null}
             </CardContent>
@@ -306,6 +322,15 @@ export function NotificationsCenterView({ isPortal = false }: { isPortal?: boole
                   ))}
                 </div>
               )}
+              {deliveriesPagination && deliveriesPagination.type === 'offset' ? (
+                <PaginationBar
+                  standalone
+                  page={deliveriesPagination.page}
+                  totalPages={deliveriesPagination.totalPages}
+                  total={deliveriesPagination.total}
+                  onPageChange={setDeliveriesPage}
+                />
+              ) : null}
             </CardContent>
           </Card>
         </div>

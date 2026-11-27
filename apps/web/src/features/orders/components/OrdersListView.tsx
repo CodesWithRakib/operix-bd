@@ -23,6 +23,7 @@ import {
   type DataTableColumn,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { setActiveTenantId } from '../../../store/ui-slice';
@@ -56,12 +57,15 @@ export function OrdersListView({
   const canCreate = permSet.has('orders.create');
   const canExport = permSet.has('orders.export');
 
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<OrderStatus | ''>('');
   const [paymentFilter, setPaymentFilter] = useState<PaymentMethod | ''>('');
   const [createOpen, setCreateOpen] = useState(initialCreateOpen);
   const [importOpen, setImportOpen] = useState(false);
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'createdAt',
+      initialSortOrder: 'desc',
+    });
 
   const ordersQuery = useGetOrdersQuery(
     {
@@ -70,7 +74,9 @@ export function OrdersListView({
       limit: 20,
       status: statusFilter || undefined,
       paymentMethod: paymentFilter || undefined,
-      search: search.trim() || undefined,
+      search: debouncedSearch.trim() || undefined,
+      sortBy,
+      sortOrder,
     },
     { skip: !resolvedTenantId },
   );
@@ -103,6 +109,8 @@ export function OrdersListView({
     {
       key: 'orderNumber',
       header: 'Order #',
+      sortable: true,
+      sortKey: 'orderNumber',
       render: (o) => (
         <div>
           <p className="font-mono text-xs font-semibold text-foreground">{o.orderNumber}</p>
@@ -127,6 +135,8 @@ export function OrdersListView({
     {
       key: 'status',
       header: 'Status',
+      sortable: true,
+      sortKey: 'status',
       render: (o) => (
         <div className="flex flex-wrap items-center gap-1.5">
           <StatusBadge status={o.status} />
@@ -151,6 +161,8 @@ export function OrdersListView({
     {
       key: 'total',
       header: 'Total (BDT)',
+      sortable: true,
+      sortKey: 'totalMinor',
       className: 'text-right',
       render: (o) => (
         <span className="font-mono text-xs font-semibold text-foreground">
@@ -277,6 +289,7 @@ export function OrdersListView({
         data={items}
         columns={columns}
         getRowKey={(o) => o.id}
+        sorting={sorting}
         onRowClick={(o) => router.push(`${detailBase}/${o.id}`)}
         isLoading={ordersQuery.isLoading}
         isForbidden={parsedErr?.status === 403}

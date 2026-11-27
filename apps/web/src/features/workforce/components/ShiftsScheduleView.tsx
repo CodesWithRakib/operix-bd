@@ -6,9 +6,8 @@ import type { PermissionKey, ShiftDto, TaskDto } from '@operix/contracts';
 import {
   Badge,
   Button,
-  Card,
-  CardContent,
   Checkbox,
+  DataTable,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -20,17 +19,12 @@ import {
   Label,
   PageHeader,
   SelectField,
-  StateBoundary,
   StatusBadge,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
   Textarea,
+  type DataTableColumn,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { setActiveTenantId } from '../../../store/ui-slice';
@@ -183,7 +177,21 @@ export function ShiftsScheduleView() {
   const permSet = new Set<PermissionKey>((me?.permissions ?? []).map((p) => p.key));
   const canSchedule = permSet.has('workforce.shifts.manage');
 
-  const shiftsQuery = useGetShiftsQuery({ page: 1, limit: 50 });
+  const [statusFilter, setStatusFilter] = useState('');
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'shiftDate',
+      initialSortOrder: 'desc',
+    });
+
+  const shiftsQuery = useGetShiftsQuery({
+    page,
+    limit: 25,
+    status: (statusFilter || undefined) as ShiftDto['status'] | undefined,
+    search: debouncedSearch.trim() || undefined,
+    sortBy,
+    sortOrder,
+  });
   const employeesQuery = useGetEmployeesQuery({ page: 1, limit: 100 });
   const tasksQuery = useGetTasksQuery(
     { tenantId: resolvedTenantId || undefined, page: 1, limit: 50 },
@@ -234,6 +242,87 @@ export function ShiftsScheduleView() {
   }
 
   const parsedErr = parseRtkError(shiftsQuery.error);
+  const shiftsPagination = shiftsQuery.data?.meta?.pagination;
+
+  const shiftColumns: DataTableColumn<ShiftDto>[] = [
+    {
+      key: 'shiftDate',
+      header: 'Date & Window',
+      sortable: true,
+      defaultSortOrder: 'desc',
+      render: (shift) => (
+        <div>
+          <div className="flex items-center gap-1.5 font-medium text-foreground">
+            <CalendarClock className="h-3.5 w-3.5 text-primary" />
+            {shift.shiftDate}
+          </div>
+          <div className="text-xs text-muted-foreground">
+            {new Date(shift.startTime).toLocaleTimeString([], {
+              hour: '2-digit',
+              minute: '2-digit',
+            })}{' '}
+            –{' '}
+            {new Date(shift.endTime).toLocaleTimeString([], {
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'employeeName',
+      header: 'Employee',
+      sortable: true,
+      defaultSortOrder: 'asc',
+      render: (shift) => (
+        <div>
+          <div className="font-medium text-foreground">{shift.employeeName}</div>
+          <div className="text-xs text-muted-foreground">{shift.employeeCode}</div>
+        </div>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      sortable: true,
+      defaultSortOrder: 'asc',
+      render: (shift) => (
+        <div className="flex flex-wrap gap-1.5">
+          <StatusBadge status={shift.status} />
+          {shift.leaveConflictWarning ? (
+            <Badge tone="warning">
+              <AlertTriangle className="h-3 w-3" />
+              Leave Conflict
+            </Badge>
+          ) : null}
+        </div>
+      ),
+    },
+    {
+      key: 'handoverNotes',
+      header: 'Handover Summary',
+      className: 'max-w-md text-xs text-muted-foreground',
+      render: (shift) => shift.handoverNotes ?? '—',
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      className: 'text-right',
+      render: (shift) => {
+        const canHandover =
+          shift.status !== 'COMPLETED' &&
+          shift.status !== 'CANCELLED' &&
+          (canSchedule || shift.userId === me?.user.id);
+        return canHandover ? (
+          <Button size="sm" variant="outline" onClick={() => setHandoverTarget(shift)}>
+            <ArrowRightLeft className="h-3.5 w-3.5" />
+            Handover
+          </Button>
+        ) : null;
+      },
+    },
+  ];
 
   return (
     <div className="space-y-4">
@@ -241,12 +330,38 @@ export function ShiftsScheduleView() {
         title="Shift Roster & Handover"
         description="Schedule Asia/Dhaka staff shifts with approved leave conflict detection and structured end-of-shift handover."
         actions={
-          canSchedule ? (
-            <Button size="sm" onClick={() => setCreateOpen(true)}>
-              <Plus className="h-3.5 w-3.5" />
-              Schedule Shift
-            </Button>
-          ) : null
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              aria-label="Search shifts"
+              className="h-8 w-48 text-xs"
+              placeholder="Search employee or code..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <SelectField
+              aria-label="Filter shift status"
+              size="sm"
+              className="w-40"
+              value={statusFilter}
+              onValueChange={(v) => {
+                setStatusFilter(v);
+                setPage(1);
+              }}
+              options={[
+                { value: '', label: 'All Statuses' },
+                { value: 'SCHEDULED', label: 'Scheduled' },
+                { value: 'ACTIVE', label: 'Active' },
+                { value: 'COMPLETED', label: 'Completed' },
+                { value: 'CANCELLED', label: 'Cancelled' },
+              ]}
+            />
+            {canSchedule ? (
+              <Button size="sm" onClick={() => setCreateOpen(true)}>
+                <Plus className="h-3.5 w-3.5" />
+                Schedule Shift
+              </Button>
+            ) : null}
+          </div>
         }
       />
 
@@ -262,91 +377,29 @@ export function ShiftsScheduleView() {
         </div>
       ) : null}
 
-      <StateBoundary
+      <DataTable
+        columns={shiftColumns}
+        data={shifts}
+        getRowKey={(s) => s.id}
         isLoading={shiftsQuery.isLoading}
         isForbidden={parsedErr?.status === 403}
         errorMessage={parsedErr && parsedErr.status !== 403 ? parsedErr.message : null}
         requestId={parsedErr?.requestId}
-        isEmpty={shifts.length === 0}
-        onRetry={() => shiftsQuery.refetch()}
+        onRetry={() => void shiftsQuery.refetch()}
         emptyTitle="No shifts scheduled"
         emptyDescription="Create upcoming operational shifts or inspect past shift handovers."
-      >
-        <Card className="overflow-hidden">
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead>Date & Window</TableHead>
-                  <TableHead>Employee</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Handover Summary</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {shifts.map((shift) => {
-                  const canHandover =
-                    shift.status !== 'COMPLETED' &&
-                    shift.status !== 'CANCELLED' &&
-                    (canSchedule || shift.userId === me?.user.id);
-                  return (
-                    <TableRow key={shift.id}>
-                      <TableCell className="align-top">
-                        <div className="flex items-center gap-1.5 font-medium text-foreground">
-                          <CalendarClock className="h-3.5 w-3.5 text-primary" />
-                          {shift.shiftDate}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          {new Date(shift.startTime).toLocaleTimeString([], {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}{' '}
-                          –{' '}
-                          {new Date(shift.endTime).toLocaleTimeString([], {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
-                        </div>
-                      </TableCell>
-                      <TableCell className="align-top">
-                        <div className="font-medium text-foreground">{shift.employeeName}</div>
-                        <div className="text-xs text-muted-foreground">{shift.employeeCode}</div>
-                      </TableCell>
-                      <TableCell className="align-top">
-                        <div className="flex flex-wrap gap-1.5">
-                          <StatusBadge status={shift.status} />
-                          {shift.leaveConflictWarning ? (
-                            <Badge tone="warning">
-                              <AlertTriangle className="h-3 w-3" />
-                              Leave Conflict
-                            </Badge>
-                          ) : null}
-                        </div>
-                      </TableCell>
-                      <TableCell className="max-w-md align-top text-xs text-muted-foreground">
-                        {shift.handoverNotes ?? '—'}
-                      </TableCell>
-                      <TableCell className="align-top text-right">
-                        {canHandover ? (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setHandoverTarget(shift)}
-                          >
-                            <ArrowRightLeft className="h-3.5 w-3.5" />
-                            Handover
-                          </Button>
-                        ) : null}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      </StateBoundary>
+        sorting={sorting}
+        pagination={
+          shiftsPagination && shiftsPagination.type === 'offset'
+            ? {
+                page: shiftsPagination.page,
+                totalPages: shiftsPagination.totalPages,
+                total: shiftsPagination.total,
+                onPageChange: setPage,
+              }
+            : null
+        }
+      />
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent>

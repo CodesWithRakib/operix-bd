@@ -19,6 +19,7 @@ import {
 import { Eye, RefreshCw } from 'lucide-react';
 import { parseRtkError } from '../../../lib/auth-routing';
 import { formatDhakaDateTime } from '../../../lib/datetime';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetSecurityEventsQuery } from '../api/platform.api';
 
 const FILTER_ALL = 'ALL' as const;
@@ -31,10 +32,21 @@ const SEVERITY_TONES: Record<string, 'neutral' | 'info' | 'warning' | 'danger'> 
 };
 
 export function PlatformSecurityEventsView() {
-  const [page, setPage] = useState(1);
   const [severity, setSeverity] = useState<string>(FILTER_ALL);
-  const [eventType, setEventType] = useState('');
   const [selected, setSelected] = useState<SecurityEventDto | null>(null);
+  const {
+    page,
+    setPage,
+    search: eventType,
+    debouncedSearch: debouncedEventType,
+    setSearch: setEventType,
+    sortBy,
+    sortOrder,
+    sorting,
+  } = useTableQueryState({
+    initialSortBy: 'createdAt',
+    initialSortOrder: 'desc',
+  });
 
   const query = useGetSecurityEventsQuery({
     page,
@@ -43,7 +55,9 @@ export function PlatformSecurityEventsView() {
       severity === FILTER_ALL
         ? undefined
         : (severity as 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'),
-    eventType: eventType.trim() || undefined,
+    eventType: debouncedEventType.trim() || undefined,
+    sortBy,
+    sortOrder,
   });
 
   const items = query.data?.data ?? [];
@@ -55,6 +69,8 @@ export function PlatformSecurityEventsView() {
     {
       key: 'severity',
       header: 'Severity',
+      sortable: true,
+      sortKey: 'severity',
       render: (row) => (
         <Badge tone={SEVERITY_TONES[row.severity] ?? 'neutral'}>{row.severity}</Badge>
       ),
@@ -62,6 +78,8 @@ export function PlatformSecurityEventsView() {
     {
       key: 'eventType',
       header: 'Event Type',
+      sortable: true,
+      sortKey: 'eventType',
       render: (row) => <span className="font-mono text-xs font-medium">{row.eventType}</span>,
     },
     {
@@ -86,6 +104,8 @@ export function PlatformSecurityEventsView() {
     {
       key: 'createdAt',
       header: 'Timestamp',
+      sortable: true,
+      sortKey: 'createdAt',
       render: (row) => (
         <span className="text-[11px] text-muted-foreground tabular-nums">
           {formatDhakaDateTime(row.createdAt)}
@@ -123,13 +143,11 @@ export function PlatformSecurityEventsView() {
           aria-label="Filter by event type"
           placeholder="Event type (e.g. AUTH_LOCKOUT)"
           value={eventType}
-          onChange={(e) => {
-            setEventType(e.target.value);
-            setPage(1);
-          }}
-          className="w-60"
+          onChange={(e) => setEventType(e.target.value)}
+          className="h-8 w-60 text-xs"
         />
         <SelectField
+          size="sm"
           aria-label="Filter by severity"
           className="w-44"
           value={severity}
@@ -151,6 +169,7 @@ export function PlatformSecurityEventsView() {
         data={items}
         columns={columns}
         getRowKey={(r) => r.id}
+        sorting={sorting}
         isLoading={query.isLoading}
         isForbidden={parsedErr?.status === 403}
         errorMessage={parsedErr && parsedErr.status !== 403 ? parsedErr.message : null}

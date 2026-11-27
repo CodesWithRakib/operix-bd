@@ -10,8 +10,12 @@ import {
   type LeaveStatus,
   type LeaveType,
 } from '@operix/contracts';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import {
+  buildSearchPattern,
+  resolveSortOrder,
+} from '../../common/helpers/list-query.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
 import { employees, leaveRequests, users } from '../../core/database/schema/index.js';
@@ -36,7 +40,7 @@ export class LeavesService {
     const empScope = principal.effectivePermissions.get('workforce.employees.read');
 
     return this.tenantDb.withPlatformScope(async (tx) => {
-      const filters = [];
+      const filters: SQL[] = [];
       if (!canManage && empScope === 'OWN') {
         filters.push(eq(employees.userId, principal.userId));
       } else if (query.employeeId) {
@@ -45,14 +49,39 @@ export class LeavesService {
       if (query.status) {
         filters.push(eq(leaveRequests.status, query.status));
       }
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        filters.push(
+          or(
+            ilike(users.fullName, pattern),
+            ilike(employees.employeeCode, pattern),
+            ilike(leaveRequests.reason, pattern),
+          )!,
+        );
+      }
 
       const whereClause = filters.length > 0 ? and(...filters) : undefined;
       const [countRow] = await tx
         .select({ total: sql<number>`COUNT(*)::int` })
         .from(leaveRequests)
         .innerJoin(employees, eq(employees.id, leaveRequests.employeeId))
+        .innerJoin(users, eq(users.id, employees.userId))
         .where(whereClause);
       const total = countRow?.total ?? 0;
+
+      const orderExprs = resolveSortOrder(
+        {
+          startDate: leaveRequests.startDate,
+          endDate: leaveRequests.endDate,
+          leaveType: leaveRequests.leaveType,
+          status: leaveRequests.status,
+          employeeName: users.fullName,
+          createdAt: leaveRequests.createdAt,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(leaveRequests.createdAt),
+      );
 
       const rows = await tx
         .select({
@@ -65,7 +94,7 @@ export class LeavesService {
         .innerJoin(employees, eq(employees.id, leaveRequests.employeeId))
         .innerJoin(users, eq(users.id, employees.userId))
         .where(whereClause)
-        .orderBy(desc(leaveRequests.createdAt))
+        .orderBy(...orderExprs)
         .limit(query.limit)
         .offset(offset);
 

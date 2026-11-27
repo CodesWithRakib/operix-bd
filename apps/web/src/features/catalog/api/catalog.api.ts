@@ -18,6 +18,7 @@ import type {
   VariantDto,
 } from '@operix/contracts';
 import { apiSlice } from '../../../store/api-slice';
+import { buildOffsetQueryString } from '../../../lib/query-params';
 
 export const catalogApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
@@ -25,17 +26,10 @@ export const catalogApi = apiSlice.injectEndpoints({
       PaginatedEnvelope<CategoryDto>,
       Partial<CategoriesQueryDto> & { tenantId?: string }
     >({
-      query: ({ tenantId, ...params }) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.search) qs.set('search', params.search);
-        const queryString = qs.toString();
-        return {
-          url: `/catalog/categories${queryString ? `?${queryString}` : ''}`,
-          ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
-        };
-      },
+      query: ({ tenantId, ...params }) => ({
+        url: `/catalog/categories${buildOffsetQueryString(params)}`,
+        ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
+      }),
       providesTags: ['Catalog'],
     }),
 
@@ -56,20 +50,10 @@ export const catalogApi = apiSlice.injectEndpoints({
       PaginatedEnvelope<ProductListDto>,
       Partial<ProductsQueryDto> & { tenantId?: string }
     >({
-      query: ({ tenantId, ...params }) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.categoryId) qs.set('categoryId', params.categoryId);
-        if (params.isActive !== undefined) qs.set('isActive', String(params.isActive));
-        if (params.lowStockOnly !== undefined) qs.set('lowStockOnly', String(params.lowStockOnly));
-        if (params.search) qs.set('search', params.search);
-        const queryString = qs.toString();
-        return {
-          url: `/products${queryString ? `?${queryString}` : ''}`,
-          ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
-        };
-      },
+      query: ({ tenantId, ...params }) => ({
+        url: `/products${buildOffsetQueryString(params)}`,
+        ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
+      }),
       providesTags: (res) =>
         res
           ? ['Catalog', ...res.data.map((p) => ({ type: 'Catalog' as const, id: p.id }))]
@@ -152,19 +136,10 @@ export const catalogApi = apiSlice.injectEndpoints({
       PaginatedEnvelope<InventoryMovementDto>,
       Partial<InventoryMovementsQueryDto> & { tenantId?: string }
     >({
-      query: ({ tenantId, ...params }) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.variantId) qs.set('variantId', params.variantId);
-        if (params.movementType) qs.set('movementType', params.movementType);
-        if (params.search) qs.set('search', params.search);
-        const queryString = qs.toString();
-        return {
-          url: `/inventory/movements${queryString ? `?${queryString}` : ''}`,
-          ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
-        };
-      },
+      query: ({ tenantId, ...params }) => ({
+        url: `/inventory/movements${buildOffsetQueryString(params)}`,
+        ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
+      }),
       providesTags: ['Inventory'],
     }),
   }),

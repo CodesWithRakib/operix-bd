@@ -22,6 +22,7 @@ import type {
   UpdateCourierAccountDto,
 } from '@operix/contracts';
 import { apiSlice } from '../../../store/api-slice';
+import { buildOffsetQueryString } from '../../../lib/query-params';
 
 export const courierApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
@@ -101,22 +102,10 @@ export const courierApi = apiSlice.injectEndpoints({
       PaginatedEnvelope<ShipmentDto>,
       Partial<ShipmentsQueryDto> & { tenantId?: string }
     >({
-      query: ({ tenantId, ...params }) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.status) qs.set('status', params.status);
-        if (params.providerCode) qs.set('providerCode', params.providerCode);
-        if (params.reconciliationRequired !== undefined) {
-          qs.set('reconciliationRequired', String(params.reconciliationRequired));
-        }
-        if (params.orderId) qs.set('orderId', params.orderId);
-        const q = qs.toString();
-        return {
-          url: `/shipments${q ? `?${q}` : ''}`,
-          ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
-        };
-      },
+      query: ({ tenantId, ...params }) => ({
+        url: `/shipments${buildOffsetQueryString(params)}`,
+        ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
+      }),
       providesTags: ['Shipments'],
     }),
 
@@ -205,18 +194,10 @@ export const courierApi = apiSlice.injectEndpoints({
       PaginatedEnvelope<CourierSettlementDto>,
       Partial<CourierSettlementsQueryDto> & { tenantId?: string }
     >({
-      query: ({ tenantId, ...params }) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.providerId) qs.set('providerId', params.providerId);
-        if (params.shipmentId) qs.set('shipmentId', params.shipmentId);
-        const q = qs.toString();
-        return {
-          url: `/couriers/settlements${q ? `?${q}` : ''}`,
-          ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
-        };
-      },
+      query: ({ tenantId, ...params }) => ({
+        url: `/couriers/settlements${buildOffsetQueryString(params)}`,
+        ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
+      }),
       providesTags: ['Courier', 'Shipments'],
     }),
 

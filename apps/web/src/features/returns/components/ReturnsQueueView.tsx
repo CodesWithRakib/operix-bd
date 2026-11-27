@@ -24,6 +24,7 @@ import {
   Input,
   Label,
   PageHeader,
+  PaginationBar,
   SelectField,
   StateBoundary,
   StatusBadge,
@@ -31,6 +32,7 @@ import {
   cn,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { setActiveTenantId } from '../../../store/ui-slice';
@@ -66,6 +68,11 @@ export function ReturnsQueueView({ mode }: { mode: 'staff' | 'portal' }) {
 
   const [statusFilter, setStatusFilter] = useState<ReturnStatus | ''>('');
   const [typeFilter, setTypeFilter] = useState<ReturnRequestType | ''>('');
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'createdAt',
+      initialSortOrder: 'desc',
+    });
   const [createOpen, setCreateOpen] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState('');
   const [requestType, setRequestType] = useState<ReturnRequestType>('RETURN_REFUND');
@@ -81,8 +88,11 @@ export function ReturnsQueueView({ mode }: { mode: 'staff' | 'portal' }) {
   const returnsQuery = useGetReturnsQuery(
     {
       tenantId: resolvedTenantId,
-      page: 1,
-      limit: 50,
+      page,
+      limit: 25,
+      search: debouncedSearch.trim() || undefined,
+      sortBy,
+      sortOrder,
       ...(statusFilter ? { status: statusFilter } : {}),
       ...(typeFilter ? { requestType: typeFilter } : {}),
     },
@@ -190,6 +200,7 @@ export function ReturnsQueueView({ mode }: { mode: 'staff' | 'portal' }) {
   };
 
   const items = returnsQuery.data?.data ?? [];
+  const pagination = returnsQuery.data?.meta?.pagination;
 
   return (
     <div className="space-y-4">
@@ -202,17 +213,31 @@ export function ReturnsQueueView({ mode }: { mode: 'staff' | 'portal' }) {
                 aria-label="Filter returns tenant"
                 size="sm"
                 value={resolvedTenantId}
-                onValueChange={(value) => dispatch(setActiveTenantId(value))}
+                onValueChange={(value) => {
+                  dispatch(setActiveTenantId(value));
+                  setPage(1);
+                }}
                 options={(me?.tenants ?? []).map((t) => ({ value: t.id, label: t.name }))}
                 className="w-44"
               />
             ) : null}
 
+            <Input
+              aria-label="Search returns"
+              placeholder="Search return #, order #..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="h-8 w-48 text-xs"
+            />
+
             <SelectField
               aria-label="Filter by return status"
               size="sm"
               value={statusFilter}
-              onValueChange={(value) => setStatusFilter(value as ReturnStatus | '')}
+              onValueChange={(value) => {
+                setStatusFilter(value as ReturnStatus | '');
+                setPage(1);
+              }}
               options={[
                 { value: '', label: 'All Statuses' },
                 { value: 'REQUESTED', label: 'Requested' },
@@ -230,13 +255,33 @@ export function ReturnsQueueView({ mode }: { mode: 'staff' | 'portal' }) {
               aria-label="Filter by request type"
               size="sm"
               value={typeFilter}
-              onValueChange={(value) => setTypeFilter(value as ReturnRequestType | '')}
+              onValueChange={(value) => {
+                setTypeFilter(value as ReturnRequestType | '');
+                setPage(1);
+              }}
               options={[
                 { value: '', label: 'All Types' },
                 { value: 'RETURN_REFUND', label: 'Return & Refund' },
                 { value: 'EXCHANGE', label: 'Exchange' },
               ]}
-              className="w-44"
+              className="w-40"
+            />
+
+            <SelectField
+              aria-label="Sort returns"
+              size="sm"
+              value={`${sortBy ?? 'createdAt'}:${sortOrder}`}
+              onValueChange={(val) => {
+                const [nextField, nextOrder] = val.split(':') as [string, 'asc' | 'desc'];
+                sorting.onSortChange(nextField, nextOrder);
+              }}
+              options={[
+                { value: 'createdAt:desc', label: 'Newest First' },
+                { value: 'createdAt:asc', label: 'Oldest First' },
+                { value: 'returnNumber:asc', label: 'Return # (A-Z)' },
+                { value: 'status:asc', label: 'Status (A-Z)' },
+              ]}
+              className="w-40"
             />
 
             {canCreate ? (
@@ -323,6 +368,17 @@ export function ReturnsQueueView({ mode }: { mode: 'staff' | 'portal' }) {
             )}
           </CardContent>
         </Card>
+        {pagination && pagination.type === 'offset' ? (
+          <div className="mt-3">
+            <PaginationBar
+              standalone
+              page={page}
+              totalPages={pagination.totalPages}
+              total={pagination.total}
+              onPageChange={setPage}
+            />
+          </div>
+        ) : null}
       </StateBoundary>
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>

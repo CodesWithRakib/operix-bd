@@ -15,6 +15,7 @@ import {
   StatCard,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { setActiveTenantId } from '../../../store/ui-slice';
@@ -38,17 +39,22 @@ export function CustomersDirectoryView({ mode }: { mode: 'staff' | 'portal' }) {
   const canCreate = permissions.has('customers.create');
   const canRevealPii = permissions.has('customers.pii.unmasked');
 
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState('');
   const [channelFilter, setChannelFilter] = useState<ChannelType | ''>('');
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'createdAt',
+      initialSortOrder: 'desc',
+    });
 
   const query = useGetCustomersQuery(
     {
       tenantId: resolvedTenantId,
       page,
       limit: 20,
-      search: search.trim() || undefined,
+      search: debouncedSearch.trim() || undefined,
       channel: channelFilter || undefined,
+      sortBy,
+      sortOrder,
     },
     { skip: !resolvedTenantId },
   );
@@ -165,6 +171,7 @@ export function CustomersDirectoryView({ mode }: { mode: 'staff' | 'portal' }) {
           <CustomerTable
             tenantId={resolvedTenantId}
             customers={items}
+            sorting={sorting}
             isLoading={query.isLoading}
             isForbidden={parsedErr?.status === 403}
             errorMessage={parsedErr?.message ?? null}

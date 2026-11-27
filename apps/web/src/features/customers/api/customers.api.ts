@@ -11,6 +11,7 @@ import type {
   UpdateCustomerDto,
 } from '@operix/contracts';
 import { apiSlice } from '../../../store/api-slice';
+import { buildOffsetQueryString } from '../../../lib/query-params';
 
 export const customersApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
@@ -18,22 +19,10 @@ export const customersApi = apiSlice.injectEndpoints({
       PaginatedEnvelope<CustomerSummaryDto>,
       Partial<CustomerQueryDto> & { tenantId?: string }
     >({
-      query: ({ tenantId, ...params }) => {
-        const qs = new URLSearchParams();
-        if (params.page) qs.set('page', String(params.page));
-        if (params.limit) qs.set('limit', String(params.limit));
-        if (params.search) qs.set('search', params.search);
-        if (params.phone) qs.set('phone', params.phone);
-        if (params.channel) qs.set('channel', params.channel);
-        if (params.includeMerged !== undefined) {
-          qs.set('includeMerged', String(params.includeMerged));
-        }
-        const queryString = qs.toString();
-        return {
-          url: `/customers${queryString ? `?${queryString}` : ''}`,
-          ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
-        };
-      },
+      query: ({ tenantId, ...params }) => ({
+        url: `/customers${buildOffsetQueryString(params)}`,
+        ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
+      }),
       providesTags: (result) =>
         result
           ? [

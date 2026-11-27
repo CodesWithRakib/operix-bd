@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { OffsetPaginationQuerySchema } from './envelopes.js';
 import {
   ExpenseStatusSchema,
   FinancialAdjustmentTypeSchema,
@@ -42,8 +43,7 @@ export const UpdateInvoiceDraftSchema = z.object({
 });
 export type UpdateInvoiceDraftDto = z.infer<typeof UpdateInvoiceDraftSchema>;
 
-export const InvoicesQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
+export const InvoicesQuerySchema = OffsetPaginationQuerySchema.extend({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   tenantId: z.string().uuid().optional(),
   status: InvoiceStatusSchema.optional(),
@@ -82,8 +82,7 @@ export const ReconcileManualPaymentSchema = z.object({
 });
 export type ReconcileManualPaymentDto = z.infer<typeof ReconcileManualPaymentSchema>;
 
-export const PaymentsQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
+export const PaymentsQuerySchema = OffsetPaginationQuerySchema.extend({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   tenantId: z.string().uuid().optional(),
   invoiceId: z.string().uuid().optional(),
@@ -117,8 +116,7 @@ export const ExpenseActionSchema = z.object({
 });
 export type ExpenseActionDto = z.infer<typeof ExpenseActionSchema>;
 
-export const ExpensesQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
+export const ExpensesQuerySchema = OffsetPaginationQuerySchema.extend({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   status: ExpenseStatusSchema.optional(),
   categoryId: z.string().uuid().optional(),
@@ -140,14 +138,19 @@ export const PayrollActionSchema = z.object({
 });
 export type PayrollActionDto = z.infer<typeof PayrollActionSchema>;
 
-export const PayrollQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
+export const PayrollQuerySchema = OffsetPaginationQuerySchema.extend({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   periodMonth: z.string().regex(/^\d{4}-\d{2}-01$/).optional(),
   status: SalaryStatusSchema.optional(),
   employeeId: z.string().uuid().optional(),
 });
 export type PayrollQueryDto = z.infer<typeof PayrollQuerySchema>;
+
+export const ProfitabilityQuerySchema = OffsetPaginationQuerySchema.extend({
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  tenantId: z.string().uuid().optional(),
+});
+export type ProfitabilityQueryDto = z.infer<typeof ProfitabilityQuerySchema>;
 
 export interface InvoiceItemDto {
   id: string;

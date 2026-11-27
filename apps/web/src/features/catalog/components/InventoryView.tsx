@@ -15,11 +15,13 @@ import {
   DataTable,
   Input,
   PageHeader,
+  PaginationBar,
   SelectField,
   StatusBadge,
   type DataTableColumn,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { setActiveTenantId } from '../../../store/ui-slice';
@@ -37,8 +39,7 @@ export function InventoryView() {
   const permSet = new Set<PermissionKey>((me?.permissions ?? []).map((p) => p.key));
   const canAdjustStock = permSet.has('catalog.inventory.adjust');
 
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState('');
+  const [lowStockPage, setLowStockPage] = useState(1);
   const [movementType, setMovementType] = useState<InventoryMovementType | ''>('');
   const [stockTarget, setStockTarget] = useState<{
     productId: string;
@@ -47,9 +48,14 @@ export function InventoryView() {
     productName: string;
     currentStock: number;
   } | null>(null);
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'createdAt',
+      initialSortOrder: 'desc',
+    });
 
   const lowStockQuery = useGetProductsQuery(
-    { tenantId: resolvedTenantId, page: 1, limit: 20, lowStockOnly: true },
+    { tenantId: resolvedTenantId, page: lowStockPage, limit: 12, lowStockOnly: true },
     { skip: !resolvedTenantId },
   );
   const movementsQuery = useGetInventoryMovementsQuery(
@@ -58,7 +64,9 @@ export function InventoryView() {
       page,
       limit: 25,
       movementType: movementType || undefined,
-      search: search.trim() || undefined,
+      search: debouncedSearch.trim() || undefined,
+      sortBy,
+      sortOrder,
     },
     { skip: !resolvedTenantId },
   );
@@ -68,6 +76,9 @@ export function InventoryView() {
       .filter((v) => v.isLowStock && v.isActive)
       .map((v) => ({ ...v, productName: p.name })),
   );
+  const lowStockPagination = lowStockQuery.data?.meta?.pagination;
+  const lowStockOffset =
+    lowStockPagination && lowStockPagination.type === 'offset' ? lowStockPagination : null;
 
   const movements = movementsQuery.data?.data ?? [];
   const pagination = movementsQuery.data?.meta.pagination;
@@ -78,6 +89,8 @@ export function InventoryView() {
     {
       key: 'sku',
       header: 'SKU & Product',
+      sortable: true,
+      sortKey: 'sku',
       render: (m) => (
         <div>
           <p className="font-mono text-xs font-medium text-foreground">{m.sku}</p>
@@ -90,6 +103,8 @@ export function InventoryView() {
     {
       key: 'type',
       header: 'Movement Type',
+      sortable: true,
+      sortKey: 'movementType',
       render: (m) => (
         <Badge tone={m.quantityDelta > 0 ? 'success' : 'warning'}>{m.movementType}</Badge>
       ),
@@ -97,6 +112,8 @@ export function InventoryView() {
     {
       key: 'delta',
       header: 'Delta',
+      sortable: true,
+      sortKey: 'quantityDelta',
       render: (m) => (
         <span
           className={`font-mono text-xs font-semibold ${
@@ -110,11 +127,15 @@ export function InventoryView() {
     {
       key: 'balance',
       header: 'Balance After',
+      sortable: true,
+      sortKey: 'balanceAfter',
       render: (m) => <span className="font-mono text-xs font-medium">{m.balanceAfter}</span>,
     },
     {
       key: 'reason',
       header: 'Reason & Actor',
+      sortable: true,
+      sortKey: 'createdAt',
       render: (m) => (
         <div className="text-xs">
           <p className="text-foreground">{m.reason}</p>
@@ -139,6 +160,7 @@ export function InventoryView() {
               value={resolvedTenantId}
               onValueChange={(value) => {
                 dispatch(setActiveTenantId(value || null));
+                setLowStockPage(1);
                 setPage(1);
               }}
               options={(me?.tenants ?? []).map((t) => ({ value: t.id, label: t.name }))}
@@ -197,6 +219,15 @@ export function InventoryView() {
               ))}
             </div>
           )}
+          {lowStockOffset ? (
+            <PaginationBar
+              standalone
+              page={lowStockOffset.page}
+              totalPages={lowStockOffset.totalPages}
+              total={lowStockOffset.total}
+              onPageChange={setLowStockPage}
+            />
+          ) : null}
         </CardContent>
       </Card>
 
@@ -241,6 +272,7 @@ export function InventoryView() {
         data={movements}
         columns={columns}
         getRowKey={(m) => m.id}
+        sorting={sorting}
         isLoading={movementsQuery.isLoading}
         isForbidden={parsedErr?.status === 403}
         errorMessage={parsedErr?.message ?? null}

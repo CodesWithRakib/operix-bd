@@ -35,6 +35,7 @@ import {
   FormField,
   Input,
   PageHeader,
+  PaginationBar,
   SelectField,
   StateBoundary,
   StatusBadge,
@@ -49,6 +50,7 @@ import {
   cn,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { setActiveTenantId } from '../../../store/ui-slice';
@@ -111,6 +113,20 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
   const canReconcileSettlement = permSet.has('courier.settlements.reconcile');
 
   const [tab, setTab] = useState<CourierTabKey>(mode === 'staff' ? 'READY_TO_SHIP' : 'ACTIVE');
+  const [shipmentsPage, setShipmentsPage] = useState(1);
+  const [readyPage, setReadyPage] = useState(1);
+  const [settlementsPage, setSettlementsPage] = useState(1);
+  const { search, debouncedSearch, setSearch: setTableSearch, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'updatedAt',
+      initialSortOrder: 'desc',
+    });
+  const setSearch = (next: string) => {
+    setTableSearch(next);
+    setShipmentsPage(1);
+    setReadyPage(1);
+    setSettlementsPage(1);
+  };
   const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
   const [selectedAccountId, setSelectedAccountId] = useState<string>('');
   const [banner, setBanner] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
@@ -142,17 +158,51 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
     { tenantId: resolvedTenantId },
     { skip: !resolvedTenantId },
   );
+  const isShipmentTab = tab === 'ACTIVE' || tab === 'FAILED_RTO' || tab === 'UNKNOWN';
+  const searchTerm = debouncedSearch.trim() || undefined;
+
   const shipmentsQuery = useGetShipmentsQuery(
-    { tenantId: resolvedTenantId, page: 1, limit: 100 },
+    {
+      tenantId: resolvedTenantId,
+      boardTab: isShipmentTab ? tab : 'ACTIVE',
+      page: shipmentsPage,
+      limit: 25,
+      search: searchTerm,
+      sortBy: 'updatedAt',
+      sortOrder,
+    },
+    { skip: !resolvedTenantId || (!isShipmentTab && !settleModalOpen) },
+  );
+  const activeCountQuery = useGetShipmentsQuery(
+    { tenantId: resolvedTenantId, boardTab: 'ACTIVE', page: 1, limit: 1, search: searchTerm },
+    { skip: !resolvedTenantId },
+  );
+  const failedCountQuery = useGetShipmentsQuery(
+    { tenantId: resolvedTenantId, boardTab: 'FAILED_RTO', page: 1, limit: 1, search: searchTerm },
+    { skip: !resolvedTenantId },
+  );
+  const unknownCountQuery = useGetShipmentsQuery(
+    { tenantId: resolvedTenantId, boardTab: 'UNKNOWN', page: 1, limit: 1, search: searchTerm },
     { skip: !resolvedTenantId },
   );
   const readyOrdersQuery = useGetOrdersQuery(
-    { tenantId: resolvedTenantId, status: 'READY_TO_SHIP', page: 1, limit: 50 },
+    {
+      tenantId: resolvedTenantId,
+      status: 'READY_TO_SHIP',
+      page: readyPage,
+      limit: 25,
+      search: searchTerm,
+    },
     { skip: !resolvedTenantId },
   );
   const settlementsQuery = useGetCourierSettlementsQuery(
-    { tenantId: resolvedTenantId, page: 1, limit: 50 },
-    { skip: !resolvedTenantId || !canReconcileSettlement },
+    {
+      tenantId: resolvedTenantId,
+      page: settlementsPage,
+      limit: 25,
+      search: searchTerm,
+    },
+    { skip: !resolvedTenantId || !canReconcileSettlement || tab !== 'SETTLEMENTS' },
   );
 
   const [bookShipment, bookState] = useBookShipmentMutation();
@@ -168,9 +218,15 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
     accounts[0]?.id ||
     '';
 
-  const allShipments = shipmentsQuery.data?.data ?? [];
-  const unknownShipments = filterShipmentsForBoardTab(allShipments, 'UNKNOWN');
+  const displayedShipments = shipmentsQuery.data?.data ?? [];
+  const shipmentsPagination = shipmentsQuery.data?.meta?.pagination;
   const readyOrders = readyOrdersQuery.data?.data ?? [];
+  const readyPagination = readyOrdersQuery.data?.meta?.pagination;
+  const settlementsPagination = settlementsQuery.data?.meta?.pagination;
+  const activeCount = activeCountQuery.data?.meta?.pagination?.type === 'offset' ? activeCountQuery.data.meta.pagination.total : 0;
+  const failedCount = failedCountQuery.data?.meta?.pagination?.type === 'offset' ? failedCountQuery.data.meta.pagination.total : 0;
+  const unknownCount = unknownCountQuery.data?.meta?.pagination?.type === 'offset' ? unknownCountQuery.data.meta.pagination.total : 0;
+  const readyCount = readyPagination && 'total' in readyPagination ? readyPagination.total : readyOrders.length;
   const providers = providersQuery.data?.data ?? [];
 
   const handleSingleBook = async (orderId: string) => {
@@ -321,17 +377,19 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
     }
   };
 
-  const displayedShipments =
-    tab === 'READY_TO_SHIP' || tab === 'SETTLEMENTS'
-      ? []
-      : filterShipmentsForBoardTab(allShipments, tab);
-
   return (
     <div className="space-y-4">
       <PageHeader
         title={mode === 'staff' ? 'Courier & Dispatch Operations' : 'Courier Tracking & Settlements'}
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <Input
+              aria-label="Search courier board"
+              className="h-8 w-52 text-xs"
+              placeholder="Search order #, tracking, ref..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
             {(me?.tenants.length ?? 0) > 1 ? (
               <SelectField
                 aria-label="Filter courier tenant"
@@ -391,54 +449,79 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
         </div>
       ) : null}
 
-      {unknownShipments.length > 0 ? (
+      {unknownCount > 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-0 bg-violet-50/80 px-4 py-2.5 text-xs text-violet-950">
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 shrink-0 text-violet-700" aria-hidden="true" />
             <span>
-              <strong>{unknownShipments.length}</strong> shipment(s) returned timeout/ambiguous status (
+              <strong>{unknownCount}</strong> shipment(s) returned timeout/ambiguous status (
               <code>UNKNOWN</code>). Reconcile before retrying to avoid duplicate parcels.
             </span>
           </div>
           <Button
             size="sm"
             variant="outline"
-            onClick={() => setTab('UNKNOWN')}
+            onClick={() => {
+              setTab('UNKNOWN');
+              setShipmentsPage(1);
+            }}
             className="border-violet-200/70 bg-card text-violet-900"
           >
-            Review Unknown ({unknownShipments.length})
+            Review Unknown ({unknownCount})
           </Button>
         </div>
       ) : null}
 
       <div className="space-y-3">
-        <ToggleGroup
-          type="single"
-          aria-label="Courier board section"
-          value={tab}
-          onValueChange={(value) => {
-            if (value) setTab(value as CourierTabKey);
-          }}
-        >
-          <ToggleGroupItem value="READY_TO_SHIP">Ready to Ship ({readyOrders.length})</ToggleGroupItem>
-          <ToggleGroupItem value="ACTIVE">
-            Booked / In Transit ({filterShipmentsForBoardTab(allShipments, 'ACTIVE').length})
-          </ToggleGroupItem>
-          <ToggleGroupItem value="FAILED_RTO">
-            Failed / RTO ({filterShipmentsForBoardTab(allShipments, 'FAILED_RTO').length})
-          </ToggleGroupItem>
-          <ToggleGroupItem
-            value="UNKNOWN"
-            className={cn(
-              tab !== 'UNKNOWN' && unknownShipments.length > 0 && 'text-violet-800',
-            )}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <ToggleGroup
+            type="single"
+            aria-label="Courier board section"
+            value={tab}
+            onValueChange={(value) => {
+              if (value) {
+                setTab(value as CourierTabKey);
+                setShipmentsPage(1);
+              }
+            }}
           >
-            Unknown / Needs Reconciliation ({unknownShipments.length})
-          </ToggleGroupItem>
-          {canReconcileSettlement ? (
-            <ToggleGroupItem value="SETTLEMENTS">Settlements Reconciliation</ToggleGroupItem>
+            <ToggleGroupItem value="READY_TO_SHIP">Ready to Ship ({readyCount})</ToggleGroupItem>
+            <ToggleGroupItem value="ACTIVE">
+              Booked / In Transit ({activeCount})
+            </ToggleGroupItem>
+            <ToggleGroupItem value="FAILED_RTO">
+              Failed / RTO ({failedCount})
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              value="UNKNOWN"
+              className={cn(
+                tab !== 'UNKNOWN' && unknownCount > 0 && 'text-violet-800',
+              )}
+            >
+              Unknown / Needs Reconciliation ({unknownCount})
+            </ToggleGroupItem>
+            {canReconcileSettlement ? (
+              <ToggleGroupItem value="SETTLEMENTS">Settlements Reconciliation</ToggleGroupItem>
+            ) : null}
+          </ToggleGroup>
+
+          {isShipmentTab ? (
+            <SelectField
+              aria-label="Sort shipments"
+              size="sm"
+              className="w-44"
+              value={sortOrder}
+              onValueChange={(val) => {
+                sorting.onSortChange('updatedAt', val as 'asc' | 'desc');
+                setShipmentsPage(1);
+              }}
+              options={[
+                { value: 'desc', label: 'Newest Updated' },
+                { value: 'asc', label: 'Oldest Updated' },
+              ]}
+            />
           ) : null}
-        </ToggleGroup>
+        </div>
 
         <StateBoundary
           isLoading={shipmentsQuery.isLoading}
@@ -517,6 +600,14 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
                       })}
                     </div>
                   )}
+                  {readyPagination && readyPagination.type === 'offset' ? (
+                    <PaginationBar
+                      page={readyPagination.page}
+                      totalPages={readyPagination.totalPages}
+                      total={readyPagination.total}
+                      onPageChange={setReadyPage}
+                    />
+                  ) : null}
                 </CardContent>
               </Card>
             ) : tab === 'SETTLEMENTS' ? (
@@ -578,6 +669,14 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
                         )}
                       </TableBody>
                     </Table>
+                    {settlementsPagination && settlementsPagination.type === 'offset' ? (
+                      <PaginationBar
+                        page={settlementsPagination.page}
+                        totalPages={settlementsPagination.totalPages}
+                        total={settlementsPagination.total}
+                        onPageChange={setSettlementsPage}
+                      />
+                    ) : null}
                   </CardContent>
                 </Card>
               </div>
@@ -651,6 +750,14 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
                       ))}
                     </div>
                   )}
+                  {shipmentsPagination && shipmentsPagination.type === 'offset' ? (
+                    <PaginationBar
+                      page={shipmentsPagination.page}
+                      totalPages={shipmentsPagination.totalPages}
+                      total={shipmentsPagination.total}
+                      onPageChange={setShipmentsPage}
+                    />
+                  ) : null}
                 </CardContent>
               </Card>
             )}
@@ -870,7 +977,7 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
                 onValueChange={setSettleShipmentId}
                 options={[
                   { value: '', label: 'Batch settlement (no single shipment)' },
-                  ...allShipments.map((s) => ({
+                  ...displayedShipments.map((s) => ({
                     value: s.id,
                     label: `${s.orderNumber} · ${s.trackingNumber ?? s.id.slice(0, 8)}`,
                   })),

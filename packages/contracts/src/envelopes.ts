@@ -15,6 +15,7 @@ export const OffsetPaginationMetaSchema = z.object({
   total: z.number().int().min(0),
   totalPages: z.number().int().min(0),
 });
+export type OffsetPaginationMeta = z.infer<typeof OffsetPaginationMetaSchema>;
 
 export const CursorPaginationMetaSchema = z.object({
   type: z.literal('cursor'),
@@ -22,6 +23,7 @@ export const CursorPaginationMetaSchema = z.object({
   nextCursor: z.string().nullable(),
   hasMore: z.boolean(),
 });
+export type CursorPaginationMeta = z.infer<typeof CursorPaginationMetaSchema>;
 
 export const OffsetPaginationQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),

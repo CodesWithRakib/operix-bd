@@ -11,8 +11,12 @@ import {
   type ExpenseStatus,
   type VendorDto,
 } from '@operix/contracts';
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import {
+  buildSearchPattern,
+  resolveSortOrder,
+} from '../../common/helpers/list-query.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
 import {
@@ -104,23 +108,54 @@ export class ExpensesService {
     });
   }
 
-  async listExpenses(query: ExpensesQueryDto): Promise<PaginatedResult<ExpenseDto>> {
-    const offset = (query.page - 1) * query.limit;
+  async listExpenses(query: Partial<ExpensesQueryDto> = {}): Promise<PaginatedResult<ExpenseDto>> {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+    const offset = (page - 1) * limit;
 
     return this.tenantDb.withPlatformScope(async (tx) => {
-      const filters = [];
+      const filters: SQL[] = [];
       if (query.status) filters.push(eq(expenses.status, query.status));
       if (query.categoryId) filters.push(eq(expenses.categoryId, query.categoryId));
       if (query.allocatedTenantId) {
         filters.push(eq(expenses.allocatedTenantId, query.allocatedTenantId));
+      }
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        filters.push(
+          or(
+            ilike(expenses.description, pattern),
+            ilike(expenseCategories.name, pattern),
+            ilike(vendors.name, pattern),
+            ilike(tenants.name, pattern),
+          )!,
+        );
       }
       const whereClause = filters.length > 0 ? and(...filters) : undefined;
 
       const [countRow] = await tx
         .select({ total: sql<number>`COUNT(*)::int` })
         .from(expenses)
+        .innerJoin(expenseCategories, eq(expenseCategories.id, expenses.categoryId))
+        .leftJoin(vendors, eq(vendors.id, expenses.vendorId))
+        .leftJoin(tenants, eq(tenants.id, expenses.allocatedTenantId))
         .where(whereClause);
       const total = countRow?.total ?? 0;
+
+      const orderExprs = resolveSortOrder(
+        {
+          incurredOn: expenses.incurredOn,
+          amountMinor: expenses.amountMinor,
+          status: expenses.status,
+          categoryName: expenseCategories.name,
+          vendorName: vendors.name,
+          createdAt: expenses.createdAt,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(expenses.incurredOn),
+        desc(expenses.createdAt),
+      );
 
       const rows = await tx
         .select({
@@ -135,8 +170,8 @@ export class ExpensesService {
         .leftJoin(vendors, eq(vendors.id, expenses.vendorId))
         .leftJoin(tenants, eq(tenants.id, expenses.allocatedTenantId))
         .where(whereClause)
-        .orderBy(desc(expenses.incurredOn), desc(expenses.createdAt))
-        .limit(query.limit)
+        .orderBy(...orderExprs)
+        .limit(limit)
         .offset(offset);
 
       const userIds = Array.from(
@@ -181,10 +216,10 @@ export class ExpensesService {
 
       return new PaginatedResult(data, {
         type: 'offset',
-        page: query.page,
-        limit: query.limit,
+        page,
+        limit,
         total,
-        totalPages: total === 0 ? 0 : Math.ceil(total / query.limit),
+        totalPages: total === 0 ? 0 : Math.ceil(total / limit),
       });
     });
   }

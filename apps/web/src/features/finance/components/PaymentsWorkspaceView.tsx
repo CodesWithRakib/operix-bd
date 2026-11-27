@@ -28,6 +28,7 @@ import {
 import { parseRtkError } from '../../../lib/auth-routing';
 import { formatDhakaDateTime } from '../../../lib/datetime';
 import { formatMoney } from '../../../lib/money';
+import { useTableQueryState } from '../../../lib/use-table-query-state';
 import { useGetMeQuery } from '../../../store/api-slice';
 import {
   useGetInvoicesQuery,
@@ -41,6 +42,11 @@ export function PaymentsWorkspaceView() {
   const canReconcile = perms.has('billing.payments.reconcile');
 
   const [statusFilter, setStatusFilter] = useState('');
+  const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
+    useTableQueryState({
+      initialSortBy: 'createdAt',
+      initialSortOrder: 'desc',
+    });
   const [reconcileOpen, setReconcileOpen] = useState(false);
   const [bannerError, setBannerError] = useState<string | null>(null);
   const [bannerSuccess, setBannerSuccess] = useState<string | null>(null);
@@ -52,9 +58,12 @@ export function PaymentsWorkspaceView() {
   const [notes, setNotes] = useState('');
 
   const paymentsQuery = useGetPaymentsQuery({
-    page: 1,
-    limit: 30,
+    page,
+    limit: 20,
     status: (statusFilter || undefined) as PaymentStatus | undefined,
+    search: debouncedSearch.trim() || undefined,
+    sortBy,
+    sortOrder,
   });
   const openInvoicesQuery = useGetInvoicesQuery(
     { page: 1, limit: 50 },
@@ -64,6 +73,8 @@ export function PaymentsWorkspaceView() {
 
   const err = parseRtkError(paymentsQuery.error);
   const rows = paymentsQuery.data?.data ?? [];
+  const pagination = paymentsQuery.data?.meta?.pagination;
+  const totalCount = pagination && 'total' in pagination ? pagination.total : rows.length;
   const openInvoices = (openInvoicesQuery.data?.data ?? []).filter(
     (inv) => inv.status !== 'DRAFT' && inv.status !== 'PAID' && inv.status !== 'VOIDED',
   );
@@ -100,8 +111,10 @@ export function PaymentsWorkspaceView() {
 
   const columns: DataTableColumn<PaymentDto>[] = [
     {
-      key: 'ref',
+      key: 'invoiceNumber',
       header: 'Reference & Provider',
+      sortable: true,
+      defaultSortOrder: 'asc',
       render: (row) => (
         <div>
           <p className="font-mono text-xs font-semibold">{row.providerReference}</p>
@@ -113,8 +126,10 @@ export function PaymentsWorkspaceView() {
       ),
     },
     {
-      key: 'amount',
+      key: 'amountMinor',
       header: 'Amount',
+      sortable: true,
+      defaultSortOrder: 'desc',
       className: 'text-right',
       render: (row) => (
         <span className="text-xs font-semibold tabular-nums">{formatMoney(row.amountMinor)}</span>
@@ -123,6 +138,8 @@ export function PaymentsWorkspaceView() {
     {
       key: 'paidAt',
       header: 'Timestamp',
+      sortable: true,
+      defaultSortOrder: 'desc',
       render: (row) => (
         <span className="text-xs text-muted-foreground">
           {formatDhakaDateTime(row.paidAt ?? row.createdAt)}
@@ -132,6 +149,8 @@ export function PaymentsWorkspaceView() {
     {
       key: 'status',
       header: 'Validation',
+      sortable: true,
+      defaultSortOrder: 'asc',
       render: (row) => <StatusBadge status={row.status} />,
     },
     {
@@ -167,12 +186,22 @@ export function PaymentsWorkspaceView() {
           description="Server-validated SSLCommerz/gateway transactions and manual bKash/Nagad/Bank proof reconciliation."
           actions={
             <div className="flex flex-wrap items-center gap-2">
+              <Input
+                aria-label="Search payments"
+                className="h-8 w-48 text-xs"
+                placeholder="Search ref, invoice # or client..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
               <SelectField
                 size="sm"
                 aria-label="Filter payment status"
                 className="w-40"
                 value={statusFilter}
-                onValueChange={setStatusFilter}
+                onValueChange={(v) => {
+                  setStatusFilter(v);
+                  setPage(1);
+                }}
                 options={[
                   { value: '', label: 'All Statuses' },
                   { value: 'VALIDATED', label: 'VALIDATED' },
@@ -213,7 +242,7 @@ export function PaymentsWorkspaceView() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm font-semibold">Transactions ({rows.length})</CardTitle>
+            <CardTitle className="text-sm font-semibold">Transactions ({totalCount})</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             <DataTable
@@ -223,6 +252,17 @@ export function PaymentsWorkspaceView() {
               getRowKey={(r) => r.id}
               emptyTitle="No payment transactions yet"
               emptyDescription="Gateway checkouts and manual reconciliations appear here."
+              sorting={sorting}
+              pagination={
+                pagination && pagination.type === 'offset'
+                  ? {
+                      page: pagination.page,
+                      totalPages: pagination.totalPages,
+                      total: pagination.total,
+                      onPageChange: setPage,
+                    }
+                  : null
+              }
             />
           </CardContent>
         </Card>

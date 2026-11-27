@@ -35,6 +35,7 @@ import {
 } from '@operix/contracts';
 import { and, asc, desc, eq, gte, ilike, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import { resolveSortOrder } from '../../common/helpers/list-query.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
 import { AesGcmService } from '../../core/crypto/aes-gcm.service.js';
@@ -583,6 +584,21 @@ export class OrdersService {
         .where(and(...filters));
       const count = countRow?.count ?? 0;
 
+      const orderExprs = resolveSortOrder(
+        {
+          orderNumber: orders.orderNumber,
+          customerDisplayName: customers.displayName,
+          status: orders.status,
+          paymentMethod: orders.paymentMethod,
+          totalMinor: orders.totalMinor,
+          codCollectibleMinor: orders.codCollectibleMinor,
+          createdAt: orders.createdAt,
+        },
+        query.sortBy,
+        query.sortOrder,
+        desc(orders.createdAt),
+      );
+
       const rows = await tx
         .select({
           order: orders,
@@ -592,7 +608,7 @@ export class OrdersService {
         .from(orders)
         .innerJoin(customers, eq(customers.id, orders.customerId))
         .where(and(...filters))
-        .orderBy(desc(orders.createdAt))
+        .orderBy(...orderExprs)
         .limit(query.limit)
         .offset(offset);
 

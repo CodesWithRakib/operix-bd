@@ -17,8 +17,12 @@ import {
   type VerificationTasksQueryDto,
   type VerificationTaskStatus,
 } from '@operix/contracts';
-import { and, asc, desc, eq, inArray, isNotNull, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, isNotNull, lte, or, sql, type SQL } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
+import {
+  buildSearchPattern,
+  resolveSortOrder,
+} from '../../common/helpers/list-query.helper.js';
 import { hasStaffTenantAccess } from '../../common/helpers/staff-tenant-access.helper.js';
 import { PaginatedResult } from '../../common/interceptors/response-envelope.interceptor.js';
 import { AuditService } from '../../core/audit/audit.module.js';
@@ -269,7 +273,7 @@ export class VerificationService {
     const offset = (query.page - 1) * query.limit;
 
     return this.tenantDb.withTenant(tenantId, async (tx) => {
-      const filters = [eq(verificationTasks.tenantId, tenantId)];
+      const filters: SQL[] = [eq(verificationTasks.tenantId, tenantId)];
 
       if (scope === 'ASSIGNED') {
         filters.push(eq(verificationTasks.assignedUserId, principal.userId));
@@ -289,28 +293,58 @@ export class VerificationService {
         filters.push(lte(verificationTasks.nextCallbackAt, new Date()));
       }
 
+      const pattern = buildSearchPattern(query.search);
+      if (pattern) {
+        filters.push(
+          or(
+            ilike(orders.orderNumber, pattern),
+            ilike(customers.displayName, pattern),
+          )!,
+        );
+      }
+
       const [totalAgg] = await tx
         .select({ total: sql<number>`COUNT(*)::int` })
         .from(verificationTasks)
+        .innerJoin(orders, eq(orders.id, verificationTasks.orderId))
+        .innerJoin(customers, eq(customers.id, orders.customerId))
         .where(and(...filters));
+
+      const defaultPriorityOrder = [
+        sql`CASE
+          WHEN ${verificationTasks.status} IN ('PENDING', 'IN_PROGRESS', 'CALLBACK_SCHEDULED')
+            AND ${verificationTasks.nextCallbackAt} IS NOT NULL
+            AND ${verificationTasks.nextCallbackAt} <= NOW() THEN 0
+          WHEN ${verificationTasks.status} = 'ESCALATED' THEN 1
+          WHEN ${verificationTasks.status} = 'CALLBACK_SCHEDULED' THEN 2
+          WHEN ${verificationTasks.status} IN ('PENDING', 'IN_PROGRESS') THEN 3
+          ELSE 4
+        END ASC`,
+        sql`${verificationTasks.nextCallbackAt} ASC NULLS LAST`,
+        asc(verificationTasks.createdAt),
+      ];
+
+      const orderExprs = resolveSortOrder(
+        {
+          orderNumber: orders.orderNumber,
+          customerName: customers.displayName,
+          status: verificationTasks.status,
+          attemptCount: verificationTasks.attemptCount,
+          nextCallbackAt: verificationTasks.nextCallbackAt,
+          createdAt: verificationTasks.createdAt,
+        },
+        query.sortBy,
+        query.sortOrder,
+        ...defaultPriorityOrder,
+      );
 
       const orderedIdsRows = await tx
         .select({ id: verificationTasks.id })
         .from(verificationTasks)
+        .innerJoin(orders, eq(orders.id, verificationTasks.orderId))
+        .innerJoin(customers, eq(customers.id, orders.customerId))
         .where(and(...filters))
-        .orderBy(
-          sql`CASE
-            WHEN ${verificationTasks.status} IN ('PENDING', 'IN_PROGRESS', 'CALLBACK_SCHEDULED')
-              AND ${verificationTasks.nextCallbackAt} IS NOT NULL
-              AND ${verificationTasks.nextCallbackAt} <= NOW() THEN 0
-            WHEN ${verificationTasks.status} = 'ESCALATED' THEN 1
-            WHEN ${verificationTasks.status} = 'CALLBACK_SCHEDULED' THEN 2
-            WHEN ${verificationTasks.status} IN ('PENDING', 'IN_PROGRESS') THEN 3
-            ELSE 4
-          END ASC`,
-          sql`${verificationTasks.nextCallbackAt} ASC NULLS LAST`,
-          asc(verificationTasks.createdAt),
-        )
+        .orderBy(...orderExprs)
         .limit(query.limit)
         .offset(offset);
 
