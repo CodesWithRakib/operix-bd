@@ -87,6 +87,7 @@ export function NotificationBellPopover({ isPortal = false }: { isPortal?: boole
             size="icon-sm"
             aria-label={t('bellAriaLabel', { count: unreadCount })}
             data-testid="notification-bell-trigger"
+            className="h-8 w-8 rounded-lg bg-card hover:bg-card/80"
           >
             <Bell className="h-4 w-4 text-foreground" aria-hidden="true" />
           </Button>

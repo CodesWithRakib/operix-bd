@@ -1,3 +1,4 @@
+import '@operix/config/load-env';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseApiEnv } from '@operix/config';

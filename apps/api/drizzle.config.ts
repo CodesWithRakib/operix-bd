@@ -1,3 +1,4 @@
+import '@operix/config/load-env';
 import { defineConfig } from 'drizzle-kit';
 
 export default defineConfig({

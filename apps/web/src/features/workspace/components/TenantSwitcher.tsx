@@ -37,14 +37,14 @@ export function TenantSwitcher({ tenants, isPlatformStaff }: TenantSwitcherProps
       <DropdownMenuTrigger asChild>
         <Button
           id="workspace-tenant-select"
-          variant="outline"
+          variant="ghost"
           size="sm"
-          className="max-w-[220px] justify-between gap-2 px-2.5 text-xs"
+          className="h-8 max-w-[230px] justify-between gap-2 rounded-lg bg-card px-2.5 text-xs hover:bg-card/80"
           title="Active workspace tenant"
         >
           <span className="flex min-w-0 items-center gap-1.5">
             <Building2 className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-            <span className="truncate font-medium">
+            <span className="truncate font-medium text-foreground">
               {activeTenant ? activeTenant.name : tCommon('platformScopeAll')}
             </span>
           </span>

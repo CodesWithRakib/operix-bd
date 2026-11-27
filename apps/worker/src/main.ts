@@ -1,3 +1,4 @@
+import '@operix/config/load-env';
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { WorkerModule } from './worker.module.js';

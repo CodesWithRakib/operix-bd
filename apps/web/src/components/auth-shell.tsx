@@ -1,31 +1,18 @@
 'use client';
 
-import { useTransition, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useLocale, useTranslations } from 'next-intl';
-import { Globe } from 'lucide-react';
-import type { SupportedLocale } from '@operix/config';
-import { Button, cn } from '@operix/ui';
+import { useTranslations } from 'next-intl';
+import { cn } from '@operix/ui';
 import { BrandLogo } from './brand-logo';
+import { LocaleToggle } from './locale-toggle';
 
 interface AuthHeaderProps {
   className?: string;
 }
 
 export function AuthTopBar({ className }: AuthHeaderProps) {
-  const locale = useLocale() as SupportedLocale;
   const tCommon = useTranslations('common');
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-
-  const handleToggleLocale = () => {
-    const nextLocale: SupportedLocale = locale === 'bn' ? 'en' : 'bn';
-    document.cookie = `operix_locale=${nextLocale}; path=/; max-age=31536000; samesite=lax`;
-    startTransition(() => {
-      router.refresh();
-    });
-  };
 
   return (
     <header className={cn('w-full', className)}>
@@ -38,18 +25,7 @@ export function AuthTopBar({ className }: AuthHeaderProps) {
           <BrandLogo alt={tCommon('brandName')} className="h-8" />
         </Link>
 
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={handleToggleLocale}
-          disabled={isPending}
-          title={tCommon('localeLabel')}
-          className="bg-card/80 hover:bg-card"
-        >
-          <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{tCommon('switchLocale')}</span>
-          <span className="sr-only"> ({tCommon('localeLabel')})</span>
-        </Button>
+        <LocaleToggle className="bg-card/80 hover:bg-card" />
       </div>
     </header>
   );
