@@ -9,32 +9,34 @@ import manifest from '../app/manifest';
 import { AuthIllustration } from './auth-illustration';
 import { AuthShell } from './auth-shell';
 import { BrandIcon, BrandLogo } from './brand-logo';
+import { DEV_SEEDED_ACCOUNTS, DevLoginCredentials } from './dev-login-credentials';
 import { PasswordStrengthMeter } from './password-strength-meter';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
 }));
 
-describe('Auth UI, Brand Assets, and PWA Configuration', () => {
-  it('provides required PNG icon, full SVG logo, favicons, PWA icons, and service worker files', () => {
-    const publicRoot = resolve(process.cwd(), 'public');
-    const requiredFiles = [
-      'brand/operix-icon.png',
-      'brand/operix-icon-192.png',
-      'brand/operix-icon.svg',
-      'brand/operix-logo-full.svg',
-      'brand/operix-logo-full-dark.svg',
-      'icons/icon-192x192.png',
-      'icons/icon-512x512.png',
-      'icons/icon-maskable-512x512.png',
-      'icons/apple-touch-icon.png',
-      'favicon-16x16.png',
-      'favicon-32x32.png',
-      'favicon.ico',
-      'sw.js',
+describe('Auth UI, Brand Assets, Dev Credentials, and Serwist PWA', () => {
+  it('provides PNG icon, full SVG logo, favicons, PWA icons, and Serwist worker routes', () => {
+    const webRoot = process.cwd();
+    const requiredPublicFiles = [
+      'public/brand/operix-icon.png',
+      'public/brand/operix-icon-192.png',
+      'public/brand/operix-icon.svg',
+      'public/brand/operix-logo-full.svg',
+      'public/brand/operix-logo-full-dark.svg',
+      'public/icons/icon-192x192.png',
+      'public/icons/icon-512x512.png',
+      'public/icons/icon-maskable-512x512.png',
+      'public/icons/apple-touch-icon.png',
+      'public/favicon-16x16.png',
+      'public/favicon-32x32.png',
+      'public/favicon.ico',
+      'src/app/sw.ts',
+      'src/app/serwist/[path]/route.ts',
     ];
-    for (const relPath of requiredFiles) {
-      expect(existsSync(resolve(publicRoot, relPath)), `Missing ${relPath}`).toBe(true);
+    for (const relPath of requiredPublicFiles) {
+      expect(existsSync(resolve(webRoot, relPath)), `Missing ${relPath}`).toBe(true);
     }
   });
 
@@ -56,25 +58,21 @@ describe('Auth UI, Brand Assets, and PWA Configuration', () => {
     expect(logoHtml).toContain('/brand/operix-logo-full.svg');
   });
 
-  it('renders all AuthIllustration variants cleanly', () => {
-    for (const variant of ['login', 'recovery', 'mfa', 'invite'] as const) {
-      const html = renderToStaticMarkup(<AuthIllustration variant={variant} />);
-      expect(html).toContain('<svg');
-      expect(html).toContain('aria-hidden="true"');
-    }
-  });
-
-  it('renders AuthShell with full SVG logo, illustration, and single level-3 heading in EN and BN', () => {
+  it('renders clean login illustration and AuthShell without header install clutter', () => {
     const enHtml = renderToStaticMarkup(
       <NextIntlClientProvider locale="en" timeZone="Asia/Dhaka" messages={enMessages}>
-        <AuthShell title={enMessages.auth.loginTitle} subtitle={enMessages.auth.loginSubtitle}>
+        <AuthShell
+          title={enMessages.auth.loginTitle}
+          subtitle={enMessages.auth.loginSubtitle}
+          illustration={<AuthIllustration />}
+        >
           <div>Login Body</div>
         </AuthShell>
       </NextIntlClientProvider>,
     );
     expect(enHtml).toContain('/brand/operix-logo-full.svg');
-    expect(enHtml).toContain('/brand/operix-icon.png');
     expect(enHtml).toContain('Sign in to Operix BD');
+    expect(enHtml).not.toContain('Install App');
     expect(enHtml.match(/<h3\b/g)?.length).toBe(1);
 
     const bnHtml = renderToStaticMarkup(
@@ -88,7 +86,19 @@ describe('Auth UI, Brand Assets, and PWA Configuration', () => {
     expect(bnHtml.match(/<h3\b/g)?.length).toBe(1);
   });
 
-  it('evaluates password strength and requirement rules in PasswordStrengthMeter', () => {
+  it('renders all 12 seeded dev user credentials in non-production environments', () => {
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" timeZone="Asia/Dhaka" messages={enMessages}>
+        <DevLoginCredentials selectedEmail="" onSelect={vi.fn()} />
+      </NextIntlClientProvider>,
+    );
+    expect(DEV_SEEDED_ACCOUNTS.length).toBe(12);
+    for (const acc of DEV_SEEDED_ACCOUNTS) {
+      expect(html).toContain(acc.email);
+    }
+  });
+
+  it('evaluates password strength cleanly in PasswordStrengthMeter', () => {
     const weakHtml = renderToStaticMarkup(
       <NextIntlClientProvider locale="en" timeZone="Asia/Dhaka" messages={enMessages}>
         <PasswordStrengthMeter password="short" />

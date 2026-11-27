@@ -2,8 +2,8 @@
 
 import { useRef, type ReactNode } from 'react';
 import { Provider } from 'react-redux';
+import { SerwistProvider } from '@serwist/turbopack/react';
 import { type AppStore, makeStore } from '../store';
-import { PwaProvider } from './pwa-provider';
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const storeRef = useRef<AppStore | null>(null);
@@ -12,7 +12,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }
   return (
     <Provider store={storeRef.current}>
-      <PwaProvider>{children}</PwaProvider>
+      <SerwistProvider swUrl="/serwist/sw.js" options={{ scope: '/' }}>
+        {children}
+      </SerwistProvider>
     </Provider>
   );
 }

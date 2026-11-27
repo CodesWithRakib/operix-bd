@@ -4,14 +4,13 @@ import { useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Activity, Download, ExternalLink, Globe, LogIn } from 'lucide-react';
+import { Activity, ExternalLink, Globe, LogIn } from 'lucide-react';
 import { DEFAULT_TIMEZONE, type SupportedLocale } from '@operix/config';
 import { formatBdtMinor, type HealthReadyResponse, type SuccessEnvelope } from '@operix/contracts';
 import { Button, Card, CardContent, CardHeader, CardTitle, StateBoundary, StatusBadge } from '@operix/ui';
 import { useGetApiLiveQuery, useGetApiReadyQuery } from '../store/api-slice';
 import { formatDhakaDateTime } from '../lib/datetime';
 import { BrandIcon } from './brand-logo';
-import { usePwaInstall } from './pwa-provider';
 
 interface FoundationShellProps {
   locale: SupportedLocale;
@@ -20,11 +19,9 @@ interface FoundationShellProps {
 
 export function FoundationShell({ locale, renderedAtIso }: FoundationShellProps) {
   const tCommon = useTranslations('common');
-  const tPwa = useTranslations('pwa');
   const t = useTranslations('foundation');
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const { canInstall, promptInstall } = usePwaInstall();
 
   const liveQuery = useGetApiLiveQuery();
   const readyQuery = useGetApiReadyQuery();
@@ -62,19 +59,6 @@ export function FoundationShell({ locale, renderedAtIso }: FoundationShellProps)
           </div>
 
           <div className="flex items-center gap-2">
-            {canInstall ? (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => void promptInstall()}
-                aria-label={tPwa('installApp')}
-                title={tPwa('installApp')}
-                className="border-primary/30 text-primary hover:bg-primary/5"
-              >
-                <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">{tPwa('installApp')}</span>
-              </Button>
-            ) : null}
             <Link
               href="/login"
               className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90"

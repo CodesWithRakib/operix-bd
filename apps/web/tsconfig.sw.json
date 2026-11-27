@@ -1,0 +1,10 @@
+{
+  "extends": "@operix/typescript-config/base.json",
+  "compilerOptions": {
+    "lib": ["WebWorker", "ES2023"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "noEmit": true
+  },
+  "include": ["src/app/sw.ts"]
+}

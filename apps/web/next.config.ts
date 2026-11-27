@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { withSerwist } from '@serwist/turbopack';
 import createNextIntlPlugin from 'next-intl/plugin';
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
@@ -50,10 +51,9 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: '/sw.js',
+        source: '/serwist/:path*',
         headers: [
           ...baseSecurityHeaders,
-          { key: 'Content-Type', value: 'application/javascript; charset=utf-8' },
           { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
           { key: 'Service-Worker-Allowed', value: '/' },
         ],
@@ -66,11 +66,11 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: '/((?!widget\\.js|sw\\.js|manifest\\.webmanifest).*)',
+        source: '/((?!widget\\.js|serwist|manifest\\.webmanifest).*)',
         headers: baseSecurityHeaders,
       },
     ];
   },
 };
 
-export default withNextIntl(nextConfig);
+export default withNextIntl(withSerwist(nextConfig));

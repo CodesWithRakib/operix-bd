@@ -6,15 +6,16 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { AlertCircle, ArrowRight, CheckCircle2, Clock, Info, Loader2, Mail } from 'lucide-react';
+import { AlertCircle, ArrowRight, CheckCircle2, Clock, Loader2, Mail } from 'lucide-react';
 import { LoginSchema, type LoginDto } from '@operix/contracts';
 import { Button, Input, Skeleton } from '@operix/ui';
+import { AuthIllustration } from '../../../components/auth-illustration';
 import { AuthShell } from '../../../components/auth-shell';
+import { DevLoginCredentials } from '../../../components/dev-login-credentials';
 import { PasswordField } from '../../../components/password-field';
 import {
   parseRtkError,
   resolvePostLoginRoute,
-  sanitizeRedirectPath,
 } from '../../../lib/auth-routing';
 import { apiSlice, useLoginMutation } from '../../../store/api-slice';
 import { setMfaChallenge } from '../../../store/auth-slice';
@@ -32,13 +33,13 @@ function LoginFormContent() {
   const resetSuccess = searchParams.get('reset') === '1';
   const invitedSuccess = searchParams.get('invited') === '1';
   const redirectParam = searchParams.get('redirect');
-  const safeRedirect = sanitizeRedirectPath(redirectParam);
-  const showRedirectNotice = Boolean(safeRedirect && !safeRedirect.startsWith('/login'));
 
   const form = useForm<LoginDto>({
     resolver: zodResolver(LoginSchema),
     defaultValues: { email: '', password: '' },
   });
+
+  const watchedEmail = form.watch('email');
 
   useEffect(() => {
     if (cooldownSeconds <= 0) return;
@@ -82,16 +83,31 @@ function LoginFormContent() {
     }
   };
 
+  const handleSelectDevUser = (email: string, password: string) => {
+    setServerError(null);
+    form.setValue('email', email, { shouldValidate: true });
+    form.setValue('password', password, { shouldValidate: true });
+  };
+
   const emailError = form.formState.errors.email?.message;
   const passwordError = form.formState.errors.password?.message;
 
   return (
-    <AuthShell title={t('loginTitle')} subtitle={t('loginSubtitle')} variant="login">
+    <AuthShell
+      title={t('loginTitle')}
+      subtitle={t('loginSubtitle')}
+      illustration={
+        <div className="w-full max-w-[440px] space-y-4 text-center">
+          <AuthIllustration className="h-auto w-full" />
+          <p className="text-xs text-muted-foreground">{t('loginIllustrationCaption')}</p>
+        </div>
+      }
+    >
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
         {resetSuccess ? (
           <div
             role="status"
-            className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/80 px-3 py-2 text-xs text-emerald-800"
+            className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800"
           >
             <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{t('loginResetBanner')}</span>
@@ -101,24 +117,17 @@ function LoginFormContent() {
         {invitedSuccess ? (
           <div
             role="status"
-            className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/80 px-3 py-2 text-xs text-emerald-800"
+            className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800"
           >
             <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{t('loginInvitedBanner')}</span>
           </div>
         ) : null}
 
-        {showRedirectNotice && safeRedirect ? (
-          <div className="flex items-center gap-2 rounded-lg border border-border/70 bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-            <Info className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-            <span className="truncate">{t('loginRedirectNotice', { destination: safeRedirect })}</span>
-          </div>
-        ) : null}
-
         {cooldownSeconds > 0 ? (
           <div
             role="alert"
-            className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs text-amber-800"
+            className="flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800"
           >
             <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{t('rateLimited', { seconds: cooldownSeconds })}</span>
@@ -128,7 +137,7 @@ function LoginFormContent() {
         {serverError && cooldownSeconds === 0 ? (
           <div
             role="alert"
-            className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50/80 px-3 py-2 text-xs text-rose-700"
+            className="flex items-center gap-2 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700"
           >
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{serverError}</span>
@@ -208,9 +217,7 @@ function LoginFormContent() {
           )}
         </Button>
 
-        <p className="border-t border-border/50 pt-3 text-center text-[11px] text-muted-foreground">
-          {t('loginWorkspacesHint')}
-        </p>
+        <DevLoginCredentials selectedEmail={watchedEmail} onSelect={handleSelectDevUser} />
       </form>
     </AuthShell>
   );
@@ -221,9 +228,9 @@ export default function LoginPage() {
     <Suspense
       fallback={
         <div className="mx-auto flex min-h-screen max-w-6xl items-center justify-center px-4 py-8 sm:px-6">
-          <div className="grid w-full gap-6 lg:grid-cols-12">
-            <Skeleton className="hidden h-[460px] rounded-2xl lg:col-span-7 lg:block" />
-            <Skeleton className="mx-auto h-[380px] w-full max-w-md rounded-2xl lg:col-span-5" />
+          <div className="grid w-full gap-8 lg:grid-cols-12">
+            <Skeleton className="hidden h-[360px] rounded-3xl lg:col-span-6 lg:block" />
+            <Skeleton className="mx-auto h-[380px] w-full max-w-md rounded-2xl lg:col-span-6" />
           </div>
         </div>
       }

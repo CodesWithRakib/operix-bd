@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { RefreshCw, WifiOff, ArrowLeft } from 'lucide-react';
+import { ArrowLeft, RefreshCw, WifiOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@operix/ui';
+import { Button } from '@operix/ui';
+import { BrandLogo } from '../../components/brand-logo';
 
 export default function OfflinePage() {
   const t = useTranslations('pwa');
@@ -12,52 +13,45 @@ export default function OfflinePage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-10 text-foreground">
       <div className="mb-6">
-        <img
-          src="/brand/operix-logo-full.svg"
-          alt={tCommon('brandName')}
-          width={180}
-          height={50}
-          className="h-10 w-auto"
-        />
+        <BrandLogo alt={tCommon('brandName')} className="h-9" />
       </div>
 
-      <Card className="w-full max-w-md border-border/70">
-        <CardHeader className="grid-cols-1 gap-2 pb-3">
-          <div className="col-span-full inline-flex h-10 w-10 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-amber-700">
-            <WifiOff className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <CardTitle className="col-span-full text-base font-semibold">{t('offlineTitle')}</CardTitle>
-          <p className="col-span-full text-xs leading-relaxed text-muted-foreground">{t('offlineSubtitle')}</p>
-        </CardHeader>
+      <div className="w-full max-w-md space-y-4 rounded-2xl bg-card p-6 sm:p-8">
+        <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+          <WifiOff className="h-5 w-5" aria-hidden="true" />
+        </div>
 
-        <CardContent className="space-y-3 pt-1">
-          <div className="rounded-lg border border-border/60 bg-muted/40 px-3 py-2.5 text-xs text-muted-foreground">
-            {t('offlineHint')}
-          </div>
+        <div className="space-y-1">
+          <h3 className="text-lg font-semibold tracking-tight">{t('offlineTitle')}</h3>
+          <p className="text-xs leading-relaxed text-muted-foreground">{t('offlineSubtitle')}</p>
+        </div>
 
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Button
-              type="button"
-              className="flex-1"
-              onClick={() => {
-                if (typeof window !== 'undefined') {
-                  window.location.reload();
-                }
-              }}
-            >
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{t('retryConnection')}</span>
-            </Button>
+        <p className="rounded-xl bg-muted/60 px-3.5 py-2.5 text-xs text-muted-foreground">
+          {t('offlineHint')}
+        </p>
 
-            <Button variant="outline" asChild className="flex-1">
-              <Link href="/login">
-                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{tCommon('backToLogin')}</span>
-              </Link>
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Button
+            type="button"
+            className="flex-1"
+            onClick={() => {
+              if (typeof window !== 'undefined') {
+                window.location.reload();
+              }
+            }}
+          >
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{t('retryConnection')}</span>
+          </Button>
+
+          <Button variant="secondary" asChild className="flex-1">
+            <Link href="/login">
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{tCommon('backToLogin')}</span>
+            </Link>
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }
