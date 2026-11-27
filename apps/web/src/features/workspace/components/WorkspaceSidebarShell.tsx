@@ -130,10 +130,11 @@ export function WorkspaceSidebarShell({ children }: { children: ReactNode }) {
               size="sm"
               onClick={handleToggleLocale}
               disabled={isPending}
-              aria-label={tCommon('localeLabel')}
+              title={tCommon('localeLabel')}
             >
               <Globe className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{tCommon('switchLocale')}</span>
+              <span className="sr-only"> ({tCommon('localeLabel')})</span>
             </Button>
             <Button
               variant="outline"

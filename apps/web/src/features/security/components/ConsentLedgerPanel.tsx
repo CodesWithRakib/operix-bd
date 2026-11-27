@@ -205,12 +205,12 @@ export function ConsentLedgerPanel({ tenantId }: { tenantId?: string }) {
       <Card className="border-border/60 shadow-none">
         <CardHeader className="flex flex-wrap items-center justify-between gap-2 pb-3 sm:flex-row">
           <CardTitle className="text-sm">Append-Only Consent Events</CardTitle>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Select
               value={subjectFilter}
               onValueChange={(v) => setSubjectFilter(v as 'ALL' | ConsentSubjectType)}
             >
-              <SelectTrigger className="h-8 w-36 text-xs">
+              <SelectTrigger aria-label="Filter by subject type" className="h-8 w-36 text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -224,7 +224,7 @@ export function ConsentLedgerPanel({ tenantId }: { tenantId?: string }) {
               value={consentFilter}
               onValueChange={(v) => setConsentFilter(v as 'ALL' | ConsentType)}
             >
-              <SelectTrigger className="h-8 w-44 text-xs">
+              <SelectTrigger aria-label="Filter by consent type" className="h-8 w-44 text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

@@ -106,6 +106,7 @@ export function PortalDashboardView() {
         </span>
       </div>
       <Progress
+        aria-label={`${label} usage (${percent}%)`}
         value={percent}
         indicatorClassName={
           warningLevel === 'LIMIT_100'

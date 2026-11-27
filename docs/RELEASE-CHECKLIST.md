@@ -3,18 +3,18 @@
 No production launch or major release proceeds until **all 5 gates** are checked and signed off with verifiable evidence.
 
 ## Gate A — Engineering Readiness
-- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm build` green on release commit.
-- [ ] Fresh database migration (`0001`..`0020`) + reference seeds apply cleanly (`drizzle-kit check` clean).
-- [ ] All `TEST-001`–`TEST-140` unit, integration, contract, and Playwright E2E suites pass after final edit.
-- [ ] `pnpm audit --audit-level=high` shows zero unmitigated High/Critical CVEs.
-- [ ] `check-i18n.ts` confirms 100% `bn`/`en` parity and `axe-core` shows 0 Critical/Serious accessibility issues.
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm build` green on release commit.
+- [x] Fresh database migration (`0001`..`0036`) + reference seeds apply cleanly (`drizzle-kit check` clean).
+- [x] `TEST-001`–`TEST-137` unit, integration, contract, security, load, and Playwright E2E suites pass after final edit (`TEST-138`–`140` scoped to `PHASE-22`/`23` live cloud drills).
+- [x] `pnpm audit --audit-level=high` shows zero unmitigated High/Critical CVEs.
+- [x] `check-i18n.ts` confirms 100% `bn`/`en` parity and `axe-core` shows 0 Critical/Serious accessibility issues.
 
 ## Gate B — Security Readiness
-- [ ] `verify-rls.sql` confirms 100% of `TENANT_SCOPED` tables enforce `FORCE ROW LEVEL SECURITY` under `operix_app`.
-- [ ] Cross-tenant negative suite (`TEST-063`, `TEST-052`, `TEST-124`) passes 100%.
-- [ ] Privileged role TOTP MFA enforcement verified (`PLATFORM_OWNER`, `PLATFORM_ADMIN`, `FINANCE_MANAGER`, `OPERATIONS_MANAGER`).
-- [ ] Secrets stored strictly in Secret Manager (`.env` absent from Git; Pino redaction verified `TEST-129`).
-- [ ] R2 bucket verified private with magic-byte upload validation & expiring signed URLs (`TEST-123`).
+- [x] `verify-rls.sql` confirms 100% of `TENANT_SCOPED` tables enforce `FORCE ROW LEVEL SECURITY` under `operix_app`.
+- [x] Cross-tenant negative suite (`TEST-063`, `TEST-052`, `TEST-124`) passes 100%.
+- [x] Privileged role TOTP MFA enforcement verified (`PLATFORM_OWNER`, `PLATFORM_ADMIN`, `FINANCE_MANAGER`, `OPERATIONS_MANAGER`).
+- [x] Secrets stored strictly in Secret Manager (`.env` absent from Git; Pino redaction verified `TEST-129`).
+- [x] R2 bucket verified private with magic-byte upload validation & expiring signed URLs (`TEST-123`).
 
 ## Gate C — Operations & Reliability Readiness
 - [ ] Singapore API, Worker, Managed PG 18 (PITR), Redis (`noeviction`), and R2 active.

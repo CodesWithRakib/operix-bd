@@ -214,6 +214,7 @@ export function PortalBusinessSettingsView() {
                       </p>
                     </div>
                     <Switch
+                      aria-label="COD Verification Required"
                       checked={detail.settings.codVerificationRequired}
                       disabled={!canUpdate || isSavingSettings}
                       onCheckedChange={(v) => void toggleSetting('codVerificationRequired', v)}
@@ -229,6 +230,7 @@ export function PortalBusinessSettingsView() {
                       </p>
                     </div>
                     <Switch
+                      aria-label="Show Customer Conversations in Seller Portal"
                       checked={detail.settings.portalShowConversations}
                       disabled={!canUpdate || isSavingSettings}
                       onCheckedChange={(v) => void toggleSetting('portalShowConversations', v)}
@@ -244,6 +246,7 @@ export function PortalBusinessSettingsView() {
                       </p>
                     </div>
                     <Switch
+                      aria-label="Require TOTP MFA for Organization Members"
                       checked={detail.settings.requireMfaForMembers}
                       disabled={!canUpdate || isSavingSettings}
                       onCheckedChange={(v) => void toggleSetting('requireMfaForMembers', v)}

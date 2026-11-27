@@ -13,7 +13,7 @@ export function TabsList({ className, ...props }: ComponentProps<typeof TabsPrim
     <TabsPrimitive.List
       data-slot="tabs-list"
       className={cn(
-        'inline-flex h-9 w-fit flex-wrap items-center gap-1 rounded-lg border border-border/60 bg-muted/60 p-1 text-muted-foreground',
+        'inline-flex min-h-9 h-auto w-fit flex-wrap items-center gap-1 rounded-lg border border-border/60 bg-muted/60 p-1 text-muted-foreground',
         className,
       )}
       {...props}

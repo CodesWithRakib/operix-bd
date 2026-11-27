@@ -79,26 +79,28 @@ export function NotificationBellPopover({ isPortal = false }: { isPortal?: boole
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={t('bellAriaLabel', { count: unreadCount })}
-          data-testid="notification-bell-trigger"
-          className="relative"
-        >
-          <Bell className="h-4 w-4 text-foreground" aria-hidden="true" />
-          {unreadCount > 0 ? (
-            <span
-              data-testid="notification-bell-badge"
-              className="absolute -right-0.5 -top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-semibold leading-none text-white tabular-nums"
-            >
-              {unreadCount > 99 ? '99+' : unreadCount}
-            </span>
-          ) : null}
-        </Button>
-      </DropdownMenuTrigger>
+      <div className="relative inline-flex">
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t('bellAriaLabel', { count: unreadCount })}
+            data-testid="notification-bell-trigger"
+          >
+            <Bell className="h-4 w-4 text-foreground" aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        {unreadCount > 0 ? (
+          <span
+            data-testid="notification-bell-badge"
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-0.5 -top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-semibold leading-none text-white tabular-nums"
+          >
+            {unreadCount > 99 ? '99+' : unreadCount}
+          </span>
+        ) : null}
+      </div>
 
       <DropdownMenuContent align="end" className="w-80 p-0">
         <div className="flex items-center justify-between gap-2 px-3 py-2">

@@ -281,7 +281,7 @@ export function DataRequestsPanel({ tenantId, compactPortal = false }: DataReque
                 value={typeFilter}
                 onValueChange={(v) => setTypeFilter(v as 'ALL' | DataRequestType)}
               >
-                <SelectTrigger className="h-8 w-32 text-xs">
+                <SelectTrigger aria-label="Filter by request type" className="h-8 w-32 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -294,7 +294,7 @@ export function DataRequestsPanel({ tenantId, compactPortal = false }: DataReque
                 value={statusFilter}
                 onValueChange={(v) => setStatusFilter(v as 'ALL' | DataRequestStatus)}
               >
-                <SelectTrigger className="h-8 w-36 text-xs">
+                <SelectTrigger aria-label="Filter by request status" className="h-8 w-36 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

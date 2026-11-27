@@ -72,10 +72,11 @@ export function FoundationShell({ locale, renderedAtIso }: FoundationShellProps)
               size="sm"
               onClick={handleToggleLocale}
               disabled={isPending}
-              aria-label={tCommon('localeLabel')}
+              title={tCommon('localeLabel')}
             >
               <Globe className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{tCommon('switchLocale')}</span>
+              <span className="sr-only"> ({tCommon('localeLabel')})</span>
             </Button>
           </div>
         </div>

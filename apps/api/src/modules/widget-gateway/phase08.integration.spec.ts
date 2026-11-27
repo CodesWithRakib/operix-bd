@@ -146,7 +146,7 @@ describe('Phase 08 Website Live Chat Gateway, Origin Allowlist, Rate Limit & Bid
     app = moduleRef.createNestApplication({ rawBody: true });
     configureApiApp(app);
     redisAdapter = await attachRealtimeAdapter(app);
-    await app.listen(0);
+    await app.listen(0, '127.0.0.1');
     baseUrl = await app.getUrl();
 
     tenantDb = app.get(TenantDbService);

@@ -27,7 +27,7 @@ export function DeliveryStatusIndicator({
       );
     case 'SENDING':
       return (
-        <span className="inline-flex items-center gap-1 text-[10px] text-sky-600" title="Dispatching to provider">
+        <span className="inline-flex items-center gap-1 text-[10px] text-sky-800" title="Dispatching to provider">
           <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
           <span>Sending</span>
         </span>
@@ -48,7 +48,7 @@ export function DeliveryStatusIndicator({
       );
     case 'READ':
       return (
-        <span className="inline-flex items-center gap-1 text-[10px] text-emerald-600" title="Read by customer">
+        <span className="inline-flex items-center gap-1 text-[10px] text-emerald-800" title="Read by customer">
           <CheckCheck className="h-3 w-3" aria-hidden="true" />
           <span>Read</span>
         </span>

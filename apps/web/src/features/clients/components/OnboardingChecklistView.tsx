@@ -120,7 +120,7 @@ export function OnboardingChecklistView({ tenantId }: { tenantId: string }) {
                 </span>
                 <span className="font-mono text-muted-foreground">{progressPct}%</span>
               </div>
-              <Progress value={progressPct} />
+              <Progress aria-label={`Onboarding completion ${progressPct}%`} value={progressPct} />
               {!checklist.canActivate ? (
                 <p className="inline-flex items-center gap-1.5 text-[11px] text-amber-800">
                   <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />

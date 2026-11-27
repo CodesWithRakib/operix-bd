@@ -40,7 +40,7 @@ export function TenantSwitcher({ tenants, isPlatformStaff }: TenantSwitcherProps
           variant="outline"
           size="sm"
           className="max-w-[220px] justify-between gap-2 px-2.5 text-xs"
-          aria-label="Active workspace tenant"
+          title="Active workspace tenant"
         >
           <span className="flex min-w-0 items-center gap-1.5">
             <Building2 className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
@@ -48,6 +48,7 @@ export function TenantSwitcher({ tenants, isPlatformStaff }: TenantSwitcherProps
               {activeTenant ? activeTenant.name : tCommon('platformScopeAll')}
             </span>
           </span>
+          <span className="sr-only"> (Active workspace tenant)</span>
           <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>

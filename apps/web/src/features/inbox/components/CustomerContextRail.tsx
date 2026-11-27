@@ -246,7 +246,13 @@ export function CustomerContextRail({
               placeholder="Add tag..."
               className="h-7 text-xs"
             />
-            <Button type="submit" size="sm" variant="outline" disabled={tagsState.isLoading}>
+            <Button
+              type="submit"
+              size="sm"
+              variant="outline"
+              aria-label="Add conversation tag"
+              disabled={tagsState.isLoading}
+            >
               <Plus className="h-3 w-3" aria-hidden="true" />
             </Button>
           </form>

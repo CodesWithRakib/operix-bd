@@ -3,7 +3,12 @@ import { cn } from '../lib/utils';
 
 export function Table({ className, ...props }: ComponentProps<'table'>) {
   return (
-    <div data-slot="table-container" className="relative w-full overflow-x-auto">
+    <div
+      data-slot="table-container"
+      tabIndex={0}
+      aria-label="Scrollable data table"
+      className="relative w-full overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+    >
       <table data-slot="table" className={cn('w-full caption-bottom text-xs', className)} {...props} />
     </div>
   );

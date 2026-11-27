@@ -82,7 +82,11 @@ export function MessageTimelinePane({
   }
 
   return (
-    <div className="flex-1 space-y-3 overflow-y-auto p-4">
+    <div
+      tabIndex={0}
+      aria-label="Conversation messages timeline"
+      className="flex-1 space-y-3 overflow-y-auto p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+    >
       {hasMoreOlder ? (
         <div className="flex justify-center pb-1">
           <Button
@@ -114,7 +118,7 @@ export function MessageTimelinePane({
                 </Badge>
               </div>
               <p className="whitespace-pre-wrap leading-relaxed">{item.note.body}</p>
-              <p className="mt-1 text-right text-[10px] text-amber-800/80">
+              <p className="mt-1 text-right text-[10px] text-amber-900">
                 {formatTimestamp(item.note.createdAt)}
               </p>
             </div>
