@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { PRIVILEGED_MFA_ROLES } from '@operix/config';
 import type {
@@ -13,6 +14,7 @@ import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
 import { resolveStaffAccessibleTenantIds } from '../../common/helpers/staff-tenant-access.helper.js';
 import {
+  apiKeys,
   mfaMethods,
   permissions,
   rolePermissions,
@@ -25,7 +27,9 @@ import {
   userSessions,
 } from '../../core/database/schema/index.js';
 import { TenantDbService } from '../../core/database/tenant-db.service.js';
-import type { AuthenticatedPrincipal, ResolvedRoleBinding } from './access-control.types.js';
+import type { AuthenticatedPrincipal, ResolvedRoleBinding, TenantContextData } from './access-control.types.js';
+
+const ROLE_PERMISSIONS_CACHE_TTL_MS = 15_000;
 
 const SCOPE_RANK: Record<ScopeType, number> = {
   GLOBAL: 5,
@@ -46,7 +50,50 @@ function pickWiderScope(current: ScopeType | undefined, incoming: ScopeType): Sc
 
 @Injectable()
 export class AccessControlService {
+  private rolePermsCache: {
+    expiresAt: number;
+    byRole: Map<string, Array<{ key: PermissionKey; scope: ScopeType }>>;
+  } | null = null;
+
   constructor(@Inject(TenantDbService) private readonly tenantDb: TenantDbService) {}
+
+  private async getPermissionsByRoleMap(
+    tx: Parameters<Parameters<TenantDbService['withSystemBypass']>[0]>[0],
+    roleIds: string[],
+  ): Promise<Map<string, Array<{ key: PermissionKey; scope: ScopeType }>>> {
+    if (roleIds.length === 0) {
+      return new Map();
+    }
+    const nowMs = Date.now();
+    if (
+      this.rolePermsCache &&
+      this.rolePermsCache.expiresAt > nowMs &&
+      roleIds.every((id) => this.rolePermsCache!.byRole.has(id))
+    ) {
+      return this.rolePermsCache.byRole;
+    }
+
+    const allRows = await tx
+      .select({
+        roleId: rolePermissions.roleId,
+        key: permissions.key,
+        defaultScope: rolePermissions.defaultScope,
+      })
+      .from(rolePermissions)
+      .innerJoin(permissions, eq(permissions.id, rolePermissions.permissionId));
+
+    const byRole = new Map<string, Array<{ key: PermissionKey; scope: ScopeType }>>();
+    for (const row of allRows) {
+      const list = byRole.get(row.roleId) ?? [];
+      list.push({ key: row.key as PermissionKey, scope: row.defaultScope });
+      byRole.set(row.roleId, list);
+    }
+    this.rolePermsCache = {
+      expiresAt: nowMs + ROLE_PERMISSIONS_CACHE_TTL_MS,
+      byRole,
+    };
+    return byRole;
+  }
 
   async resolveSessionPrincipal(params: {
     userId: string;
@@ -79,9 +126,11 @@ export class AccessControlService {
           status: users.status,
           isPlatformStaff: users.isPlatformStaff,
           tokenVersion: users.tokenVersion,
+          mfaEnabled: mfaMethods.isEnabled,
         })
         .from(userSessions)
         .innerJoin(users, eq(users.id, userSessions.userId))
+        .leftJoin(mfaMethods, eq(mfaMethods.userId, users.id))
         .where(eq(userSessions.id, params.sessionId))
         .limit(1);
 
@@ -96,13 +145,7 @@ export class AccessControlService {
         throw new DomainException('SESSION_EXPIRED', 'Session is expired or has been revoked.');
       }
 
-      const [mfaRow] = await tx
-        .select({ isEnabled: mfaMethods.isEnabled })
-        .from(mfaMethods)
-        .where(eq(mfaMethods.userId, sessionRow.userId))
-        .limit(1);
-
-      const mfaEnabled = Boolean(mfaRow?.isEnabled);
+      const mfaEnabled = Boolean(sessionRow.mfaEnabled);
 
       const boundRoles = await tx
         .select({
@@ -118,25 +161,7 @@ export class AccessControlService {
         .where(eq(userRoles.userId, sessionRow.userId));
 
       const roleIds = Array.from(new Set(boundRoles.map((r) => r.roleId)));
-      const permRows =
-        roleIds.length > 0
-          ? await tx
-              .select({
-                roleId: rolePermissions.roleId,
-                key: permissions.key,
-                defaultScope: rolePermissions.defaultScope,
-              })
-              .from(rolePermissions)
-              .innerJoin(permissions, eq(permissions.id, rolePermissions.permissionId))
-              .where(inArray(rolePermissions.roleId, roleIds))
-          : [];
-
-      const permsByRole = new Map<string, Array<{ key: PermissionKey; scope: ScopeType }>>();
-      for (const row of permRows) {
-        const list = permsByRole.get(row.roleId) ?? [];
-        list.push({ key: row.key as PermissionKey, scope: row.defaultScope });
-        permsByRole.set(row.roleId, list);
-      }
+      const permsByRole = await this.getPermissionsByRoleMap(tx, roleIds);
 
       const globalPermissions = new Map<PermissionKey, ScopeType>();
       const tenantPermissions = new Map<string, Map<PermissionKey, ScopeType>>();
@@ -176,6 +201,8 @@ export class AccessControlService {
 
       let authorizedTenantIds = new Set<string>();
       let accessibleTenants: AuthTenantAccessDto[] = [];
+      const requireMfaByTenantId = new Map<string, boolean>();
+      const resolvedTenantContexts = new Map<string, TenantContextData>();
 
       if (isGlobalPlatformAdmin) {
         const allTenants = await tx
@@ -184,27 +211,62 @@ export class AccessControlService {
             name: tenants.name,
             slug: tenants.slug,
             status: tenants.status,
+            requireMfa: tenantSettings.requireMfaForMembers,
           })
           .from(tenants)
+          .leftJoin(tenantSettings, eq(tenantSettings.tenantId, tenants.id))
           .orderBy(asc(tenants.name))
           .limit(100);
-        accessibleTenants = allTenants;
-        authorizedTenantIds = new Set(allTenants.map((t) => t.id));
+        for (const t of allTenants) {
+          requireMfaByTenantId.set(t.id, Boolean(t.requireMfa));
+          resolvedTenantContexts.set(t.id, {
+            tenantId: t.id,
+            tenantSlug: t.slug,
+            tenantName: t.name,
+            tenantStatus: t.status,
+            accessSource: 'PLATFORM_GLOBAL_ADMIN',
+          });
+        }
+        accessibleTenants = allTenants.map(({ id, name, slug, status }) => ({
+          id,
+          name,
+          slug,
+          status,
+        }));
+        authorizedTenantIds = new Set(accessibleTenants.map((t) => t.id));
       } else if (sessionRow.isPlatformStaff) {
         authorizedTenantIds = await resolveStaffAccessibleTenantIds(tx, sessionRow.userId, now);
         const assignedIds = Array.from(authorizedTenantIds);
 
         if (assignedIds.length > 0) {
-          accessibleTenants = await tx
+          const rows = await tx
             .select({
               id: tenants.id,
               name: tenants.name,
               slug: tenants.slug,
               status: tenants.status,
+              requireMfa: tenantSettings.requireMfaForMembers,
             })
             .from(tenants)
+            .leftJoin(tenantSettings, eq(tenantSettings.tenantId, tenants.id))
             .where(inArray(tenants.id, assignedIds))
             .orderBy(asc(tenants.name));
+          for (const t of rows) {
+            requireMfaByTenantId.set(t.id, Boolean(t.requireMfa));
+            resolvedTenantContexts.set(t.id, {
+              tenantId: t.id,
+              tenantSlug: t.slug,
+              tenantName: t.name,
+              tenantStatus: t.status,
+              accessSource: 'STAFF_ASSIGNMENT',
+            });
+          }
+          accessibleTenants = rows.map(({ id, name, slug, status }) => ({
+            id,
+            name,
+            slug,
+            status,
+          }));
         }
       } else {
         const activeMemberships = await tx
@@ -220,16 +282,34 @@ export class AccessControlService {
         authorizedTenantIds = new Set(memberTenantIds);
 
         if (memberTenantIds.length > 0) {
-          accessibleTenants = await tx
+          const rows = await tx
             .select({
               id: tenants.id,
               name: tenants.name,
               slug: tenants.slug,
               status: tenants.status,
+              requireMfa: tenantSettings.requireMfaForMembers,
             })
             .from(tenants)
+            .leftJoin(tenantSettings, eq(tenantSettings.tenantId, tenants.id))
             .where(inArray(tenants.id, memberTenantIds))
             .orderBy(asc(tenants.name));
+          for (const t of rows) {
+            requireMfaByTenantId.set(t.id, Boolean(t.requireMfa));
+            resolvedTenantContexts.set(t.id, {
+              tenantId: t.id,
+              tenantSlug: t.slug,
+              tenantName: t.name,
+              tenantStatus: t.status,
+              accessSource: 'CLIENT_MEMBER',
+            });
+          }
+          accessibleTenants = rows.map(({ id, name, slug, status }) => ({
+            id,
+            name,
+            slug,
+            status,
+          }));
         }
       }
 
@@ -237,36 +317,55 @@ export class AccessControlService {
       let tenantRequiresMfa = false;
 
       if (params.requestedTenantId) {
-        const [targetTenant] = await tx
-          .select({ id: tenants.id, requireMfa: tenantSettings.requireMfaForMembers })
-          .from(tenants)
-          .leftJoin(tenantSettings, eq(tenantSettings.tenantId, tenants.id))
-          .where(eq(tenants.id, params.requestedTenantId))
-          .limit(1);
+        if (resolvedTenantContexts.has(params.requestedTenantId)) {
+          activeTenantId = params.requestedTenantId;
+          tenantRequiresMfa = requireMfaByTenantId.get(params.requestedTenantId) ?? false;
+        } else {
+          const [targetTenant] = await tx
+            .select({
+              id: tenants.id,
+              slug: tenants.slug,
+              name: tenants.name,
+              status: tenants.status,
+              requireMfa: tenantSettings.requireMfaForMembers,
+            })
+            .from(tenants)
+            .leftJoin(tenantSettings, eq(tenantSettings.tenantId, tenants.id))
+            .where(eq(tenants.id, params.requestedTenantId))
+            .limit(1);
 
-        if (!targetTenant) {
-          throw new DomainException('TENANT_SCOPE_VIOLATION', 'Target tenant does not exist.');
+          if (!targetTenant) {
+            throw new DomainException('TENANT_SCOPE_VIOLATION', 'Target tenant does not exist.');
+          }
+
+          const hasTenantAccess =
+            isGlobalPlatformAdmin || authorizedTenantIds.has(params.requestedTenantId);
+          if (!hasTenantAccess) {
+            throw new DomainException(
+              'TENANT_SCOPE_VIOLATION',
+              'User does not have active tenant membership or staff assignment for this tenant.',
+            );
+          }
+
+          resolvedTenantContexts.set(targetTenant.id, {
+            tenantId: targetTenant.id,
+            tenantSlug: targetTenant.slug,
+            tenantName: targetTenant.name,
+            tenantStatus: targetTenant.status,
+            accessSource: isGlobalPlatformAdmin
+              ? 'PLATFORM_GLOBAL_ADMIN'
+              : sessionRow.isPlatformStaff
+                ? 'STAFF_ASSIGNMENT'
+                : 'CLIENT_MEMBER',
+          });
+          activeTenantId = params.requestedTenantId;
+          tenantRequiresMfa = Boolean(targetTenant.requireMfa);
         }
-
-        const hasTenantAccess = isGlobalPlatformAdmin || authorizedTenantIds.has(params.requestedTenantId);
-        if (!hasTenantAccess) {
-          throw new DomainException(
-            'TENANT_SCOPE_VIOLATION',
-            'User does not have active tenant membership or staff assignment for this tenant.',
-          );
-        }
-
-        activeTenantId = params.requestedTenantId;
-        tenantRequiresMfa = Boolean(targetTenant.requireMfa);
       } else if (accessibleTenants.length === 1 && !isGlobalPlatformAdmin) {
         const singleTenantId = accessibleTenants[0]?.id;
         if (singleTenantId) {
-          const [settingsRow] = await tx
-            .select({ requireMfa: tenantSettings.requireMfaForMembers })
-            .from(tenantSettings)
-            .where(eq(tenantSettings.tenantId, singleTenantId))
-            .limit(1);
-          tenantRequiresMfa = Boolean(settingsRow?.requireMfa);
+          activeTenantId = singleTenantId;
+          tenantRequiresMfa = requireMfaByTenantId.get(singleTenantId) ?? false;
         }
       }
 
@@ -304,9 +403,113 @@ export class AccessControlService {
           globalPermissions,
           tenantPermissions,
           effectivePermissions,
+          resolvedTenantContexts,
         },
         accessibleTenants,
         mfaRequiredByPolicy,
+      };
+    });
+  }
+
+  async resolveApiKeyPrincipal(params: {
+    rawApiKey: string;
+    requestedTenantId: string | null;
+  }): Promise<AuthenticatedPrincipal> {
+    if (params.requestedTenantId && !UUID_REGEX.test(params.requestedTenantId)) {
+      throw new DomainException('TENANT_SCOPE_VIOLATION', 'Invalid X-Tenant-Id header format.');
+    }
+
+    const keyHash = createHash('sha256').update(params.rawApiKey, 'utf8').digest('hex');
+    const now = new Date();
+
+    return this.tenantDb.withSystemBypass(async (tx) => {
+      const [keyRow] = await tx
+        .select({
+          id: apiKeys.id,
+          tenantId: apiKeys.tenantId,
+          name: apiKeys.name,
+          permissions: apiKeys.permissions,
+          revokedAt: apiKeys.revokedAt,
+          expiresAt: apiKeys.expiresAt,
+          createdBy: apiKeys.createdBy,
+          creatorEmail: users.email,
+          creatorStatus: users.status,
+        })
+        .from(apiKeys)
+        .innerJoin(users, eq(users.id, apiKeys.createdBy))
+        .where(eq(apiKeys.keyHash, keyHash))
+        .limit(1);
+
+      if (!keyRow || keyRow.creatorStatus !== 'ACTIVE') {
+        throw new DomainException('AUTHENTICATION_REQUIRED', 'Invalid API key.');
+      }
+
+      if (keyRow.revokedAt !== null || (keyRow.expiresAt !== null && keyRow.expiresAt <= now)) {
+        throw new DomainException('SESSION_EXPIRED', 'API key has been revoked or expired.');
+      }
+
+      if (keyRow.tenantId !== null && params.requestedTenantId && params.requestedTenantId !== keyRow.tenantId) {
+        throw new DomainException(
+          'TENANT_SCOPE_VIOLATION',
+          'API key is scoped to a different tenant and cannot access this resource.',
+        );
+      }
+
+      await tx
+        .update(apiKeys)
+        .set({ lastUsedAt: now })
+        .where(eq(apiKeys.id, keyRow.id));
+
+      const globalPermissions = new Map<PermissionKey, ScopeType>();
+      const tenantPermissions = new Map<string, Map<PermissionKey, ScopeType>>();
+      const effectivePermissions = new Map<PermissionKey, ScopeType>();
+
+      const granted = Array.isArray(keyRow.permissions) ? keyRow.permissions : [];
+      if (keyRow.tenantId === null) {
+        for (const perm of granted) {
+          globalPermissions.set(perm, 'GLOBAL');
+          effectivePermissions.set(perm, 'GLOBAL');
+        }
+      } else {
+        const tMap = new Map<PermissionKey, ScopeType>();
+        for (const perm of granted) {
+          tMap.set(perm, 'TENANT');
+          effectivePermissions.set(perm, 'TENANT');
+        }
+        tenantPermissions.set(keyRow.tenantId, tMap);
+      }
+
+      return {
+        userId: keyRow.createdBy,
+        email: keyRow.creatorEmail,
+        fullName: `API Key: ${keyRow.name}`,
+        phone: null,
+        isPlatformStaff: keyRow.tenantId === null,
+        sessionId: keyRow.id,
+        tokenVersion: 1,
+        mfaEnabled: true,
+        mfaVerified: true,
+        mfaEnrollmentRequired: false,
+        activeTenantId: keyRow.tenantId ?? params.requestedTenantId,
+        authTransport: 'bearer',
+        isApiKey: true,
+        apiKeyId: keyRow.id,
+        apiKeyTenantId: keyRow.tenantId,
+        roles:
+          keyRow.tenantId === null
+            ? [
+                {
+                  roleId: keyRow.id,
+                  roleCode: 'PLATFORM_OWNER',
+                  roleName: 'Scoped Platform API Key',
+                  roleCategory: 'PLATFORM',
+                  tenantId: null,
+                },
+              ]
+            : [],
+        globalPermissions,
+        tenantPermissions,
+        effectivePermissions,
       };
     });
   }

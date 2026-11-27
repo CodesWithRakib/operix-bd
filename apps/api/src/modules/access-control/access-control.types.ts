@@ -29,6 +29,9 @@ export interface AuthenticatedPrincipal {
   mfaEnrollmentRequired: boolean;
   activeTenantId: string | null;
   authTransport: 'cookie' | 'bearer';
+  isApiKey?: boolean;
+  apiKeyId?: string | null;
+  apiKeyTenantId?: string | null;
   roles: ResolvedRoleBinding[];
   /**
    * Effective permission scopes keyed by PermissionKey:
@@ -37,6 +40,7 @@ export interface AuthenticatedPrincipal {
   globalPermissions: Map<PermissionKey, ScopeType>;
   tenantPermissions: Map<string, Map<PermissionKey, ScopeType>>;
   effectivePermissions: Map<PermissionKey, ScopeType>;
+  resolvedTenantContexts?: Map<string, TenantContextData>;
 }
 
 export interface AuthenticatedRequest {

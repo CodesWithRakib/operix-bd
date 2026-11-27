@@ -219,6 +219,14 @@
     "auditTitle": "Immutable Audit Log Explorer",
     "rolesTitle": "System Roles & Scope Matrix",
     "permissionsTitle": "Canonical Permission Keys (PERM-001 to PERM-105)",
-    "usersTitle": "Global User Directory"
+    "usersTitle": "Global User Directory",
+    "tabMfaSessions": "TOTP MFA & Sessions",
+    "tabDataPrivacy": "Data Export & Deletion",
+    "tabApiKeys": "Scoped API Keys",
+    "tabConsentLedger": "Consent Ledger",
+    "privacyRequestsTitle": "Privacy Data Export & Deletion Requests",
+    "apiKeysTitle": "Scoped API Keys",
+    "consentLedgerTitle": "Consent Audit Ledger",
+    "portalExportTitle": "Data Portability & Tenant Export"
   }
 }

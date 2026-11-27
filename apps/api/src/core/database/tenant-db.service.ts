@@ -20,7 +20,7 @@ export class TenantDbService implements OnModuleDestroy {
     if (envService.env.DATABASE_URL) {
       this.pool = new Pool({
         connectionString: envService.env.DATABASE_URL,
-        max: 20,
+        max: envService.env.NODE_ENV === 'test' ? 20 : 60,
         connectionTimeoutMillis: 5000,
       });
       this.db = drizzle(this.pool, { schema });

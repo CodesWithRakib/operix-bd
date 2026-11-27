@@ -16,6 +16,7 @@ import {
   Textarea,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
+import { PortalDataExportCard } from '../../security/components/PortalDataExportCard';
 import { useGetMeQuery } from '../../../store/api-slice';
 import { useAppSelector } from '../../../store/hooks';
 import {
@@ -252,6 +253,8 @@ export function PortalBusinessSettingsView() {
               ) : null}
             </CardContent>
           </Card>
+
+          <PortalDataExportCard tenantId={tenantId || undefined} />
         </div>
       ) : null}
     </StateBoundary>

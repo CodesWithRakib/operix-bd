@@ -7,7 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import type { ErrorCode, ErrorEnvelope } from '@operix/contracts';
+import { scrubLogText, scrubSensitivePiiAndSecrets, type ErrorCode, type ErrorEnvelope } from '@operix/contracts';
 import { getCorrelationId } from '../../core/observability/correlation.js';
 import { DomainException } from '../errors/domain.exception.js';
 
@@ -33,13 +33,25 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       if (code === 'RATE_LIMITED' && typeof details?.retryAfterSeconds === 'number') {
         res.setHeader('Retry-After', String(details.retryAfterSeconds));
       }
+      if (status >= 422) {
+        this.logger.warn(
+          { requestId, status, code, errMsg: scrubLogText(message), details: scrubSensitivePiiAndSecrets(details) },
+          'Domain request rejected',
+        );
+      }
     } else if (exception instanceof HttpException) {
       status = exception.getStatus();
       message = exception.message;
       code = status === HttpStatus.NOT_FOUND ? 'RESOURCE_NOT_FOUND' : 'VALIDATION_ERROR';
+      if (status >= 400) {
+        this.logger.warn(
+          { requestId, status, code, errMsg: scrubLogText(message) },
+          'HTTP request rejected',
+        );
+      }
     } else {
       const errMsg = exception instanceof Error ? exception.message : String(exception);
-      this.logger.error({ requestId, errMsg }, 'Unhandled API exception');
+      this.logger.error({ requestId, errMsg: scrubLogText(errMsg) }, 'Unhandled API exception');
     }
 
     const body: ErrorEnvelope = {

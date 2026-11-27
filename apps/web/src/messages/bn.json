@@ -219,6 +219,14 @@
     "auditTitle": "অডিট লগ এক্সপ্লোরার",
     "rolesTitle": "সিস্টেম রোল ও স্কোপ ম্যাট্রিক্স",
     "permissionsTitle": "পারমিশন ক্যাটালগ (PERM-001 থেকে PERM-105)",
-    "usersTitle": "গ্লোবাল ইউজার ডিরেক্টরি"
+    "usersTitle": "গ্লোবাল ইউজার ডিরেক্টরি",
+    "tabMfaSessions": "TOTP MFA ও সেশন",
+    "tabDataPrivacy": "ডেটা এক্সপোর্ট ও ডিলিশন",
+    "tabApiKeys": "স্কোপড API কী",
+    "tabConsentLedger": "সম্মতি লেজার (Consent)",
+    "privacyRequestsTitle": "প্রাইভেসি ডেটা এক্সপোর্ট ও ডিলিশন অনুরোধ",
+    "apiKeysTitle": "স্কোপড API কীসমূহ",
+    "consentLedgerTitle": "সম্মতি অডিট লেজার (Consent Ledger)",
+    "portalExportTitle": "ডেটা পোর্টেবিলিটি ও টেন্যান্ট এক্সপোর্ট"
   }
 }

@@ -54,6 +54,11 @@ export const verificationTasks = pgTable(
       table.status,
       table.nextCallbackAt,
     ),
+    index('idx_verification_tasks_tenant_assignee_status').on(
+      table.tenantId,
+      table.assignedUserId,
+      table.status,
+    ),
     check('chk_verification_tasks_attempt_non_neg', sql`${table.attemptCount} >= 0`),
     check(
       'chk_verification_tasks_status',

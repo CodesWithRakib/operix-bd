@@ -16,8 +16,10 @@ import { CourierProcessor } from './courier.processor.js';
 import { MessageOutboundProcessor } from './message-outbound.processor.js';
 import { NotificationsProcessor } from './notifications.processor.js';
 import { OutboxRelayProcessor } from './outbox-relay.processor.js';
+import { PrivacyProcessor } from './privacy.processor.js';
 import { QaSamplingProcessor } from './qa-sampling.processor.js';
 import { ReportExportProcessor } from './report-export.processor.js';
+import { RetentionScheduler } from './retention.scheduler.js';
 import { SlaMonitorProcessor } from './sla-monitor.processor.js';
 import { VerificationProcessor } from './verification.processor.js';
 import { WebhookIngestionProcessor } from './webhook-ingestion.processor.js';
@@ -57,6 +59,8 @@ export class WorkerHeartbeatService implements OnModuleInit, OnModuleDestroy {
     QaSamplingProcessor,
     ReportExportProcessor,
     BillingSchedulerProcessor,
+    PrivacyProcessor,
+    RetentionScheduler,
   ],
   exports: [
     DlqListenerService,
@@ -72,6 +76,8 @@ export class WorkerHeartbeatService implements OnModuleInit, OnModuleDestroy {
     QaSamplingProcessor,
     ReportExportProcessor,
     BillingSchedulerProcessor,
+    PrivacyProcessor,
+    RetentionScheduler,
   ],
 })
 export class WorkerModule implements OnApplicationBootstrap {
@@ -88,6 +94,8 @@ export class WorkerModule implements OnApplicationBootstrap {
     @Inject(QaSamplingProcessor) private readonly qaSampling: QaSamplingProcessor,
     @Inject(ReportExportProcessor) private readonly reportExport: ReportExportProcessor,
     @Inject(BillingSchedulerProcessor) private readonly billingScheduler: BillingSchedulerProcessor,
+    @Inject(PrivacyProcessor) private readonly privacy: PrivacyProcessor,
+    @Inject(RetentionScheduler) private readonly retention: RetentionScheduler,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -103,6 +111,8 @@ export class WorkerModule implements OnApplicationBootstrap {
       this.qaSampling,
       this.reportExport,
       this.billingScheduler,
+      this.privacy,
+      this.retention,
     ];
 
     for (const proc of processors) {

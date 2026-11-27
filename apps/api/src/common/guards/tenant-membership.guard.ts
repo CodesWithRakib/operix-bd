@@ -87,6 +87,12 @@ export class TenantMembershipGuard implements CanActivate {
       throw new DomainException('TENANT_SCOPE_VIOLATION', 'Invalid tenant identifier format.');
     }
 
+    const preloadedContext = principal.resolvedTenantContexts?.get(candidateTenantId);
+    if (preloadedContext) {
+      req.tenantContext = preloadedContext;
+      return true;
+    }
+
     const isGlobalPlatformAdmin = principal.roles.some(
       (r) =>
         r.tenantId === null &&
@@ -108,6 +114,22 @@ export class TenantMembershipGuard implements CanActivate {
 
       if (!tenantRow) {
         throw new DomainException('TENANT_SCOPE_VIOLATION', 'Target tenant does not exist.');
+      }
+
+      if (principal.isApiKey) {
+        if (principal.apiKeyTenantId !== null && principal.apiKeyTenantId !== candidateTenantId) {
+          throw new DomainException(
+            'TENANT_SCOPE_VIOLATION',
+            'API key is not authorized for this tenant.',
+          );
+        }
+        return {
+          tenantId: tenantRow.id,
+          tenantSlug: tenantRow.slug,
+          tenantName: tenantRow.name,
+          tenantStatus: tenantRow.status,
+          accessSource: principal.apiKeyTenantId === null ? 'PLATFORM_GLOBAL_ADMIN' : 'CLIENT_MEMBER',
+        };
       }
 
       if (isGlobalPlatformAdmin) {

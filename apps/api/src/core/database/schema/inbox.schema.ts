@@ -116,6 +116,12 @@ export const conversations = pgTable(
       table.status,
     ),
     index('idx_conversations_tenant_created').on(table.tenantId, table.createdAt.desc()),
+    index('idx_conversations_tenant_last_msg_id').on(
+      table.tenantId,
+      table.lastMessageAt.desc(),
+      table.id.desc(),
+    ),
+    index('idx_conversations_tenant_updated').on(table.tenantId, table.updatedAt.desc()),
     pgPolicy('rls_conversations_tenant_isolation', {
       for: 'all',
       to: ['operix_app'],
@@ -226,6 +232,12 @@ export const messages = pgTable(
       table.tenantId,
       table.conversationId,
       table.createdAt,
+    ),
+    index('idx_messages_tenant_convo_created_id').on(
+      table.tenantId,
+      table.conversationId,
+      table.createdAt.desc(),
+      table.id.desc(),
     ),
     pgPolicy('rls_messages_tenant_isolation', {
       for: 'all',

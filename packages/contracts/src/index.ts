@@ -24,6 +24,7 @@ export * from './portal.js';
 export * from './quality.js';
 export * from './reports.js';
 export * from './returns.js';
+export * from './security.js';
 export * from './sla-clock.js';
 export * from './subscriptions.js';
 export * from './support.js';

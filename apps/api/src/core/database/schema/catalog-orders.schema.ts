@@ -254,6 +254,11 @@ export const orders = pgTable(
       table.createdAt.desc(),
     ),
     index('idx_orders_source_conversation').on(table.tenantId, table.sourceConversationId),
+    index('idx_orders_tenant_assigned_created').on(
+      table.tenantId,
+      table.assignedUserId,
+      table.createdAt.desc(),
+    ),
     check(
       'chk_orders_amounts_non_neg',
       sql`${table.subtotalMinor} >= 0 AND ${table.discountMinor} >= 0 AND ${table.deliveryFeeMinor} >= 0 AND ${table.totalMinor} >= 0 AND ${table.codCollectibleMinor} >= 0 AND ${table.discountMinor} <= ${table.subtotalMinor}`,

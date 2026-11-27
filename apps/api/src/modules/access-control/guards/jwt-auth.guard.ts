@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import {
+  API_KEY_PREFIX,
   COOKIE_ACCESS_TOKEN,
   HEADER_TENANT_ID,
   REDIS_REVOKED_SESSION_PREFIX,
@@ -54,6 +55,24 @@ export class JwtAuthGuard implements CanActivate {
       throw new DomainException('AUTHENTICATION_REQUIRED', 'Authentication token is required.');
     }
 
+    const paramTenantId = req.params?.tenantId?.trim() || null;
+    const headerTenantId = req.header(HEADER_TENANT_ID)?.trim() || null;
+    if (paramTenantId && headerTenantId && paramTenantId !== headerTenantId) {
+      throw new DomainException(
+        'TENANT_SCOPE_VIOLATION',
+        'Route tenantId and X-Tenant-Id header must match.',
+      );
+    }
+    const requestedTenantId = paramTenantId ?? headerTenantId;
+
+    if (!cookieToken && rawToken.startsWith(API_KEY_PREFIX)) {
+      req.user = await this.accessControl.resolveApiKeyPrincipal({
+        rawApiKey: rawToken,
+        requestedTenantId,
+      });
+      return true;
+    }
+
     const claims = await this.tokenService.verifyAccessToken(rawToken);
     if (!claims) {
       throw new DomainException('AUTHENTICATION_REQUIRED', 'Invalid or expired access token.');
@@ -67,16 +86,6 @@ export class JwtAuthGuard implements CanActivate {
         throw new DomainException('SESSION_EXPIRED', 'Session has been revoked.');
       }
     }
-
-    const paramTenantId = req.params?.tenantId?.trim() || null;
-    const headerTenantId = req.header(HEADER_TENANT_ID)?.trim() || null;
-    if (paramTenantId && headerTenantId && paramTenantId !== headerTenantId) {
-      throw new DomainException(
-        'TENANT_SCOPE_VIOLATION',
-        'Route tenantId and X-Tenant-Id header must match.',
-      );
-    }
-    const requestedTenantId = paramTenantId ?? headerTenantId;
 
     const { principal, mfaRequiredByPolicy } = await this.accessControl.resolveSessionPrincipal({
       userId: claims.sub,

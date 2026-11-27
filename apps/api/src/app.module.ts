@@ -12,7 +12,11 @@ import { CryptoModule } from './core/crypto/crypto.module.js';
 import { DatabaseModule } from './core/database/database.module.js';
 import { IdempotencyModule } from './core/idempotency/idempotency.module.js';
 import { MailerModule } from './core/mailer/mailer.module.js';
-import { correlationMiddleware, PINO_REDACT_PATHS } from './core/observability/correlation.js';
+import {
+  correlationMiddleware,
+  PINO_REDACT_PATHS,
+  scrubPinoPayload,
+} from './core/observability/correlation.js';
 import { OutboxModule } from './core/outbox/outbox.module.js';
 import { RedisModule } from './core/redis/redis.module.js';
 import { StorageModule } from './core/storage/storage.module.js';
@@ -40,6 +44,7 @@ import { OrdersModule } from './modules/orders/orders.module.js';
 import { QualityModule } from './modules/quality/quality.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
 import { ReturnsModule } from './modules/returns/returns.module.js';
+import { SecurityModule } from './modules/security/security.module.js';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module.js';
 import { SupportModule } from './modules/support/support.module.js';
 import { TasksModule } from './modules/tasks/tasks.module.js';
@@ -58,6 +63,9 @@ import { RealtimeModule } from './realtime/realtime.module.js';
         pinoHttp: {
           level: envService.env.LOG_LEVEL,
           redact: PINO_REDACT_PATHS,
+          formatters: {
+            log: (obj: Record<string, unknown>) => scrubPinoPayload(obj),
+          },
           genReqId: (req) => {
             const incoming = req.headers['x-request-id'];
             return typeof incoming === 'string' && incoming.trim().length > 0
@@ -109,6 +117,7 @@ import { RealtimeModule } from './realtime/realtime.module.js';
     HealthModule,
     PlatformModule,
     NotificationsModule,
+    SecurityModule,
   ],
   providers: [
     { provide: APP_GUARD, useExisting: JwtAuthGuard },

@@ -5,7 +5,23 @@ import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { AlertCircle, CheckCircle2, Copy, ShieldCheck, Trash2 } from 'lucide-react';
 import type { MfaSetupResponseDto } from '@operix/contracts';
-import { Button, Card, CardContent, CardHeader, CardTitle, Input, StateBoundary, StatusBadge } from '@operix/ui';
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Input,
+  StateBoundary,
+  StatusBadge,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@operix/ui';
+import { ApiKeysPanel } from '../../../../../features/security/components/ApiKeysPanel';
+import { ConsentLedgerPanel } from '../../../../../features/security/components/ConsentLedgerPanel';
+import { DataRequestsPanel } from '../../../../../features/security/components/DataRequestsPanel';
 import { formatDhakaDateTime } from '../../../../../lib/datetime';
 import { parseRtkError } from '../../../../../lib/auth-routing';
 import {
@@ -15,9 +31,11 @@ import {
   useRevokeSessionMutation,
   useSetupMfaMutation,
 } from '../../../../../store/api-slice';
+import { useAppSelector } from '../../../../../store/hooks';
 
 export default function SecuritySettingsPage() {
   const tWs = useTranslations('workspace');
+  const activeTenantId = useAppSelector((s) => s.ui.activeTenantId) ?? undefined;
   const meQuery = useGetMeQuery();
   const sessionsQuery = useGetSessionsQuery();
   const [setupMfa, { isLoading: isSettingUp }] = useSetupMfaMutation();
@@ -76,11 +94,21 @@ export default function SecuritySettingsPage() {
       <div>
         <h1 className="text-lg font-semibold tracking-tight">{tWs('navSecurity')}</h1>
         <p className="text-xs text-muted-foreground">
-          Manage TOTP two-factor authentication, single-use recovery backup codes, and active browser sessions.
+          Manage TOTP two-factor authentication, active sessions, privacy data requests, scoped API
+          keys, and consent audit records.
         </p>
       </div>
 
-      {feedback ? (
+      <Tabs defaultValue="mfa">
+        <TabsList>
+          <TabsTrigger value="mfa">{tWs('tabMfaSessions')}</TabsTrigger>
+          <TabsTrigger value="privacy">{tWs('tabDataPrivacy')}</TabsTrigger>
+          <TabsTrigger value="api-keys">{tWs('tabApiKeys')}</TabsTrigger>
+          <TabsTrigger value="consents">{tWs('tabConsentLedger')}</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="mfa" className="space-y-4">
+          {feedback ? (
         <div
           className={`flex items-center gap-2 rounded-md border px-3 py-2 text-xs ${
             feedback.type === 'ok'
@@ -224,6 +252,20 @@ export default function SecuritySettingsPage() {
           </StateBoundary>
         </CardContent>
       </Card>
+        </TabsContent>
+
+        <TabsContent value="privacy">
+          <DataRequestsPanel tenantId={activeTenantId} />
+        </TabsContent>
+
+        <TabsContent value="api-keys">
+          <ApiKeysPanel tenantId={activeTenantId} />
+        </TabsContent>
+
+        <TabsContent value="consents">
+          <ConsentLedgerPanel tenantId={activeTenantId} />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
