@@ -20,6 +20,7 @@ import {
   StatusBadge,
 } from '@operix/ui';
 import { WORKSPACE_NAV_GROUPS } from '../config/navigation';
+import { BrandIcon } from '../../../components/brand-logo';
 
 interface AppSidebarProps {
   me: AuthMeDto;
@@ -62,9 +63,7 @@ export function AppSidebar({ me, onLogout, isLoggingOut }: AppSidebarProps) {
           href={me.user.isPlatformStaff ? '/app/dashboard' : '/portal/dashboard'}
           className="flex items-center gap-2.5 rounded-md px-1 py-1 hover:bg-sidebar-accent/70"
         >
-          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary text-xs font-bold text-primary-foreground">
-            OX
-          </span>
+          <BrandIcon size={28} decorative className="rounded-md" />
           <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
             <p className="truncate text-xs font-semibold text-sidebar-foreground">
               {tCommon('brandName')}

@@ -6,11 +6,13 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Check, Loader2, ShieldCheck } from 'lucide-react';
 import { z } from 'zod';
 import { PasswordStrengthSchema } from '@operix/contracts';
-import { Button, Input, Skeleton } from '@operix/ui';
+import { Button, Skeleton } from '@operix/ui';
 import { AuthShell } from '../../../components/auth-shell';
+import { PasswordField } from '../../../components/password-field';
+import { PasswordStrengthMeter } from '../../../components/password-strength-meter';
 import { parseRtkError } from '../../../lib/auth-routing';
 import { useResetPasswordMutation } from '../../../store/api-slice';
 
@@ -25,18 +27,6 @@ const ResetFormSchema = z
   });
 
 type ResetFormValues = z.infer<typeof ResetFormSchema>;
-
-function computeStrengthScore(pwd: string): { label: string; widthClass: string; colorClass: string } {
-  let score = 0;
-  if (pwd.length >= 12) score += 1;
-  if (/[A-Z]/.test(pwd) && /[a-z]/.test(pwd)) score += 1;
-  if (/\d/.test(pwd)) score += 1;
-  if (/[^A-Za-z0-9]/.test(pwd)) score += 1;
-  if (score <= 1) return { label: 'Weak', widthClass: 'w-1/4', colorClass: 'bg-rose-500' };
-  if (score === 2) return { label: 'Fair', widthClass: 'w-2/4', colorClass: 'bg-amber-500' };
-  if (score === 3) return { label: 'Good', widthClass: 'w-3/4', colorClass: 'bg-sky-500' };
-  return { label: 'Strong', widthClass: 'w-full', colorClass: 'bg-emerald-500' };
-}
 
 function ResetPasswordFormContent() {
   const t = useTranslations('auth');
@@ -54,84 +44,128 @@ function ResetPasswordFormContent() {
   });
 
   const watchedPassword = form.watch('newPassword');
-  const strength = computeStrengthScore(watchedPassword);
+  const watchedConfirm = form.watch('confirmPassword');
+  const passwordsMatch =
+    watchedConfirm.length > 0 && watchedPassword.length > 0 && watchedPassword === watchedConfirm;
 
   const onSubmit = async (values: ResetFormValues) => {
     setServerError(null);
     if (!token) {
-      setServerError('Reset token is missing from URL.');
+      setServerError(t('resetMissingToken'));
       return;
     }
     try {
       await resetPassword({ token, newPassword: values.newPassword }).unwrap();
       router.replace('/login?reset=1');
     } catch (err) {
-      setServerError(parseRtkError(err)?.message ?? 'Unable to reset password.');
+      setServerError(parseRtkError(err)?.message ?? t('resetErrorFallback'));
     }
   };
 
+  const newPwdErr = form.formState.errors.newPassword?.message;
+  const confirmPwdErr = form.formState.errors.confirmPassword?.message;
+
   return (
-    <AuthShell title={t('resetTitle')} subtitle={t('resetSubtitle')}>
+    <AuthShell
+      title={t('resetTitle')}
+      subtitle={t('resetSubtitle')}
+      variant="recovery"
+      badgeLabel={t('showcaseRecoveryBadge')}
+    >
       {!token ? (
         <div className="space-y-4">
-          <div className="flex items-center gap-2 rounded-md border border-rose-200 bg-rose-50/70 px-3 py-2 text-xs text-rose-700">
-            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Reset token missing or malformed. Please request a fresh password reset link.</span>
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50/80 p-3 text-xs text-rose-700"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{t('resetMissingToken')}</span>
           </div>
-          <Link href="/forgot-password" className="block text-center text-xs font-medium text-primary hover:underline">
-            Request new reset link
+          <Button asChild size="lg" className="w-full">
+            <Link href="/forgot-password">{t('resetRequestNewLink')}</Link>
+          </Button>
+          <Link
+            href="/login"
+            className="flex items-center justify-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:underline"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{tCommon('backToLogin')}</span>
           </Link>
         </div>
       ) : (
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
           {serverError ? (
-            <div className="flex items-center gap-2 rounded-md border border-rose-200 bg-rose-50/70 px-3 py-2 text-xs text-rose-700">
+            <div
+              role="alert"
+              className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50/80 px-3 py-2 text-xs text-rose-700"
+            >
               <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{serverError}</span>
             </div>
           ) : null}
 
           <div className="space-y-1.5">
-            <label htmlFor="newPassword" className="text-xs font-medium text-foreground">
+            <label htmlFor="newPassword" className="block text-xs font-medium text-foreground">
               {t('newPasswordLabel')}
             </label>
-            <Input
+            <PasswordField
               id="newPassword"
-              type="password"
               autoComplete="new-password"
+              showCapsWarning
+              aria-invalid={Boolean(newPwdErr)}
               {...form.register('newPassword')}
             />
-            <div className="space-y-1">
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                <div className={`h-full transition-all ${strength.widthClass} ${strength.colorClass}`} />
-              </div>
-              <p className="text-[11px] text-muted-foreground">Strength: {strength.label}</p>
-            </div>
-            {form.formState.errors.newPassword ? (
-              <p className="text-xs text-rose-600">{form.formState.errors.newPassword.message}</p>
-            ) : null}
+            <PasswordStrengthMeter password={watchedPassword} />
+            {newPwdErr ? <p className="text-xs text-rose-600">{newPwdErr}</p> : null}
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="confirmPassword" className="text-xs font-medium text-foreground">
+            <label htmlFor="confirmPassword" className="block text-xs font-medium text-foreground">
               {t('confirmPasswordLabel')}
             </label>
-            <Input
+            <PasswordField
               id="confirmPassword"
-              type="password"
               autoComplete="new-password"
+              aria-invalid={Boolean(confirmPwdErr)}
               {...form.register('confirmPassword')}
             />
-            {form.formState.errors.confirmPassword ? (
-              <p className="text-xs text-rose-600">{form.formState.errors.confirmPassword.message}</p>
+            {watchedConfirm.length > 0 && !confirmPwdErr ? (
+              <p
+                className={`flex items-center gap-1 text-[11px] font-medium ${
+                  passwordsMatch ? 'text-emerald-700' : 'text-amber-700'
+                }`}
+              >
+                {passwordsMatch ? (
+                  <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
+                ) : (
+                  <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                )}
+                <span>{passwordsMatch ? t('passwordsMatch') : t('passwordsMismatch')}</span>
+              </p>
             ) : null}
+            {confirmPwdErr ? <p className="text-xs text-rose-600">{confirmPwdErr}</p> : null}
           </div>
 
-          <Button type="submit" className="w-full" disabled={isLoading}>
-            {t('resetSubmit')}
+          <Button type="submit" size="lg" className="w-full" disabled={isLoading}>
+            {isLoading ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <span>{tCommon('loading')}</span>
+              </>
+            ) : (
+              <>
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                <span>{t('resetSubmit')}</span>
+              </>
+            )}
           </Button>
-          <Link href="/login" className="block text-center text-xs text-muted-foreground hover:underline">
-            {tCommon('backToLogin')}
+
+          <Link
+            href="/login"
+            className="flex items-center justify-center gap-1.5 pt-1 text-xs font-medium text-muted-foreground hover:text-foreground hover:underline"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{tCommon('backToLogin')}</span>
           </Link>
         </form>
       )}
@@ -143,8 +177,11 @@ export default function ResetPasswordPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center p-6">
-          <Skeleton className="h-72 w-full max-w-md" />
+        <div className="mx-auto flex min-h-screen max-w-6xl items-center justify-center px-4 py-8 sm:px-6">
+          <div className="grid w-full gap-6 lg:grid-cols-12">
+            <Skeleton className="hidden h-[460px] rounded-2xl lg:col-span-7 lg:block" />
+            <Skeleton className="mx-auto h-[420px] w-full max-w-md rounded-2xl lg:col-span-5" />
+          </div>
         </div>
       }
     >

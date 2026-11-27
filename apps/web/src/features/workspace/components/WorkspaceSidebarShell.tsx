@@ -6,7 +6,7 @@ import { useEffect, useTransition, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { Globe, LogOut, ShieldAlert } from 'lucide-react';
+import { Download, Globe, LogOut, ShieldAlert } from 'lucide-react';
 import type { SupportedLocale } from '@operix/config';
 import {
   Button,
@@ -23,16 +23,19 @@ import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { setActiveTenantId } from '../../../store/ui-slice';
 import { AppSidebar } from './AppSidebar';
 import { TenantSwitcher } from './TenantSwitcher';
+import { usePwaInstall } from '../../../components/pwa-provider';
 
 export function WorkspaceSidebarShell({ children }: { children: ReactNode }) {
   const locale = useLocale() as SupportedLocale;
   const tCommon = useTranslations('common');
+  const tPwa = useTranslations('pwa');
   const tWs = useTranslations('workspace');
   const pathname = usePathname();
   const router = useRouter();
   const dispatch = useAppDispatch();
   const activeTenantId = useAppSelector((s) => s.ui.activeTenantId);
   const [isPending, startTransition] = useTransition();
+  const { canInstall, promptInstall } = usePwaInstall();
 
   const meQuery = useGetMeQuery();
   const [logout, { isLoading: isLoggingOut }] = useLogoutMutation();
@@ -125,6 +128,19 @@ export function WorkspaceSidebarShell({ children }: { children: ReactNode }) {
               status={me.user.mfaVerified ? 'ACTIVE' : 'PENDING'}
               label={me.user.mfaEnabled ? 'MFA On' : 'MFA Off'}
             />
+            {canInstall ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void promptInstall()}
+                aria-label={tPwa('installApp')}
+                title={tPwa('installApp')}
+                className="border-primary/30 text-primary hover:bg-primary/5"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden lg:inline">{tPwa('installApp')}</span>
+              </Button>
+            ) : null}
             <Button
               variant="outline"
               size="sm"
