@@ -7,16 +7,18 @@ import type { AdminRoleAssignmentInputDto, AdminUserDto, PermissionKey, UserStat
 import {
   Badge,
   Button,
+  ConfirmDialog,
   DataTable,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   Input,
   Label,
   SelectField,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
   StatusBadge,
   type DataTableColumn,
 } from '@operix/ui';
@@ -48,6 +50,8 @@ export default function PlatformUsersDirectoryPage() {
   const [draftAssignments, setDraftAssignments] = useState<AdminRoleAssignmentInputDto[]>([]);
   const [addRoleId, setAddRoleId] = useState('');
   const [addTenantId, setAddTenantId] = useState('');
+  const [statusConfirmTarget, setStatusConfirmTarget] = useState<AdminUserDto | null>(null);
+  const [mfaConfirmTarget, setMfaConfirmTarget] = useState<AdminUserDto | null>(null);
 
   const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
     useTableQueryState({
@@ -307,7 +311,7 @@ export default function PlatformUsersDirectoryPage() {
                       variant="outline"
                       size="sm"
                       disabled={isMutating}
-                      onClick={() => void handleToggleSuspend(u.id, u.status)}
+                      onClick={() => setStatusConfirmTarget(u)}
                     >
                       {u.status === 'ACTIVE' ? (
                         <>
@@ -326,7 +330,7 @@ export default function PlatformUsersDirectoryPage() {
                         variant="outline"
                         size="sm"
                         disabled={isMutating}
-                        onClick={() => void handleResetMfa(u.id)}
+                        onClick={() => setMfaConfirmTarget(u)}
                       >
                         <RotateCcw className="h-3 w-3" aria-hidden="true" />
                         <span>Reset MFA</span>
@@ -341,16 +345,16 @@ export default function PlatformUsersDirectoryPage() {
         }
       />
 
-      <Dialog open={Boolean(roleDialogUser)} onOpenChange={(open) => !open && setRoleDialogUser(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Manage Roles — {roleDialogUser?.fullName}</DialogTitle>
-            <DialogDescription>
+      <Sheet open={Boolean(roleDialogUser)} onOpenChange={(open) => !open && setRoleDialogUser(null)}>
+        <SheetContent side="right" className="max-w-lg">
+          <SheetHeader>
+            <SheetTitle>Manage Roles — {roleDialogUser?.fullName}</SheetTitle>
+            <SheetDescription>
               Assign or revoke platform/client roles. Connected sessions receive role updates in real time.
-            </DialogDescription>
-          </DialogHeader>
+            </SheetDescription>
+          </SheetHeader>
 
-          <div className="space-y-3 text-xs">
+          <SheetBody className="text-xs">
             <div className="space-y-1.5">
               <Label>Current Role Bindings ({draftAssignments.length})</Label>
               {draftAssignments.length === 0 ? (
@@ -365,16 +369,16 @@ export default function PlatformUsersDirectoryPage() {
                     return (
                       <div
                         key={`${assignment.roleId}-${assignment.tenantId ?? 'global'}`}
-                        className="flex items-center justify-between gap-2 rounded-xl bg-muted/45 px-3 py-2"
+                        className="flex items-center justify-between gap-2 rounded-xl border border-border/40 bg-muted/35 px-3 py-2"
                       >
                         <div className="min-w-0">
-                          <p className="font-medium text-foreground">
+                          <p className="truncate font-medium text-foreground">
                             {roleMeta?.name ?? assignment.roleId}{' '}
                             <span className="font-mono text-[10px] text-primary">
                               ({roleMeta?.code})
                             </span>
                           </p>
-                          <p className="text-[11px] text-muted-foreground">
+                          <p className="truncate text-[11px] text-muted-foreground">
                             {tenantMeta ? `Tenant: ${tenantMeta.name}` : 'Global Scope'}
                           </p>
                         </div>
@@ -382,6 +386,7 @@ export default function PlatformUsersDirectoryPage() {
                           type="button"
                           variant="ghost"
                           size="sm"
+                          aria-label={`Remove ${roleMeta?.name ?? 'role'}`}
                           onClick={() =>
                             setDraftAssignments((prev) => prev.filter((_, i) => i !== idx))
                           }
@@ -395,38 +400,44 @@ export default function PlatformUsersDirectoryPage() {
               )}
             </div>
 
-            <div className="space-y-2 rounded-xl border border-border/50 bg-muted/20 p-3">
+            <div className="space-y-2.5 rounded-xl border border-border/50 bg-muted/20 p-3">
               <Label>Add Role Binding</Label>
-              <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-                <SelectField
-                  size="sm"
-                  aria-label="Select role"
-                  value={addRoleId}
-                  onValueChange={setAddRoleId}
-                  options={selectableRoles.map((r) => ({
-                    value: r.id,
-                    label: `${r.name} (${r.code})`,
-                  }))}
-                />
-                <SelectField
-                  size="sm"
-                  aria-label="Select tenant scope"
-                  value={addTenantId}
-                  onValueChange={setAddTenantId}
-                  options={[
-                    { value: '', label: 'Global (No tenant)' },
-                    ...tenantOptions.map((t) => ({ value: t.id, label: t.name })),
-                  ]}
-                />
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="min-w-0">
+                  <SelectField
+                    size="sm"
+                    aria-label="Select role"
+                    value={addRoleId}
+                    onValueChange={setAddRoleId}
+                    options={selectableRoles.map((r) => ({
+                      value: r.id,
+                      label: `${r.name} (${r.code})`,
+                    }))}
+                  />
+                </div>
+                <div className="min-w-0">
+                  <SelectField
+                    size="sm"
+                    aria-label="Select tenant scope"
+                    value={addTenantId}
+                    onValueChange={setAddTenantId}
+                    options={[
+                      { value: '', label: 'Global (No tenant)' },
+                      ...tenantOptions.map((t) => ({ value: t.id, label: t.name })),
+                    ]}
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end">
                 <Button type="button" size="sm" variant="outline" onClick={handleAddDraftAssignment}>
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Add</span>
+                  <span>Add Binding</span>
                 </Button>
               </div>
             </div>
-          </div>
+          </SheetBody>
 
-          <DialogFooter>
+          <SheetFooter>
             <Button
               type="button"
               variant="outline"
@@ -443,9 +454,47 @@ export default function PlatformUsersDirectoryPage() {
             >
               {isMutating ? 'Saving...' : 'Save Role Assignments'}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
+
+      <ConfirmDialog
+        open={Boolean(statusConfirmTarget)}
+        onOpenChange={(open) => !open && setStatusConfirmTarget(null)}
+        title={
+          statusConfirmTarget?.status === 'ACTIVE'
+            ? `Suspend ${statusConfirmTarget.fullName}?`
+            : `Activate ${statusConfirmTarget?.fullName ?? 'user'}?`
+        }
+        description={
+          statusConfirmTarget?.status === 'ACTIVE'
+            ? 'Suspending this account immediately revokes all active sessions and blocks workspace sign-in.'
+            : 'Restores active workspace access for this user account.'
+        }
+        confirmLabel={statusConfirmTarget?.status === 'ACTIVE' ? 'Suspend User' : 'Activate User'}
+        variant={statusConfirmTarget?.status === 'ACTIVE' ? 'destructive' : 'default'}
+        isSubmitting={isMutating}
+        onConfirm={async () => {
+          if (!statusConfirmTarget) return;
+          await handleToggleSuspend(statusConfirmTarget.id, statusConfirmTarget.status);
+          setStatusConfirmTarget(null);
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(mfaConfirmTarget)}
+        onOpenChange={(open) => !open && setMfaConfirmTarget(null)}
+        title={`Reset MFA for ${mfaConfirmTarget?.fullName ?? 'user'}?`}
+        description="Clears enrolled TOTP secret and backup codes, requiring fresh two-factor setup on next login."
+        confirmLabel="Reset MFA"
+        variant="destructive"
+        isSubmitting={isMutating}
+        onConfirm={async () => {
+          if (!mfaConfirmTarget) return;
+          await handleResetMfa(mfaConfirmTarget.id);
+          setMfaConfirmTarget(null);
+        }}
+      />
     </div>
   );
 }

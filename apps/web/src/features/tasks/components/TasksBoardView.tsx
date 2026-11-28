@@ -22,18 +22,19 @@ import {
   CardContent,
   Checkbox,
   DataTable,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   FormField,
   Input,
   Label,
   PageHeader,
   PaginationBar,
   SelectField,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
   StateBoundary,
   StatusBadge,
   Textarea,
@@ -499,110 +500,112 @@ export function TasksBoardView() {
         )}
       </StateBoundary>
 
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Create Operational Task</DialogTitle>
-            <DialogDescription>
+      <Sheet open={createOpen} onOpenChange={setCreateOpen}>
+        <SheetContent side="right">
+          <SheetHeader>
+            <SheetTitle>Create Operational Task</SheetTitle>
+            <SheetDescription>
               Tasks created here dispatch real-time notifications to assigned Operix staff.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleCreateSubmit} className="space-y-3">
-            <FormField label="Task Title" htmlFor="create-task-title">
-              <Input
-                id="create-task-title"
-                required
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Reconcile Steadfast invoice & call buyer"
-              />
-            </FormField>
-            <FormField label="Instructions / Context" htmlFor="create-task-desc">
-              <Textarea
-                id="create-task-desc"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Include order ID, invoice reference, or customer phone policy..."
-              />
-            </FormField>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <FormField label="Task Type" htmlFor="create-task-type">
-                <SelectField
-                  id="create-task-type"
-                  aria-label="Task Type"
-                  value={taskType}
-                  onValueChange={(v) => setTaskType(v as TaskType)}
-                  options={[
-                    { value: 'FOLLOW_UP', label: 'FOLLOW_UP' },
-                    { value: 'COD_ESCALATION', label: 'COD_ESCALATION' },
-                    { value: 'COURIER_RECONCILE', label: 'COURIER_RECONCILE' },
-                    { value: 'SHIFT_HANDOVER', label: 'SHIFT_HANDOVER' },
-                    { value: 'GENERAL', label: 'GENERAL' },
-                  ]}
-                />
-              </FormField>
-              <FormField label="Priority" htmlFor="create-task-priority">
-                <SelectField
-                  id="create-task-priority"
-                  aria-label="Priority"
-                  value={priority}
-                  onValueChange={(v) => setPriority(v as PriorityLevel)}
-                  options={[
-                    { value: 'LOW', label: 'LOW' },
-                    { value: 'NORMAL', label: 'NORMAL' },
-                    { value: 'HIGH', label: 'HIGH' },
-                    { value: 'URGENT', label: 'URGENT' },
-                  ]}
-                />
-              </FormField>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <FormField label="Assignee" htmlFor="create-task-assignee">
-                <SelectField
-                  id="create-task-assignee"
-                  aria-label="Assignee"
-                  value={assigneeId}
-                  onValueChange={setAssigneeId}
-                  options={[
-                    { value: '', label: 'Unassigned' },
-                    ...staffOptions.map((s) => ({
-                      value: s.userId,
-                      label: s.fullName,
-                    })),
-                  ]}
-                />
-              </FormField>
-              <FormField label="Due At (Optional)" htmlFor="create-task-due">
+            </SheetDescription>
+          </SheetHeader>
+          <form onSubmit={handleCreateSubmit} className="flex flex-1 flex-col">
+            <SheetBody className="space-y-3">
+              <FormField label="Task Title" htmlFor="create-task-title">
                 <Input
-                  id="create-task-due"
-                  type="datetime-local"
-                  value={dueAt}
-                  onChange={(e) => setDueAt(e.target.value)}
+                  id="create-task-title"
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Reconcile Steadfast invoice & call buyer"
                 />
               </FormField>
-            </div>
-            <DialogFooter>
+              <FormField label="Instructions / Context" htmlFor="create-task-desc">
+                <Textarea
+                  id="create-task-desc"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Include order ID, invoice reference, or customer phone policy..."
+                />
+              </FormField>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FormField label="Task Type" htmlFor="create-task-type">
+                  <SelectField
+                    id="create-task-type"
+                    aria-label="Task Type"
+                    value={taskType}
+                    onValueChange={(v) => setTaskType(v as TaskType)}
+                    options={[
+                      { value: 'FOLLOW_UP', label: 'FOLLOW_UP' },
+                      { value: 'COD_ESCALATION', label: 'COD_ESCALATION' },
+                      { value: 'COURIER_RECONCILE', label: 'COURIER_RECONCILE' },
+                      { value: 'SHIFT_HANDOVER', label: 'SHIFT_HANDOVER' },
+                      { value: 'GENERAL', label: 'GENERAL' },
+                    ]}
+                  />
+                </FormField>
+                <FormField label="Priority" htmlFor="create-task-priority">
+                  <SelectField
+                    id="create-task-priority"
+                    aria-label="Priority"
+                    value={priority}
+                    onValueChange={(v) => setPriority(v as PriorityLevel)}
+                    options={[
+                      { value: 'LOW', label: 'LOW' },
+                      { value: 'NORMAL', label: 'NORMAL' },
+                      { value: 'HIGH', label: 'HIGH' },
+                      { value: 'URGENT', label: 'URGENT' },
+                    ]}
+                  />
+                </FormField>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FormField label="Assignee" htmlFor="create-task-assignee">
+                  <SelectField
+                    id="create-task-assignee"
+                    aria-label="Assignee"
+                    value={assigneeId}
+                    onValueChange={setAssigneeId}
+                    options={[
+                      { value: '', label: 'Unassigned' },
+                      ...staffOptions.map((s) => ({
+                        value: s.userId,
+                        label: s.fullName,
+                      })),
+                    ]}
+                  />
+                </FormField>
+                <FormField label="Due At (Optional)" htmlFor="create-task-due">
+                  <Input
+                    id="create-task-due"
+                    type="datetime-local"
+                    value={dueAt}
+                    onChange={(e) => setDueAt(e.target.value)}
+                  />
+                </FormField>
+              </div>
+            </SheetBody>
+            <SheetFooter>
               <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit" disabled={createState.isLoading}>
                 {createState.isLoading ? 'Creating...' : 'Create Task'}
               </Button>
-            </DialogFooter>
+            </SheetFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
 
-      <Dialog open={Boolean(selectedTask)} onOpenChange={(o) => !o && setSelectedTask(null)}>
-        <DialogContent className="max-w-xl">
-          <DialogHeader>
-            <DialogTitle>{detail?.title ?? selectedTask?.title}</DialogTitle>
-            <DialogDescription>
+      <Sheet open={Boolean(selectedTask)} onOpenChange={(o) => !o && setSelectedTask(null)}>
+        <SheetContent side="right" className="max-w-xl">
+          <SheetHeader>
+            <SheetTitle>{detail?.title ?? selectedTask?.title}</SheetTitle>
+            <SheetDescription>
               Created by {detail?.createdByName ?? selectedTask?.createdByName} · Status{' '}
               {detail?.status ?? selectedTask?.status}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3">
+            </SheetDescription>
+          </SheetHeader>
+          <SheetBody className="space-y-3">
             {(detail?.description ?? selectedTask?.description) ? (
               <p className="rounded-xl bg-muted/45 p-3 text-xs text-foreground">
                 {detail?.description ?? selectedTask?.description}
@@ -640,8 +643,8 @@ export function TasksBoardView() {
             ) : null}
 
             {canAssign ? (
-              <form onSubmit={handleReassign} className="flex items-end gap-2">
-                <FormField label="Reassign Staff Member" htmlFor="task-reassign-select" className="flex-1">
+              <form onSubmit={handleReassign} className="flex flex-wrap items-end gap-2">
+                <FormField label="Reassign Staff Member" htmlFor="task-reassign-select" className="min-w-0 flex-1">
                   <SelectField
                     id="task-reassign-select"
                     aria-label="Reassign Staff Member"
@@ -666,7 +669,7 @@ export function TasksBoardView() {
               <div className="text-xs font-semibold">
                 Comments ({detail?.comments.length ?? 0})
               </div>
-              <div className="max-h-40 space-y-1.5 overflow-y-auto">
+              <div className="max-h-56 space-y-1.5 overflow-y-auto">
                 {(detail?.comments ?? []).map((c) => (
                   <div key={c.id} className="rounded-xl bg-muted/45 p-2.5 text-xs">
                     <div className="flex justify-between text-[11px] text-muted-foreground">
@@ -688,9 +691,9 @@ export function TasksBoardView() {
                 </Button>
               </form>
             </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+          </SheetBody>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

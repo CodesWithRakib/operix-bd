@@ -10,17 +10,18 @@ import {
   CardHeader,
   CardTitle,
   DataTable,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   FormField,
   Input,
   PageHeader,
   PermissionGate,
   SelectField,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
   StateBoundary,
   StatusBadge,
   type DataTableColumn,
@@ -267,85 +268,87 @@ export function PaymentsWorkspaceView() {
           </CardContent>
         </Card>
 
-        <Dialog open={reconcileOpen} onOpenChange={setReconcileOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Reconcile Manual Bank / MFS Payment</DialogTitle>
-              <DialogDescription>
+        <Sheet open={reconcileOpen} onOpenChange={setReconcileOpen}>
+          <SheetContent side="right">
+            <SheetHeader>
+              <SheetTitle>Reconcile Manual Bank / MFS Payment</SheetTitle>
+              <SheetDescription>
                 Applies validated manual transfer funds to an issued invoice and automatically restores suspended service if paid in full.
-              </DialogDescription>
-            </DialogHeader>
-            <form onSubmit={(e) => void handleReconcile(e)} className="space-y-3">
-              <FormField label="Open Invoice" htmlFor="rec-invoice">
-                <SelectField
-                  id="rec-invoice"
-                  value={invoiceId}
-                  onValueChange={(id) => {
-                    setInvoiceId(id);
-                    const inv = openInvoices.find((i) => i.id === id);
-                    if (inv) setAmountBdt((inv.balanceDueMinor / 100).toFixed(2));
-                  }}
-                  options={[
-                    { value: '', label: 'Select open invoice...' },
-                    ...openInvoices.map((inv) => ({
-                      value: inv.id,
-                      label: `${inv.invoiceNumber} — ${inv.tenantName} (Due ${formatMoney(inv.balanceDueMinor)})`,
-                    })),
-                  ]}
-                />
-              </FormField>
-              <div className="grid grid-cols-2 gap-3">
-                <FormField label="Channel" htmlFor="rec-channel">
+              </SheetDescription>
+            </SheetHeader>
+            <form onSubmit={(e) => void handleReconcile(e)} className="flex flex-1 flex-col">
+              <SheetBody className="space-y-3">
+                <FormField label="Open Invoice" htmlFor="rec-invoice">
                   <SelectField
-                    id="rec-channel"
-                    value={provider}
-                    onValueChange={(v) => setProvider(v as 'MANUAL_MFS' | 'MANUAL_BANK')}
+                    id="rec-invoice"
+                    value={invoiceId}
+                    onValueChange={(id) => {
+                      setInvoiceId(id);
+                      const inv = openInvoices.find((i) => i.id === id);
+                      if (inv) setAmountBdt((inv.balanceDueMinor / 100).toFixed(2));
+                    }}
                     options={[
-                      { value: 'MANUAL_MFS', label: 'MANUAL MFS (bKash / Nagad)' },
-                      { value: 'MANUAL_BANK', label: 'MANUAL BANK (BEFTN / NPSB)' },
+                      { value: '', label: 'Select open invoice...' },
+                      ...openInvoices.map((inv) => ({
+                        value: inv.id,
+                        label: `${inv.invoiceNumber} — ${inv.tenantName} (Due ${formatMoney(inv.balanceDueMinor)})`,
+                      })),
                     ]}
                   />
                 </FormField>
-                <FormField label="Amount Paid (BDT)" htmlFor="rec-amount">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <FormField label="Channel" htmlFor="rec-channel">
+                    <SelectField
+                      id="rec-channel"
+                      value={provider}
+                      onValueChange={(v) => setProvider(v as 'MANUAL_MFS' | 'MANUAL_BANK')}
+                      options={[
+                        { value: 'MANUAL_MFS', label: 'MANUAL MFS (bKash / Nagad)' },
+                        { value: 'MANUAL_BANK', label: 'MANUAL BANK (BEFTN / NPSB)' },
+                      ]}
+                    />
+                  </FormField>
+                  <FormField label="Amount Paid (BDT)" htmlFor="rec-amount">
+                    <Input
+                      id="rec-amount"
+                      type="number"
+                      step="0.01"
+                      min="1"
+                      value={amountBdt}
+                      onChange={(e) => setAmountBdt(e.target.value)}
+                      required
+                    />
+                  </FormField>
+                </div>
+                <FormField label="Bank Reference / MFS TxID" htmlFor="rec-ref">
                   <Input
-                    id="rec-amount"
-                    type="number"
-                    step="0.01"
-                    min="1"
-                    value={amountBdt}
-                    onChange={(e) => setAmountBdt(e.target.value)}
+                    id="rec-ref"
+                    value={providerReference}
+                    onChange={(e) => setProviderReference(e.target.value)}
+                    placeholder="BKASH-TXN-8J92KL"
                     required
                   />
                 </FormField>
-              </div>
-              <FormField label="Bank Reference / MFS TxID" htmlFor="rec-ref">
-                <Input
-                  id="rec-ref"
-                  value={providerReference}
-                  onChange={(e) => setProviderReference(e.target.value)}
-                  placeholder="BKASH-TXN-8J92KL"
-                  required
-                />
-              </FormField>
-              <FormField label="Verification Notes" htmlFor="rec-notes">
-                <Input
-                  id="rec-notes"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Verified against Operix BRAC Bank statement"
-                />
-              </FormField>
-              <DialogFooter>
+                <FormField label="Verification Notes" htmlFor="rec-notes">
+                  <Input
+                    id="rec-notes"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Verified against Operix BRAC Bank statement"
+                  />
+                </FormField>
+              </SheetBody>
+              <SheetFooter>
                 <Button type="button" variant="outline" onClick={() => setReconcileOpen(false)}>
                   Cancel
                 </Button>
                 <Button type="submit" disabled={reconciling}>
                   {reconciling ? 'Reconciling...' : 'Confirm & Credit Invoice'}
                 </Button>
-              </DialogFooter>
+              </SheetFooter>
             </form>
-          </DialogContent>
-        </Dialog>
+          </SheetContent>
+        </Sheet>
       </div>
     </StateBoundary>
   );

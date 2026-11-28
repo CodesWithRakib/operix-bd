@@ -17,6 +17,7 @@ import {
   Card,
   CardContent,
   Checkbox,
+  ConfirmDialog,
   FormField,
   Input,
   Label,
@@ -71,6 +72,7 @@ export function KnowledgeArticleDetailView({ articleId }: KnowledgeArticleDetail
   const [editMarkdown, setEditMarkdown] = useState('');
   const [editRequiresAck, setEditRequiresAck] = useState(false);
   const [banner, setBanner] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+  const [retireConfirmOpen, setRetireConfirmOpen] = useState(false);
 
   const beginEdit = () => {
     if (!detail) return;
@@ -173,15 +175,30 @@ export function KnowledgeArticleDetailView({ articleId }: KnowledgeArticleDetail
                       <span>Publish New Version</span>
                     </Button>
                     {detail.status !== 'RETIRED' ? (
-                      <Button
-                        size="sm"
-                        variant="destructive"
-                        disabled={retireState.isLoading}
-                        onClick={() => void handleRetire()}
-                      >
-                        <Archive className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Retire</span>
-                      </Button>
+                      <>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          disabled={retireState.isLoading}
+                          onClick={() => setRetireConfirmOpen(true)}
+                        >
+                          <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Retire</span>
+                        </Button>
+                        <ConfirmDialog
+                          open={retireConfirmOpen}
+                          onOpenChange={setRetireConfirmOpen}
+                          title={`Retire "${detail.title}"?`}
+                          description="Retiring this article hides it from active Inbox quick-search and AI suggestions. Historical versions remain archived."
+                          confirmLabel="Retire Article"
+                          variant="destructive"
+                          isSubmitting={retireState.isLoading}
+                          onConfirm={async () => {
+                            await handleRetire();
+                            setRetireConfirmOpen(false);
+                          }}
+                        />
+                      </>
                     ) : null}
                   </>
                 ) : null}

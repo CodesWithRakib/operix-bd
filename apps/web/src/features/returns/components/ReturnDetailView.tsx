@@ -24,10 +24,9 @@ import {
   Card,
   CardContent,
   Checkbox,
+  ConfirmDialog,
   Dialog,
   DialogContent,
-  DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   FormField,
@@ -35,6 +34,13 @@ import {
   Label,
   PageHeader,
   SelectField,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
   StateBoundary,
   StatusBadge,
   Table,
@@ -119,6 +125,11 @@ export function ReturnDetailView({
 
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [banner, setBanner] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+  const [refundConfirm, setRefundConfirm] = useState<
+    | { type: 'approve'; refundId: string; amountMinor: number }
+    | { type: 'execute'; refundId: string; amountMinor: number; method: RefundMethod }
+    | null
+  >(null);
 
   const detail = detailQuery.data?.data;
 
@@ -584,19 +595,13 @@ export function ReturnDetailView({
                           <Button
                             size="sm"
                             disabled={isSameRequester || appRefundState.isLoading}
-                            onClick={async () => {
-                              setBanner(null);
-                              try {
-                                await approveRefund({
-                                  tenantId: resolvedTenantId,
-                                  refundId: rf.id,
-                                  body: { notes: 'Approved refund payout' },
-                                }).unwrap();
-                                setBanner({ tone: 'ok', text: 'Refund approved cleanly.' });
-                              } catch (err) {
-                                setBanner({ tone: 'err', text: errMsg(err) });
-                              }
-                            }}
+                            onClick={() =>
+                              setRefundConfirm({
+                                type: 'approve',
+                                refundId: rf.id,
+                                amountMinor: rf.approvedAmountMinor,
+                              })
+                            }
                           >
                             Approve Refund
                           </Button>
@@ -616,23 +621,14 @@ export function ReturnDetailView({
                             <Button
                               size="sm"
                               disabled={isSameRequester || execRefundState.isLoading}
-                              onClick={async () => {
-                                setBanner(null);
-                                try {
-                                  await executeRefund({
-                                    tenantId: resolvedTenantId,
-                                    refundId: rf.id,
-                                    body: {
-                                      ...(payoutRefMap[rf.id]?.trim()
-                                        ? { providerReference: payoutRefMap[rf.id]!.trim() }
-                                        : {}),
-                                    },
-                                  }).unwrap();
-                                  setBanner({ tone: 'ok', text: 'Refund payout executed.' });
-                                } catch (err) {
-                                  setBanner({ tone: 'err', text: errMsg(err) });
-                                }
-                              }}
+                              onClick={() =>
+                                setRefundConfirm({
+                                  type: 'execute',
+                                  refundId: rf.id,
+                                  amountMinor: rf.approvedAmountMinor,
+                                  method: rf.method,
+                                })
+                              }
                             >
                               Execute Refund Payout
                             </Button>
@@ -698,44 +694,92 @@ export function ReturnDetailView({
             </DialogContent>
           </Dialog>
 
-          <Dialog open={exchangeModalOpen} onOpenChange={setExchangeModalOpen}>
-            <DialogContent className="max-w-md">
-              <DialogHeader>
-                <DialogTitle>Create Replacement Exchange Order</DialogTitle>
-                <DialogDescription>
+          <Sheet open={exchangeModalOpen} onOpenChange={setExchangeModalOpen}>
+            <SheetContent side="right">
+              <SheetHeader>
+                <SheetTitle>Create Replacement Exchange Order</SheetTitle>
+                <SheetDescription>
                   Reserves replacement SKU inventory atomically and links back to {detail.returnNumber}.
-                </DialogDescription>
-              </DialogHeader>
-              <form onSubmit={handleCreateExchange} className="space-y-3 text-xs">
-                <FormField label="Replacement Variant" htmlFor="exchange-variant">
-                  <SelectField
-                    id="exchange-variant"
-                    value={exchangeVariantId || variants[0]?.id || ''}
-                    placeholder="Select replacement variant..."
-                    onValueChange={setExchangeVariantId}
-                    options={variants.map((v) => ({ value: v.id, label: v.label }))}
-                  />
-                </FormField>
-                <FormField label="Quantity">
-                  <Input
-                    type="number"
-                    min={1}
-                    max={50}
-                    value={exchangeQty}
-                    onChange={(e) => setExchangeQty(Number(e.target.value || 1))}
-                  />
-                </FormField>
-                <DialogFooter>
+                </SheetDescription>
+              </SheetHeader>
+              <form onSubmit={handleCreateExchange} className="flex flex-1 flex-col text-xs">
+                <SheetBody className="space-y-3">
+                  <FormField label="Replacement Variant" htmlFor="exchange-variant">
+                    <SelectField
+                      id="exchange-variant"
+                      value={exchangeVariantId || variants[0]?.id || ''}
+                      placeholder="Select replacement variant..."
+                      onValueChange={setExchangeVariantId}
+                      options={variants.map((v) => ({ value: v.id, label: v.label }))}
+                    />
+                  </FormField>
+                  <FormField label="Quantity">
+                    <Input
+                      type="number"
+                      min={1}
+                      max={50}
+                      value={exchangeQty}
+                      onChange={(e) => setExchangeQty(Number(e.target.value || 1))}
+                    />
+                  </FormField>
+                </SheetBody>
+                <SheetFooter>
                   <Button type="button" variant="outline" onClick={() => setExchangeModalOpen(false)}>
                     Cancel
                   </Button>
                   <Button type="submit" disabled={exchState.isLoading || variants.length === 0}>
                     Create Exchange Order
                   </Button>
-                </DialogFooter>
+                </SheetFooter>
               </form>
-            </DialogContent>
-          </Dialog>
+            </SheetContent>
+          </Sheet>
+
+          <ConfirmDialog
+            open={Boolean(refundConfirm)}
+            onOpenChange={(o) => !o && setRefundConfirm(null)}
+            title={
+              refundConfirm?.type === 'approve'
+                ? `Approve refund of ${formatBdtMinor(refundConfirm.amountMinor, 'en')}?`
+                : `Execute payout of ${formatBdtMinor(refundConfirm?.amountMinor ?? 0, 'en')}?`
+            }
+            description={
+              refundConfirm?.type === 'approve'
+                ? 'Approves the refund request under maker-checker controls for financial payout execution.'
+                : `Disburses funds via ${refundConfirm?.method ?? 'selected method'} and marks refund completed.`
+            }
+            confirmLabel={
+              refundConfirm?.type === 'approve' ? 'Approve Refund' : 'Execute Refund Payout'
+            }
+            variant={refundConfirm?.type === 'execute' ? 'destructive' : 'default'}
+            isSubmitting={appRefundState.isLoading || execRefundState.isLoading}
+            onConfirm={async () => {
+              if (!refundConfirm) return;
+              setBanner(null);
+              try {
+                if (refundConfirm.type === 'approve') {
+                  await approveRefund({
+                    tenantId: resolvedTenantId,
+                    refundId: refundConfirm.refundId,
+                    body: { notes: 'Approved refund payout' },
+                  }).unwrap();
+                  setBanner({ tone: 'ok', text: 'Refund approved cleanly.' });
+                } else {
+                  const ref = payoutRefMap[refundConfirm.refundId]?.trim();
+                  await executeRefund({
+                    tenantId: resolvedTenantId,
+                    refundId: refundConfirm.refundId,
+                    body: { ...(ref ? { providerReference: ref } : {}) },
+                  }).unwrap();
+                  setBanner({ tone: 'ok', text: 'Refund payout executed.' });
+                }
+              } catch (err) {
+                setBanner({ tone: 'err', text: errMsg(err) });
+              } finally {
+                setRefundConfirm(null);
+              }
+            }}
+          />
         </div>
       ) : null}
     </StateBoundary>

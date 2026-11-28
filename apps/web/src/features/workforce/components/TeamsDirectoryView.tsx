@@ -9,18 +9,19 @@ import {
   Card,
   CardContent,
   Checkbox,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   FormField,
   Input,
   Label,
   PageHeader,
   PaginationBar,
   SelectField,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
   StateBoundary,
   StatusBadge,
 } from '@operix/ui';
@@ -236,140 +237,144 @@ export function TeamsDirectoryView() {
         ) : null}
       </StateBoundary>
 
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Create Operational Team</DialogTitle>
-            <DialogDescription>
+      <Sheet open={createOpen} onOpenChange={setCreateOpen}>
+        <SheetContent side="right">
+          <SheetHeader>
+            <SheetTitle>Create Operational Team</SheetTitle>
+            <SheetDescription>
               Teams share workload visibility and grant client access via team_client_assignments.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleCreateTeam} className="space-y-3">
-            <FormField label="Team Name">
-              <Input
-                required
-                value={teamName}
-                onChange={(e) => setTeamName(e.target.value)}
-                placeholder="Chattogram COD Desk"
-              />
-            </FormField>
-            <FormField label="Team Lead" htmlFor="create-team-lead">
-              <SelectField
-                id="create-team-lead"
-                aria-label="Team Lead"
-                value={leadUserId}
-                onValueChange={setLeadUserId}
-                options={[
-                  { value: '', label: 'Select Lead (Optional)' },
-                  ...employees
-                    .filter((e) => e.employmentStatus === 'ACTIVE')
-                    .map((emp) => ({
-                      value: emp.userId,
-                      label: `${emp.fullName} (${emp.employeeCode})`,
-                    })),
-                ]}
-              />
-            </FormField>
-            <DialogFooter>
+            </SheetDescription>
+          </SheetHeader>
+          <form onSubmit={handleCreateTeam} className="flex flex-1 flex-col">
+            <SheetBody className="space-y-3">
+              <FormField label="Team Name">
+                <Input
+                  required
+                  value={teamName}
+                  onChange={(e) => setTeamName(e.target.value)}
+                  placeholder="Chattogram COD Desk"
+                />
+              </FormField>
+              <FormField label="Team Lead" htmlFor="create-team-lead">
+                <SelectField
+                  id="create-team-lead"
+                  aria-label="Team Lead"
+                  value={leadUserId}
+                  onValueChange={setLeadUserId}
+                  options={[
+                    { value: '', label: 'Select Lead (Optional)' },
+                    ...employees
+                      .filter((e) => e.employmentStatus === 'ACTIVE')
+                      .map((emp) => ({
+                        value: emp.userId,
+                        label: `${emp.fullName} (${emp.employeeCode})`,
+                      })),
+                  ]}
+                />
+              </FormField>
+            </SheetBody>
+            <SheetFooter>
               <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit" disabled={createState.isLoading}>
                 {createState.isLoading ? 'Creating...' : 'Create Team'}
               </Button>
-            </DialogFooter>
+            </SheetFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
 
-      <Dialog open={Boolean(editTeam)} onOpenChange={(o) => !o && setEditTeam(null)}>
-        <DialogContent className="max-w-xl">
-          <DialogHeader>
-            <DialogTitle>Manage Team Roster · {editTeam?.name}</DialogTitle>
-            <DialogDescription>
+      <Sheet open={Boolean(editTeam)} onOpenChange={(o) => !o && setEditTeam(null)}>
+        <SheetContent side="right" className="max-w-xl">
+          <SheetHeader>
+            <SheetTitle>Manage Team Roster · {editTeam?.name}</SheetTitle>
+            <SheetDescription>
               Members of active teams inherit access to every assigned client organization.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleSaveRoster} className="space-y-3">
-            <FormField label="Team Lead" htmlFor="edit-team-lead">
-              <SelectField
-                id="edit-team-lead"
-                aria-label="Team Lead"
-                value={editLeadUserId}
-                onValueChange={setEditLeadUserId}
-                options={[
-                  { value: '', label: 'Unassigned' },
-                  ...employees.map((emp) => ({
-                    value: emp.userId,
-                    label: `${emp.fullName} (${emp.employeeCode})`,
-                  })),
-                ]}
-              />
-            </FormField>
+            </SheetDescription>
+          </SheetHeader>
+          <form onSubmit={handleSaveRoster} className="flex flex-1 flex-col">
+            <SheetBody className="space-y-3">
+              <FormField label="Team Lead" htmlFor="edit-team-lead">
+                <SelectField
+                  id="edit-team-lead"
+                  aria-label="Team Lead"
+                  value={editLeadUserId}
+                  onValueChange={setEditLeadUserId}
+                  options={[
+                    { value: '', label: 'Unassigned' },
+                    ...employees.map((emp) => ({
+                      value: emp.userId,
+                      label: `${emp.fullName} (${emp.employeeCode})`,
+                    })),
+                  ]}
+                />
+              </FormField>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <div className="text-xs font-medium">Staff Members ({selectedEmpIds.size})</div>
-                <div className="max-h-56 space-y-1.5 overflow-y-auto rounded-xl bg-muted/45 p-2.5">
-                  {employees.map((emp) => (
-                    <Label
-                      key={emp.id}
-                      className="flex cursor-pointer items-center gap-2 text-xs font-normal text-foreground"
-                    >
-                      <Checkbox
-                        checked={selectedEmpIds.has(emp.id)}
-                        onCheckedChange={(checked) => {
-                          setSelectedEmpIds((prev) => {
-                            const next = new Set(prev);
-                            if (checked === true) next.add(emp.id);
-                            else next.delete(emp.id);
-                            return next;
-                          });
-                        }}
-                      />
-                      <span>{emp.fullName}</span>
-                    </Label>
-                  ))}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <div className="text-xs font-medium">Staff Members ({selectedEmpIds.size})</div>
+                  <div className="max-h-64 space-y-1.5 overflow-y-auto rounded-xl bg-muted/45 p-2.5">
+                    {employees.map((emp) => (
+                      <Label
+                        key={emp.id}
+                        className="flex cursor-pointer items-center gap-2 text-xs font-normal text-foreground"
+                      >
+                        <Checkbox
+                          checked={selectedEmpIds.has(emp.id)}
+                          onCheckedChange={(checked) => {
+                            setSelectedEmpIds((prev) => {
+                              const next = new Set(prev);
+                              if (checked === true) next.add(emp.id);
+                              else next.delete(emp.id);
+                              return next;
+                            });
+                          }}
+                        />
+                        <span>{emp.fullName}</span>
+                      </Label>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="text-xs font-medium">Assigned Clients ({selectedTenantIds.size})</div>
+                  <div className="max-h-64 space-y-1.5 overflow-y-auto rounded-xl bg-muted/45 p-2.5">
+                    {tenants.map((t) => (
+                      <Label
+                        key={t.id}
+                        className="flex cursor-pointer items-center gap-2 text-xs font-normal text-foreground"
+                      >
+                        <Checkbox
+                          checked={selectedTenantIds.has(t.id)}
+                          onCheckedChange={(checked) => {
+                            setSelectedTenantIds((prev) => {
+                              const next = new Set(prev);
+                              if (checked === true) next.add(t.id);
+                              else next.delete(t.id);
+                              return next;
+                            });
+                          }}
+                        />
+                        <span>{t.name}</span>
+                      </Label>
+                    ))}
+                  </div>
                 </div>
               </div>
+            </SheetBody>
 
-              <div className="space-y-1.5">
-                <div className="text-xs font-medium">Assigned Clients ({selectedTenantIds.size})</div>
-                <div className="max-h-56 space-y-1.5 overflow-y-auto rounded-xl bg-muted/45 p-2.5">
-                  {tenants.map((t) => (
-                    <Label
-                      key={t.id}
-                      className="flex cursor-pointer items-center gap-2 text-xs font-normal text-foreground"
-                    >
-                      <Checkbox
-                        checked={selectedTenantIds.has(t.id)}
-                        onCheckedChange={(checked) => {
-                          setSelectedTenantIds((prev) => {
-                            const next = new Set(prev);
-                            if (checked === true) next.add(t.id);
-                            else next.delete(t.id);
-                            return next;
-                          });
-                        }}
-                      />
-                      <span>{t.name}</span>
-                    </Label>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <DialogFooter>
+            <SheetFooter>
               <Button type="button" variant="outline" onClick={() => setEditTeam(null)}>
                 Cancel
               </Button>
               <Button type="submit" disabled={putState.isLoading}>
                 {putState.isLoading ? 'Saving...' : 'Save Roster & Client Scope'}
               </Button>
-            </DialogFooter>
+            </SheetFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

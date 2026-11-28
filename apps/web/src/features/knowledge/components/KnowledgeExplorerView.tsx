@@ -17,18 +17,19 @@ import {
   Card,
   CardContent,
   Checkbox,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   FormField,
   Input,
   Label,
   PageHeader,
   PaginationBar,
   SelectField,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
   StateBoundary,
   StatusBadge,
   Textarea,
@@ -409,128 +410,130 @@ export function KnowledgeExplorerView() {
         </Card>
       ) : null}
 
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Create Knowledge Article / SOP</DialogTitle>
-            <DialogDescription>
+      <Sheet open={createOpen} onOpenChange={setCreateOpen}>
+        <SheetContent side="right" className="max-w-2xl">
+          <SheetHeader>
+            <SheetTitle>Create Knowledge Article / SOP</SheetTitle>
+            <SheetDescription>
               Markdown is sanitized safely against XSS and indexed automatically for Bangla/English
               search.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleCreate} className="space-y-3 text-xs">
-            <div className="grid gap-3 md:grid-cols-2">
-              <FormField label="Visibility" htmlFor="kb-create-visibility">
-                <SelectField
-                  id="kb-create-visibility"
-                  value={visibility}
-                  onValueChange={(v) => {
-                    setVisibility(v as KnowledgeVisibility);
-                    setCategoryId('');
-                  }}
-                  options={[
-                    ...(isStaff
-                      ? [{ value: 'INTERNAL_ONLY', label: 'INTERNAL_ONLY (Staff SOP)' }]
-                      : []),
-                    { value: 'TENANT_SHARED', label: 'TENANT_SHARED (Seller FAQ)' },
-                  ]}
-                />
-              </FormField>
-              <FormField label="Category" htmlFor="kb-create-category">
-                <SelectField
-                  id="kb-create-category"
-                  value={categoryId || filteredCatsForVisibility[0]?.id || ''}
-                  onValueChange={setCategoryId}
-                  options={
-                    filteredCatsForVisibility.length === 0
-                      ? [{ value: '', label: 'No category for this scope' }]
-                      : filteredCatsForVisibility.map((c) => ({
-                          value: c.id,
-                          label: c.name,
-                        }))
-                  }
-                />
-              </FormField>
-            </div>
-            <div className="grid gap-3 md:grid-cols-3">
-              <FormField label="Article Title" htmlFor="kb-create-title" className="md:col-span-2">
-                <Input
-                  id="kb-create-title"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Steadfast Parcel Handover & Return SOP"
+            </SheetDescription>
+          </SheetHeader>
+          <form onSubmit={handleCreate} className="flex flex-1 flex-col text-xs">
+            <SheetBody className="space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FormField label="Visibility" htmlFor="kb-create-visibility">
+                  <SelectField
+                    id="kb-create-visibility"
+                    value={visibility}
+                    onValueChange={(v) => {
+                      setVisibility(v as KnowledgeVisibility);
+                      setCategoryId('');
+                    }}
+                    options={[
+                      ...(isStaff
+                        ? [{ value: 'INTERNAL_ONLY', label: 'INTERNAL_ONLY (Staff SOP)' }]
+                        : []),
+                      { value: 'TENANT_SHARED', label: 'TENANT_SHARED (Seller FAQ)' },
+                    ]}
+                  />
+                </FormField>
+                <FormField label="Category" htmlFor="kb-create-category">
+                  <SelectField
+                    id="kb-create-category"
+                    value={categoryId || filteredCatsForVisibility[0]?.id || ''}
+                    onValueChange={setCategoryId}
+                    options={
+                      filteredCatsForVisibility.length === 0
+                        ? [{ value: '', label: 'No category for this scope' }]
+                        : filteredCatsForVisibility.map((c) => ({
+                            value: c.id,
+                            label: c.name,
+                          }))
+                    }
+                  />
+                </FormField>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <FormField label="Article Title" htmlFor="kb-create-title" className="sm:col-span-2">
+                  <Input
+                    id="kb-create-title"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="Steadfast Parcel Handover & Return SOP"
+                    required
+                  />
+                </FormField>
+                <FormField label="Status" htmlFor="kb-create-status">
+                  <SelectField
+                    id="kb-create-status"
+                    value={status}
+                    onValueChange={(v) => setStatus(v as KnowledgeArticleStatus)}
+                    options={[
+                      { value: 'PUBLISHED', label: 'PUBLISHED' },
+                      { value: 'DRAFT', label: 'DRAFT' },
+                    ]}
+                  />
+                </FormField>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FormField label="Tags (comma-separated)" htmlFor="kb-create-tags">
+                  <Input
+                    id="kb-create-tags"
+                    value={tagsInput}
+                    onChange={(e) => setTagsInput(e.target.value)}
+                    placeholder="courier, cod, dhaka"
+                  />
+                </FormField>
+                <FormField label="Review Due Date (optional)" htmlFor="kb-create-review-due">
+                  <Input
+                    id="kb-create-review-due"
+                    type="date"
+                    value={reviewDueAt}
+                    onChange={(e) => setReviewDueAt(e.target.value)}
+                  />
+                </FormField>
+              </div>
+              {visibility === 'INTERNAL_ONLY' ? (
+                <Label htmlFor="kb-create-requires-ack" className="flex cursor-pointer items-center gap-2">
+                  <Checkbox
+                    id="kb-create-requires-ack"
+                    checked={requiresAck}
+                    onCheckedChange={(checked) => setRequiresAck(Boolean(checked))}
+                  />
+                  <span>Require mandatory staff read acknowledgment</span>
+                </Label>
+              ) : null}
+              <FormField label="Markdown Body" htmlFor="kb-create-body">
+                <Textarea
+                  id="kb-create-body"
+                  rows={5}
+                  value={bodyMarkdown}
+                  onChange={(e) => setBodyMarkdown(e.target.value)}
+                  placeholder="## Standard Procedure&#10;- Verify parcel seal..."
                   required
                 />
               </FormField>
-              <FormField label="Status" htmlFor="kb-create-status">
-                <SelectField
-                  id="kb-create-status"
-                  value={status}
-                  onValueChange={(v) => setStatus(v as KnowledgeArticleStatus)}
-                  options={[
-                    { value: 'PUBLISHED', label: 'PUBLISHED' },
-                    { value: 'DRAFT', label: 'DRAFT' },
-                  ]}
-                />
-              </FormField>
-            </div>
-            <div className="grid gap-3 md:grid-cols-2">
-              <FormField label="Tags (comma-separated)" htmlFor="kb-create-tags">
-                <Input
-                  id="kb-create-tags"
-                  value={tagsInput}
-                  onChange={(e) => setTagsInput(e.target.value)}
-                  placeholder="courier, cod, dhaka"
-                />
-              </FormField>
-              <FormField label="Review Due Date (optional)" htmlFor="kb-create-review-due">
-                <Input
-                  id="kb-create-review-due"
-                  type="date"
-                  value={reviewDueAt}
-                  onChange={(e) => setReviewDueAt(e.target.value)}
-                />
-              </FormField>
-            </div>
-            {visibility === 'INTERNAL_ONLY' ? (
-              <Label htmlFor="kb-create-requires-ack" className="cursor-pointer gap-2">
-                <Checkbox
-                  id="kb-create-requires-ack"
-                  checked={requiresAck}
-                  onCheckedChange={(checked) => setRequiresAck(Boolean(checked))}
-                />
-                <span>Require mandatory staff read acknowledgment</span>
-              </Label>
-            ) : null}
-            <FormField label="Markdown Body" htmlFor="kb-create-body">
-              <Textarea
-                id="kb-create-body"
-                rows={5}
-                value={bodyMarkdown}
-                onChange={(e) => setBodyMarkdown(e.target.value)}
-                placeholder="## Standard Procedure&#10;- Verify parcel seal..."
-                required
-              />
-            </FormField>
-            {bodyMarkdown.trim() ? (
-              <div className="rounded-xl bg-muted/45 p-2.5">
-                <p className="mb-1 text-[10px] font-semibold uppercase text-muted-foreground">
-                  Sanitized Preview
-                </p>
-                <SafeMarkdownPreview markdown={bodyMarkdown} />
-              </div>
-            ) : null}
-            <DialogFooter>
+              {bodyMarkdown.trim() ? (
+                <div className="rounded-xl bg-muted/45 p-2.5">
+                  <p className="mb-1 text-[10px] font-semibold uppercase text-muted-foreground">
+                    Sanitized Preview
+                  </p>
+                  <SafeMarkdownPreview markdown={bodyMarkdown} />
+                </div>
+              ) : null}
+            </SheetBody>
+            <SheetFooter>
               <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit" disabled={createState.isLoading}>
                 {createState.isLoading ? 'Saving...' : 'Save Article'}
               </Button>
-            </DialogFooter>
+            </SheetFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

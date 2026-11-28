@@ -15,17 +15,18 @@ import {
   Button,
   DataTable,
   type DataTableColumn,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
   Input,
   Label,
   PageHeader,
   SelectField,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
   StatusBadge,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
@@ -137,82 +138,84 @@ export function ClientsDirectoryView() {
         description="Manage seller tenant lifecycles, onboarding gates, and dedicated staff assignments."
         actions={
           permSet.has('clients.create') ? (
-            <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-              <DialogTrigger asChild>
+            <Sheet open={modalOpen} onOpenChange={setModalOpen}>
+              <SheetTrigger asChild>
                 <Button size="sm">
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Provision Client</span>
                 </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Direct Client Provisioning</DialogTitle>
-                  <DialogDescription>
+              </SheetTrigger>
+              <SheetContent side="right" className="max-w-lg">
+                <SheetHeader>
+                  <SheetTitle>Direct Client Provisioning</SheetTitle>
+                  <SheetDescription>
                     Creates isolated tenant, starter checklist, subscription, and Client Owner invite.
-                  </DialogDescription>
-                </DialogHeader>
-                <form onSubmit={form.handleSubmit(handleCreate)} className="space-y-3">
-                  {submitErr ? (
-                    <div className="rounded-xl border-0 bg-rose-50/80 px-3 py-2 text-xs text-rose-700">
-                      {submitErr}
+                  </SheetDescription>
+                </SheetHeader>
+                <form onSubmit={form.handleSubmit(handleCreate)} className="flex flex-1 flex-col">
+                  <SheetBody className="space-y-3">
+                    {submitErr ? (
+                      <div className="rounded-xl border-0 bg-rose-50/80 px-3 py-2 text-xs text-rose-700">
+                        {submitErr}
+                      </div>
+                    ) : null}
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="space-y-1">
+                        <Label htmlFor="dir-name">Organization Name</Label>
+                        <Input id="dir-name" {...form.register('name')} placeholder="Sylhet Craft Store" />
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="dir-slug">Slug</Label>
+                        <Input id="dir-slug" {...form.register('slug')} placeholder="sylhet-craft-store" />
+                      </div>
                     </div>
-                  ) : null}
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="space-y-1">
-                      <Label htmlFor="dir-name">Organization Name</Label>
-                      <Input id="dir-name" {...form.register('name')} placeholder="Sylhet Craft Store" />
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="space-y-1">
+                        <Label htmlFor="dir-owner-name">Owner Name</Label>
+                        <Input id="dir-owner-name" {...form.register('ownerFullName')} />
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="dir-owner-email">Owner Email</Label>
+                        <Input id="dir-owner-email" type="email" {...form.register('ownerEmail')} />
+                      </div>
                     </div>
-                    <div className="space-y-1">
-                      <Label htmlFor="dir-slug">Slug</Label>
-                      <Input id="dir-slug" {...form.register('slug')} placeholder="sylhet-craft-store" />
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="space-y-1">
+                        <Label htmlFor="dir-niche">Niche</Label>
+                        <Input id="dir-niche" {...form.register('niche')} placeholder="Apparel, Cosmetics..." />
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="dir-plan">Plan</Label>
+                        <Controller
+                          control={form.control}
+                          name="planId"
+                          render={({ field }) => (
+                            <SelectField
+                              id="dir-plan"
+                              value={field.value ?? ''}
+                              onValueChange={field.onChange}
+                              placeholder="Select plan..."
+                              options={(plansQuery.data?.data ?? []).map((p) => ({
+                                value: p.id,
+                                label: p.name,
+                              }))}
+                            />
+                          )}
+                        />
+                      </div>
                     </div>
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="space-y-1">
-                      <Label htmlFor="dir-owner-name">Owner Name</Label>
-                      <Input id="dir-owner-name" {...form.register('ownerFullName')} />
-                    </div>
-                    <div className="space-y-1">
-                      <Label htmlFor="dir-owner-email">Owner Email</Label>
-                      <Input id="dir-owner-email" type="email" {...form.register('ownerEmail')} />
-                    </div>
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="space-y-1">
-                      <Label htmlFor="dir-niche">Niche</Label>
-                      <Input id="dir-niche" {...form.register('niche')} placeholder="Apparel, Cosmetics..." />
-                    </div>
-                    <div className="space-y-1">
-                      <Label htmlFor="dir-plan">Plan</Label>
-                      <Controller
-                        control={form.control}
-                        name="planId"
-                        render={({ field }) => (
-                          <SelectField
-                            id="dir-plan"
-                            value={field.value ?? ''}
-                            onValueChange={field.onChange}
-                            placeholder="Select plan..."
-                            options={(plansQuery.data?.data ?? []).map((p) => ({
-                              value: p.id,
-                              label: p.name,
-                            }))}
-                          />
-                        )}
-                      />
-                    </div>
-                  </div>
-                  <DialogFooter>
-                    <Button variant="outline" size="sm" onClick={() => setModalOpen(false)}>
+                  </SheetBody>
+                  <SheetFooter>
+                    <Button type="button" variant="outline" size="sm" onClick={() => setModalOpen(false)}>
                       Cancel
                     </Button>
                     <Button type="submit" size="sm" disabled={isCreating}>
                       {isCreating ? 'Creating...' : 'Create Client'}
                     </Button>
-                  </DialogFooter>
+                  </SheetFooter>
                 </form>
-              </DialogContent>
-            </Dialog>
+              </SheetContent>
+            </Sheet>
           ) : null
         }
       />

@@ -11,17 +11,18 @@ import {
   CardHeader,
   CardTitle,
   DataTable,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   FormField,
   Input,
   PageHeader,
   PermissionGate,
   SelectField,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
   StateBoundary,
   StatusBadge,
   type DataTableColumn,
@@ -341,157 +342,161 @@ export function InvoicesWorkspaceView() {
           </CardContent>
         </Card>
 
-        <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Create SaaS Draft Invoice</DialogTitle>
-              <DialogDescription>
+        <Sheet open={createOpen} onOpenChange={setCreateOpen}>
+          <SheetContent side="right">
+            <SheetHeader>
+              <SheetTitle>Create SaaS Draft Invoice</SheetTitle>
+              <SheetDescription>
                 Line items remain editable only while in DRAFT status. Issuing locks line items and creates an immutable PDF.
-              </DialogDescription>
-            </DialogHeader>
-            <form onSubmit={(e) => void handleCreate(e)} className="space-y-3">
-              <FormField label="Client Workspace" htmlFor="inv-tenant">
-                <SelectField
-                  id="inv-tenant"
-                  value={tenantId}
-                  onValueChange={setTenantId}
-                  options={[
-                    { value: '', label: 'Select client...' },
-                    ...clients.map((c) => ({
-                      value: c.id,
-                      label: `${c.name} (${c.slug})`,
-                    })),
-                  ]}
-                />
-              </FormField>
-              <FormField label="Line Item Description" htmlFor="inv-description">
-                <Input
-                  id="inv-description"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  required
-                />
-              </FormField>
-              <div className="grid grid-cols-3 gap-2">
-                <FormField label="Qty" htmlFor="inv-qty">
+              </SheetDescription>
+            </SheetHeader>
+            <form onSubmit={(e) => void handleCreate(e)} className="flex flex-1 flex-col">
+              <SheetBody className="space-y-3">
+                <FormField label="Client Workspace" htmlFor="inv-tenant">
+                  <SelectField
+                    id="inv-tenant"
+                    value={tenantId}
+                    onValueChange={setTenantId}
+                    options={[
+                      { value: '', label: 'Select client...' },
+                      ...clients.map((c) => ({
+                        value: c.id,
+                        label: `${c.name} (${c.slug})`,
+                      })),
+                    ]}
+                  />
+                </FormField>
+                <FormField label="Line Item Description" htmlFor="inv-description">
                   <Input
-                    id="inv-qty"
-                    type="number"
-                    min="1"
-                    value={quantity}
-                    onChange={(e) => setQuantity(e.target.value)}
+                    id="inv-description"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
                     required
                   />
                 </FormField>
-                <FormField label="Unit Price (BDT)" htmlFor="inv-unit-price">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  <FormField label="Qty" htmlFor="inv-qty">
+                    <Input
+                      id="inv-qty"
+                      type="number"
+                      min="1"
+                      value={quantity}
+                      onChange={(e) => setQuantity(e.target.value)}
+                      required
+                    />
+                  </FormField>
+                  <FormField label="Unit Price (BDT)" htmlFor="inv-unit-price">
+                    <Input
+                      id="inv-unit-price"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={unitPriceBdt}
+                      onChange={(e) => setUnitPriceBdt(e.target.value)}
+                      required
+                    />
+                  </FormField>
+                  <FormField label="Discount (BDT)" htmlFor="inv-discount">
+                    <Input
+                      id="inv-discount"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={discountBdt}
+                      onChange={(e) => setDiscountBdt(e.target.value)}
+                    />
+                  </FormField>
+                </div>
+                <FormField label="Due Date" htmlFor="inv-due-date">
                   <Input
-                    id="inv-unit-price"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={unitPriceBdt}
-                    onChange={(e) => setUnitPriceBdt(e.target.value)}
+                    id="inv-due-date"
+                    type="date"
+                    value={dueDate}
+                    onChange={(e) => setDueDate(e.target.value)}
                     required
                   />
                 </FormField>
-                <FormField label="Discount (BDT)" htmlFor="inv-discount">
-                  <Input
-                    id="inv-discount"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={discountBdt}
-                    onChange={(e) => setDiscountBdt(e.target.value)}
-                  />
-                </FormField>
-              </div>
-              <FormField label="Due Date" htmlFor="inv-due-date">
-                <Input
-                  id="inv-due-date"
-                  type="date"
-                  value={dueDate}
-                  onChange={(e) => setDueDate(e.target.value)}
-                  required
-                />
-              </FormField>
-              <DialogFooter>
+              </SheetBody>
+              <SheetFooter>
                 <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
                   Cancel
                 </Button>
                 <Button type="submit" disabled={creating}>
                   {creating ? 'Creating...' : 'Save Draft'}
                 </Button>
-              </DialogFooter>
+              </SheetFooter>
             </form>
-          </DialogContent>
-        </Dialog>
+          </SheetContent>
+        </Sheet>
 
-        <Dialog open={Boolean(adjInvoice)} onOpenChange={(open) => !open && setAdjInvoice(null)}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Record Formal Adjustment (Credit / Debit Note)</DialogTitle>
-              <DialogDescription>
+        <Sheet open={Boolean(adjInvoice)} onOpenChange={(open) => !open && setAdjInvoice(null)}>
+          <SheetContent side="right">
+            <SheetHeader>
+              <SheetTitle>Record Formal Adjustment (Credit / Debit Note)</SheetTitle>
+              <SheetDescription>
                 Issued invoice {adjInvoice?.invoiceNumber} cannot be edited directly. Maker-checker requires a distinct approver.
-              </DialogDescription>
-            </DialogHeader>
-            <form onSubmit={(e) => void handleAdjustment(e)} className="space-y-3">
-              <FormField label="Adjustment Type" htmlFor="adj-type">
-                <SelectField
-                  id="adj-type"
-                  value={adjType}
-                  onValueChange={(v) => setAdjType(v as FinancialAdjustmentType)}
-                  options={[
-                    { value: 'CREDIT_NOTE', label: 'CREDIT_NOTE (Reduce due)' },
-                    { value: 'DEBIT_NOTE', label: 'DEBIT_NOTE (Add charge)' },
-                    { value: 'WAIVER', label: 'WAIVER (Fee waiver)' },
-                  ]}
-                />
-              </FormField>
-              <FormField label="Amount (BDT)" htmlFor="adj-amount">
-                <Input
-                  id="adj-amount"
-                  type="number"
-                  min="1"
-                  step="0.01"
-                  value={adjAmountBdt}
-                  onChange={(e) => setAdjAmountBdt(e.target.value)}
-                  required
-                />
-              </FormField>
-              <FormField label="Second Approver (Maker-Checker)" htmlFor="adj-approver">
-                <SelectField
-                  id="adj-approver"
-                  value={approverId}
-                  onValueChange={setApproverId}
-                  options={[
-                    { value: '', label: 'Select distinct approver...' },
-                    ...approvers.map((a) => ({
-                      value: a.userId,
-                      label: `${a.fullName} (${a.roleCodes.join(', ')})`,
-                    })),
-                  ]}
-                />
-              </FormField>
-              <FormField label="Audit Reason" htmlFor="adj-reason">
-                <Input
-                  id="adj-reason"
-                  value={adjReason}
-                  onChange={(e) => setAdjReason(e.target.value)}
-                  placeholder="Overage adjustment per SLA review"
-                  required
-                />
-              </FormField>
-              <DialogFooter>
+              </SheetDescription>
+            </SheetHeader>
+            <form onSubmit={(e) => void handleAdjustment(e)} className="flex flex-1 flex-col">
+              <SheetBody className="space-y-3">
+                <FormField label="Adjustment Type" htmlFor="adj-type">
+                  <SelectField
+                    id="adj-type"
+                    value={adjType}
+                    onValueChange={(v) => setAdjType(v as FinancialAdjustmentType)}
+                    options={[
+                      { value: 'CREDIT_NOTE', label: 'CREDIT_NOTE (Reduce due)' },
+                      { value: 'DEBIT_NOTE', label: 'DEBIT_NOTE (Add charge)' },
+                      { value: 'WAIVER', label: 'WAIVER (Fee waiver)' },
+                    ]}
+                  />
+                </FormField>
+                <FormField label="Amount (BDT)" htmlFor="adj-amount">
+                  <Input
+                    id="adj-amount"
+                    type="number"
+                    min="1"
+                    step="0.01"
+                    value={adjAmountBdt}
+                    onChange={(e) => setAdjAmountBdt(e.target.value)}
+                    required
+                  />
+                </FormField>
+                <FormField label="Second Approver (Maker-Checker)" htmlFor="adj-approver">
+                  <SelectField
+                    id="adj-approver"
+                    value={approverId}
+                    onValueChange={setApproverId}
+                    options={[
+                      { value: '', label: 'Select distinct approver...' },
+                      ...approvers.map((a) => ({
+                        value: a.userId,
+                        label: `${a.fullName} (${a.roleCodes.join(', ')})`,
+                      })),
+                    ]}
+                  />
+                </FormField>
+                <FormField label="Audit Reason" htmlFor="adj-reason">
+                  <Input
+                    id="adj-reason"
+                    value={adjReason}
+                    onChange={(e) => setAdjReason(e.target.value)}
+                    placeholder="Overage adjustment per SLA review"
+                    required
+                  />
+                </FormField>
+              </SheetBody>
+              <SheetFooter>
                 <Button type="button" variant="outline" onClick={() => setAdjInvoice(null)}>
                   Cancel
                 </Button>
                 <Button type="submit" disabled={adjusting}>
                   {adjusting ? 'Recording...' : 'Apply Adjustment'}
                 </Button>
-              </DialogFooter>
+              </SheetFooter>
             </form>
-          </DialogContent>
-        </Dialog>
+          </SheetContent>
+        </Sheet>
       </div>
     </StateBoundary>
   );

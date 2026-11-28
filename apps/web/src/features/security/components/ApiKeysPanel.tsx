@@ -16,6 +16,7 @@ import {
   CardHeader,
   CardTitle,
   Checkbox,
+  ConfirmDialog,
   Input,
   Label,
   PaginationBar,
@@ -58,6 +59,7 @@ export function ApiKeysPanel({ tenantId }: { tenantId?: string }) {
   const [createdKey, setCreatedKey] = useState<ApiKeyCreatedDto | null>(null);
   const [copiedSecret, setCopiedSecret] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [revokeTarget, setRevokeTarget] = useState<{ id: string; name: string } | null>(null);
   const { page, setPage, search, debouncedSearch, setSearch, sortBy, sortOrder, sorting } =
     useTableQueryState({
       initialSortBy: 'createdAt',
@@ -376,7 +378,7 @@ export function ApiKeysPanel({ tenantId }: { tenantId?: string }) {
                       size="sm"
                       variant="outline"
                       disabled={isRevoking}
-                      onClick={() => void handleRevoke(row.id)}
+                      onClick={() => setRevokeTarget({ id: row.id, name: row.name })}
                     >
                       <Trash2 className="h-3.5 w-3.5 text-rose-600" aria-hidden="true" />
                       <span>Revoke</span>
@@ -399,6 +401,21 @@ export function ApiKeysPanel({ tenantId }: { tenantId?: string }) {
           </StateBoundary>
         </CardContent>
       </Card>
+
+      <ConfirmDialog
+        open={Boolean(revokeTarget)}
+        onOpenChange={(open) => !open && setRevokeTarget(null)}
+        title={`Revoke API key "${revokeTarget?.name ?? ''}"?`}
+        description="External integrations using this Bearer token will fail authentication immediately."
+        confirmLabel="Revoke API Key"
+        variant="destructive"
+        isSubmitting={isRevoking}
+        onConfirm={async () => {
+          if (!revokeTarget) return;
+          await handleRevoke(revokeTarget.id);
+          setRevokeTarget(null);
+        }}
+      />
     </div>
   );
 }

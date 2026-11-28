@@ -5,13 +5,14 @@ import { Download, FileSpreadsheet, Loader2, RefreshCw } from 'lucide-react';
 import type { ReportExportFormat, ReportGroupBy, ReportKey } from '@operix/contracts';
 import {
   Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
   FormField,
   SelectField,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
   StatusBadge,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
@@ -82,21 +83,21 @@ export function ExportDrawer({
   }
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => (!isOpen ? onClose() : undefined)}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+    <Sheet open={open} onOpenChange={(isOpen) => (!isOpen ? onClose() : undefined)}>
+      <SheetContent side="right" className="max-w-xl">
+        <SheetHeader>
+          <SheetTitle className="flex items-center gap-2">
             <FileSpreadsheet className="h-4 w-4 text-primary" />
             Async Report Exports (CSV UTF-8 BOM / XLSX / PDF)
-          </DialogTitle>
-          <DialogDescription>
+          </SheetTitle>
+          <SheetDescription>
             Large reports stream asynchronously in BullMQ without locking the UI and expire cleanly after 24 hours.
-          </DialogDescription>
-        </DialogHeader>
+          </SheetDescription>
+        </SheetHeader>
 
-        <div className="space-y-4">
-          <div className="grid gap-3 rounded-xl bg-muted/45 p-3.5 sm:grid-cols-3">
-            <div className="text-xs">
+        <SheetBody className="space-y-4">
+          <div className="grid gap-3 rounded-xl bg-muted/45 p-3.5 sm:grid-cols-2">
+            <div className="text-xs sm:col-span-2">
               <span className="text-muted-foreground">Dataset & Window</span>
               <div className="mt-1 font-medium text-foreground">
                 {reportKey.toUpperCase()} · {dateFrom} → {dateTo}
@@ -118,10 +119,11 @@ export function ExportDrawer({
               />
             </FormField>
 
-            <div className="flex items-end justify-end">
+            <div className="flex items-end sm:justify-end">
               <Button
                 type="button"
                 size="sm"
+                className="w-full sm:w-auto"
                 disabled={isRequesting}
                 onClick={() => void handleTriggerExport()}
               >
@@ -164,7 +166,7 @@ export function ExportDrawer({
             </Button>
           </div>
 
-          <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
+          <div className="space-y-2">
             {exportsList.length === 0 ? (
               <p className="rounded-xl bg-muted/45 p-3.5 text-xs text-muted-foreground">
                 No exports requested yet. Pick CSV, XLSX, or PDF above to trigger an async export.
@@ -214,8 +216,8 @@ export function ExportDrawer({
               ))
             )}
           </div>
-        </div>
-      </DialogContent>
-    </Dialog>
+        </SheetBody>
+      </SheetContent>
+    </Sheet>
   );
 }

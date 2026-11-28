@@ -7,14 +7,15 @@ import {
   Button,
   DataTable,
   type DataTableColumn,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
   Input,
   PageHeader,
   SelectField,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
 } from '@operix/ui';
 import { Eye, RefreshCw } from 'lucide-react';
 import { parseRtkError } from '../../../lib/auth-routing';
@@ -189,32 +190,34 @@ export function PlatformSecurityEventsView() {
         }
       />
 
-      <Dialog
+      <Sheet
         open={Boolean(selected)}
         onOpenChange={(open) => {
           if (!open) setSelected(null);
         }}
       >
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Security Event Metadata</DialogTitle>
-            <DialogDescription className="font-mono text-[11px]">
+        <SheetContent side="right" className="max-w-xl">
+          <SheetHeader>
+            <SheetTitle>Security Event Metadata</SheetTitle>
+            <SheetDescription className="font-mono text-[11px]">
               {selected?.eventType} · {selected?.severity}
-            </DialogDescription>
-          </DialogHeader>
-          <pre className="max-h-96 overflow-auto rounded-xl bg-muted/45 p-3 font-mono text-[11px]">
-            {JSON.stringify(
-              {
-                ipAddress: selected?.ipAddress,
-                userAgent: selected?.userAgent,
-                details: selected?.details ?? {},
-              },
-              null,
-              2,
-            )}
-          </pre>
-        </DialogContent>
-      </Dialog>
+            </SheetDescription>
+          </SheetHeader>
+          <SheetBody>
+            <pre className="overflow-auto whitespace-pre-wrap break-all rounded-xl bg-muted/45 p-3 font-mono text-[11px]">
+              {JSON.stringify(
+                {
+                  ipAddress: selected?.ipAddress,
+                  userAgent: selected?.userAgent,
+                  details: selected?.details ?? {},
+                },
+                null,
+                2,
+              )}
+            </pre>
+          </SheetBody>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

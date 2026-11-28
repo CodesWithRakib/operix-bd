@@ -14,17 +14,18 @@ import {
   Badge,
   Button,
   DataTable,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   Input,
   Label,
   PageHeader,
   PermissionGate,
   SelectField,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
   StatCard,
   StatusBadge,
   type DataTableColumn,
@@ -339,167 +340,171 @@ export function CampaignsView() {
         }
       />
 
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>New Acquisition Campaign</DialogTitle>
-            <DialogDescription>
+      <Sheet open={createOpen} onOpenChange={setCreateOpen}>
+        <SheetContent side="right">
+          <SheetHeader>
+            <SheetTitle>New Acquisition Campaign</SheetTitle>
+            <SheetDescription>
               Budget and spend values are entered in BDT and stored in minor paisa units.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={(e) => void handleCreate(e)} className="space-y-3">
-            <div className="space-y-1">
-              <Label htmlFor="camp-name">Campaign Name</Label>
-              <Input
-                id="camp-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Dhaka F-Commerce Q4 Push"
-                required
-              />
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
+            </SheetDescription>
+          </SheetHeader>
+          <form onSubmit={(e) => void handleCreate(e)} className="flex flex-1 flex-col">
+            <SheetBody className="space-y-3">
               <div className="space-y-1">
-                <Label htmlFor="camp-channel">Channel</Label>
+                <Label htmlFor="camp-name">Campaign Name</Label>
                 <Input
-                  id="camp-channel"
-                  value={channel}
-                  onChange={(e) => setChannel(e.target.value)}
-                  placeholder="Facebook Ads"
+                  id="camp-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Dhaka F-Commerce Q4 Push"
                   required
                 />
               </div>
-              <div className="space-y-1">
-                <Label htmlFor="camp-utm">UTM Campaign (Optional)</Label>
-                <Input
-                  id="camp-utm"
-                  value={utmCampaign}
-                  onChange={(e) => setUtmCampaign(e.target.value)}
-                  placeholder="dhaka_fcommerce_q4"
-                />
-              </div>
-            </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1">
-                <Label htmlFor="camp-budget">Budget (BDT)</Label>
-                <Input
-                  id="camp-budget"
-                  value={budgetBdt}
-                  onChange={(e) => setBudgetBdt(e.target.value)}
-                  required
-                />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label htmlFor="camp-channel">Channel</Label>
+                  <Input
+                    id="camp-channel"
+                    value={channel}
+                    onChange={(e) => setChannel(e.target.value)}
+                    placeholder="Facebook Ads"
+                    required
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="camp-utm">UTM Campaign (Optional)</Label>
+                  <Input
+                    id="camp-utm"
+                    value={utmCampaign}
+                    onChange={(e) => setUtmCampaign(e.target.value)}
+                    placeholder="dhaka_fcommerce_q4"
+                  />
+                </div>
               </div>
-              <div className="space-y-1">
-                <Label htmlFor="camp-spend">Current Spend (BDT)</Label>
-                <Input
-                  id="camp-spend"
-                  value={spendBdt}
-                  onChange={(e) => setSpendBdt(e.target.value)}
-                />
-              </div>
-            </div>
 
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="space-y-1">
-                <Label htmlFor="camp-start">Starts At</Label>
-                <Input
-                  id="camp-start"
-                  type="date"
-                  value={startsAt}
-                  onChange={(e) => setStartsAt(e.target.value)}
-                  required
-                />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label htmlFor="camp-budget">Budget (BDT)</Label>
+                  <Input
+                    id="camp-budget"
+                    value={budgetBdt}
+                    onChange={(e) => setBudgetBdt(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="camp-spend">Current Spend (BDT)</Label>
+                  <Input
+                    id="camp-spend"
+                    value={spendBdt}
+                    onChange={(e) => setSpendBdt(e.target.value)}
+                  />
+                </div>
               </div>
-              <div className="space-y-1">
-                <Label htmlFor="camp-end">Ends At</Label>
-                <Input
-                  id="camp-end"
-                  type="date"
-                  value={endsAt}
-                  onChange={(e) => setEndsAt(e.target.value)}
-                />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="camp-status">Status</Label>
-                <SelectField
-                  id="camp-status"
-                  value={status}
-                  onValueChange={(v) => setStatus(v as CampaignStatus)}
-                  options={[
-                    { value: 'DRAFT', label: 'Draft' },
-                    { value: 'ACTIVE', label: 'Active' },
-                    { value: 'PAUSED', label: 'Paused' },
-                    { value: 'ENDED', label: 'Ended' },
-                  ]}
-                />
-              </div>
-            </div>
 
-            {formError ? <p className="text-xs text-rose-700">{formError}</p> : null}
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="space-y-1">
+                  <Label htmlFor="camp-start">Starts At</Label>
+                  <Input
+                    id="camp-start"
+                    type="date"
+                    value={startsAt}
+                    onChange={(e) => setStartsAt(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="camp-end">Ends At</Label>
+                  <Input
+                    id="camp-end"
+                    type="date"
+                    value={endsAt}
+                    onChange={(e) => setEndsAt(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="camp-status">Status</Label>
+                  <SelectField
+                    id="camp-status"
+                    value={status}
+                    onValueChange={(v) => setStatus(v as CampaignStatus)}
+                    options={[
+                      { value: 'DRAFT', label: 'Draft' },
+                      { value: 'ACTIVE', label: 'Active' },
+                      { value: 'PAUSED', label: 'Paused' },
+                      { value: 'ENDED', label: 'Ended' },
+                    ]}
+                  />
+                </div>
+              </div>
 
-            <DialogFooter>
+              {formError ? <p className="text-xs text-rose-700">{formError}</p> : null}
+            </SheetBody>
+
+            <SheetFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setCreateOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit" size="sm" disabled={isCreating}>
                 {isCreating ? 'Creating...' : 'Create Campaign'}
               </Button>
-            </DialogFooter>
+            </SheetFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
 
-      <Dialog open={linkOpen} onOpenChange={setLinkOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Attribute Prospect Lead</DialogTitle>
-            <DialogDescription>
+      <Sheet open={linkOpen} onOpenChange={setLinkOpen}>
+        <SheetContent side="right">
+          <SheetHeader>
+            <SheetTitle>Attribute Prospect Lead</SheetTitle>
+            <SheetDescription>
               Link a prospect lead to an acquisition campaign for CAC tracking.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={(e) => void handleLinkLead(e)} className="space-y-3">
-            <div className="space-y-1">
-              <Label htmlFor="link-campaign-id">Campaign</Label>
-              <SelectField
-                id="link-campaign-id"
-                value={selectedCampaignId}
-                onValueChange={setSelectedCampaignId}
-                placeholder="Select campaign..."
-                options={campaigns.map((c) => ({
-                  value: c.id,
-                  label: `${c.name} (${c.channel})`,
-                }))}
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="link-lead-id">Prospect Lead</Label>
-              <SelectField
-                id="link-lead-id"
-                value={selectedLeadId}
-                onValueChange={setSelectedLeadId}
-                placeholder="Select lead..."
-                options={leads.map((l) => ({
-                  value: l.id,
-                  label: `${l.businessName} (${l.stage})`,
-                }))}
-              />
-            </div>
+            </SheetDescription>
+          </SheetHeader>
+          <form onSubmit={(e) => void handleLinkLead(e)} className="flex flex-1 flex-col">
+            <SheetBody className="space-y-3">
+              <div className="space-y-1">
+                <Label htmlFor="link-campaign-id">Campaign</Label>
+                <SelectField
+                  id="link-campaign-id"
+                  value={selectedCampaignId}
+                  onValueChange={setSelectedCampaignId}
+                  placeholder="Select campaign..."
+                  options={campaigns.map((c) => ({
+                    value: c.id,
+                    label: `${c.name} (${c.channel})`,
+                  }))}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="link-lead-id">Prospect Lead</Label>
+                <SelectField
+                  id="link-lead-id"
+                  value={selectedLeadId}
+                  onValueChange={setSelectedLeadId}
+                  placeholder="Select lead..."
+                  options={leads.map((l) => ({
+                    value: l.id,
+                    label: `${l.businessName} (${l.stage})`,
+                  }))}
+                />
+              </div>
 
-            {linkError ? <p className="text-xs text-rose-700">{linkError}</p> : null}
+              {linkError ? <p className="text-xs text-rose-700">{linkError}</p> : null}
+            </SheetBody>
 
-            <DialogFooter>
+            <SheetFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setLinkOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit" size="sm" disabled={isLinking}>
                 {isLinking ? 'Linking...' : 'Link Lead'}
               </Button>
-            </DialogFooter>
+            </SheetFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

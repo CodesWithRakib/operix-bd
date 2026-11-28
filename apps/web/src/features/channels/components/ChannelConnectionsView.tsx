@@ -27,15 +27,16 @@ import {
   CardHeader,
   CardTitle,
   ConfirmDialog,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   Input,
   Label,
   PageHeader,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
   StateBoundary,
   StatusBadge,
   Table,
@@ -506,113 +507,115 @@ export function ChannelConnectionsView({ tenantId, backHref }: ChannelConnection
         ) : null}
       </StateBoundary>
 
-      <Dialog
+      <Sheet
         open={Boolean(connectProvider)}
         onOpenChange={(open) => {
           if (!open) setConnectProvider(null);
         }}
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
+        <SheetContent side="right">
+          <SheetHeader>
+            <SheetTitle>
               {locale === 'bn'
                 ? `চ্যানেল সংযুক্ত করুন (${connectProvider ?? ''})`
                 : `Connect Channel (${connectProvider ?? ''})`}
-            </DialogTitle>
-            <DialogDescription>
+            </SheetTitle>
+            <SheetDescription>
               {overview?.metaAppConfigured
                 ? 'Authorize via Meta OAuth Dialog or register account details.'
                 : 'Meta App credentials are in Sandbox Mode — authorize via single-use state callback or register sandbox account ID directly.'}
-            </DialogDescription>
-          </DialogHeader>
+            </SheetDescription>
+          </SheetHeader>
 
-          <form onSubmit={handleConnectSubmit} className="space-y-3">
-            <ToggleGroup
-              type="single"
-              aria-label="Channel setup mode"
-              value={connectMode}
-              onValueChange={(v) => {
-                if (v) setConnectMode(v as 'sandbox' | 'oauth');
-              }}
-              className="grid w-full grid-cols-2"
-            >
-              <ToggleGroupItem value="sandbox">
-                {locale === 'bn' ? 'ডাইরেক্ট / স্যান্ডবক্স আইডি' : 'Direct / Sandbox Setup'}
-              </ToggleGroupItem>
-              <ToggleGroupItem value="oauth">
-                {locale === 'bn' ? 'OAuth রিডাইরেক্ট ফ্লো' : 'OAuth Redirect Flow'}
-              </ToggleGroupItem>
-            </ToggleGroup>
+          <form onSubmit={handleConnectSubmit} className="flex flex-1 flex-col">
+            <SheetBody className="space-y-3">
+              <ToggleGroup
+                type="single"
+                aria-label="Channel setup mode"
+                value={connectMode}
+                onValueChange={(v) => {
+                  if (v) setConnectMode(v as 'sandbox' | 'oauth');
+                }}
+                className="grid w-full grid-cols-2"
+              >
+                <ToggleGroupItem value="sandbox">
+                  {locale === 'bn' ? 'ডাইরেক্ট / স্যান্ডবক্স আইডি' : 'Direct / Sandbox Setup'}
+                </ToggleGroupItem>
+                <ToggleGroupItem value="oauth">
+                  {locale === 'bn' ? 'OAuth রিডাইরেক্ট ফ্লো' : 'OAuth Redirect Flow'}
+                </ToggleGroupItem>
+              </ToggleGroup>
 
-            {connectMode === 'sandbox' ? (
-              connectProvider === 'WHATSAPP_CLOUD' ? (
-                <div className="space-y-2.5">
-                  <div className="space-y-1">
-                    <Label htmlFor="wa-waba-id">WABA ID</Label>
-                    <Input
-                      id="wa-waba-id"
-                      value={wabaId}
-                      onChange={(e) => setWabaId(e.target.value)}
-                      placeholder="waba_dhaka_1001"
-                    />
+              {connectMode === 'sandbox' ? (
+                connectProvider === 'WHATSAPP_CLOUD' ? (
+                  <div className="space-y-2.5">
+                    <div className="space-y-1">
+                      <Label htmlFor="wa-waba-id">WABA ID</Label>
+                      <Input
+                        id="wa-waba-id"
+                        value={wabaId}
+                        onChange={(e) => setWabaId(e.target.value)}
+                        placeholder="waba_dhaka_1001"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="wa-phone-id">Phone Number ID</Label>
+                      <Input
+                        id="wa-phone-id"
+                        value={phoneNumberId}
+                        onChange={(e) => setPhoneNumberId(e.target.value)}
+                        placeholder="104558899221"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="wa-display-phone">Display Phone (+880)</Label>
+                      <Input
+                        id="wa-display-phone"
+                        value={displayPhone}
+                        onChange={(e) => setDisplayPhone(e.target.value)}
+                        placeholder="+8801711002233"
+                      />
+                    </div>
                   </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="wa-phone-id">Phone Number ID</Label>
-                    <Input
-                      id="wa-phone-id"
-                      value={phoneNumberId}
-                      onChange={(e) => setPhoneNumberId(e.target.value)}
-                      placeholder="104558899221"
-                    />
+                ) : (
+                  <div className="space-y-2.5">
+                    <div className="space-y-1">
+                      <Label htmlFor="ch-ext-id">
+                        {connectProvider === 'META_INSTAGRAM' ? 'Instagram Business ID' : 'Facebook Page ID'}
+                      </Label>
+                      <Input
+                        id="ch-ext-id"
+                        value={externalAccountId}
+                        onChange={(e) => setExternalAccountId(e.target.value)}
+                        placeholder={
+                          connectProvider === 'META_INSTAGRAM'
+                            ? 'ig_biz_shop_001'
+                            : 'fb_page_shop_001'
+                        }
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="ch-display-name">Display Name</Label>
+                      <Input
+                        id="ch-display-name"
+                        value={displayName}
+                        onChange={(e) => setDisplayName(e.target.value)}
+                        placeholder="Dhaka Loom Boutique"
+                      />
+                    </div>
                   </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="wa-display-phone">Display Phone (+880)</Label>
-                    <Input
-                      id="wa-display-phone"
-                      value={displayPhone}
-                      onChange={(e) => setDisplayPhone(e.target.value)}
-                      placeholder="+8801711002233"
-                    />
-                  </div>
-                </div>
+                )
               ) : (
-                <div className="space-y-2.5">
-                  <div className="space-y-1">
-                    <Label htmlFor="ch-ext-id">
-                      {connectProvider === 'META_INSTAGRAM' ? 'Instagram Business ID' : 'Facebook Page ID'}
-                    </Label>
-                    <Input
-                      id="ch-ext-id"
-                      value={externalAccountId}
-                      onChange={(e) => setExternalAccountId(e.target.value)}
-                      placeholder={
-                        connectProvider === 'META_INSTAGRAM'
-                          ? 'ig_biz_shop_001'
-                          : 'fb_page_shop_001'
-                      }
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="ch-display-name">Display Name</Label>
-                    <Input
-                      id="ch-display-name"
-                      value={displayName}
-                      onChange={(e) => setDisplayName(e.target.value)}
-                      placeholder="Dhaka Loom Boutique"
-                    />
-                  </div>
-                </div>
-              )
-            ) : (
-              <p className="rounded-xl bg-muted/45 p-3 text-xs text-muted-foreground">
-                Generates a single-use cryptographic Redis state nonce and redirects to{' '}
-                {overview?.metaAppConfigured
-                  ? 'Facebook OAuth Dialog.'
-                  : 'the local OAuth Sandbox callback endpoint.'}
-              </p>
-            )}
+                <p className="rounded-xl bg-muted/45 p-3 text-xs text-muted-foreground">
+                  Generates a single-use cryptographic Redis state nonce and redirects to{' '}
+                  {overview?.metaAppConfigured
+                    ? 'Facebook OAuth Dialog.'
+                    : 'the local OAuth Sandbox callback endpoint.'}
+                </p>
+              )}
+            </SheetBody>
 
-            <DialogFooter>
+            <SheetFooter>
               <Button
                 type="button"
                 variant="outline"
@@ -641,10 +644,10 @@ export function ChannelConnectionsView({ tenantId, backHref }: ChannelConnection
                         : 'Connect Channel'}
                 </span>
               </Button>
-            </DialogFooter>
+            </SheetFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
 
       <ConfirmDialog
         open={Boolean(disconnectTarget)}

@@ -32,10 +32,10 @@ export function SheetOverlay({ className, ...props }: ComponentProps<typeof Shee
 }
 
 const SIDE_CLASSES = {
-  top: 'inset-x-0 top-0 rounded-b-2xl border-b',
-  bottom: 'inset-x-0 bottom-0 rounded-t-2xl border-t',
-  left: 'inset-y-0 left-0 h-full w-3/4 max-w-sm rounded-r-2xl border-r',
-  right: 'inset-y-0 right-0 h-full w-full max-w-md rounded-l-2xl border-l',
+  top: 'inset-x-0 top-0 max-h-[85dvh] overflow-y-auto overflow-x-hidden rounded-b-2xl border-b',
+  bottom: 'inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto overflow-x-hidden rounded-t-2xl border-t',
+  left: 'inset-y-0 left-0 h-dvh w-full max-w-[18rem] overflow-y-auto overflow-x-hidden rounded-r-2xl border-r sm:max-w-sm',
+  right: 'inset-y-0 right-0 h-dvh w-full max-w-lg overflow-y-auto overflow-x-hidden border-l sm:rounded-l-2xl',
 } as const;
 
 export function SheetContent({
@@ -52,7 +52,7 @@ export function SheetContent({
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          'fixed z-50 flex flex-col gap-4 border-border/35 bg-card text-card-foreground outline-none',
+          'fixed z-50 flex flex-col gap-2 border-border/50 bg-card text-card-foreground outline-none [&>*]:min-w-0',
           SIDE_CLASSES[side],
           className,
         )}
@@ -61,7 +61,7 @@ export function SheetContent({
         {children}
         <SheetPrimitive.Close
           aria-label="Close"
-          className="absolute top-3.5 right-3.5 rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 cursor-pointer"
+          className="absolute top-3.5 right-3.5 z-10 rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 cursor-pointer"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </SheetPrimitive.Close>
@@ -74,7 +74,17 @@ export function SheetHeader({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
       data-slot="sheet-header"
-      className={cn('flex flex-col gap-1 border-b border-border/30 p-4 pr-10', className)}
+      className={cn('flex shrink-0 flex-col gap-1 border-b border-border/40 px-5 py-4 pr-11', className)}
+      {...props}
+    />
+  );
+}
+
+export function SheetBody({ className, ...props }: ComponentProps<'div'>) {
+  return (
+    <div
+      data-slot="sheet-body"
+      className={cn('min-w-0 flex-1 space-y-4 px-5 py-4', className)}
       {...props}
     />
   );
@@ -84,7 +94,7 @@ export function SheetFooter({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
       data-slot="sheet-footer"
-      className={cn('mt-auto flex flex-col-reverse gap-2 border-t border-border/30 p-4 sm:flex-row sm:justify-end', className)}
+      className={cn('mt-auto flex shrink-0 flex-col-reverse gap-2 border-t border-border/40 px-5 py-3.5 sm:flex-row sm:justify-end', className)}
       {...props}
     />
   );

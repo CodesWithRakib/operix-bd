@@ -13,14 +13,15 @@ import {
   ConfirmDialog,
   DataTable,
   type DataTableColumn,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
   Input,
   PageHeader,
   SelectField,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
   StatusBadge,
   Table,
   TableBody,
@@ -309,20 +310,20 @@ export function PlatformJobsView() {
         }
       />
 
-      <Dialog
+      <Sheet
         open={Boolean(inspectTarget)}
         onOpenChange={(open) => {
           if (!open) setInspectTarget(null);
         }}
       >
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Sanitized Job Failure Payload</DialogTitle>
-            <DialogDescription className="font-mono text-[11px]">
+        <SheetContent side="right" className="max-w-xl">
+          <SheetHeader>
+            <SheetTitle>Sanitized Job Failure Payload</SheetTitle>
+            <SheetDescription className="font-mono text-[11px]">
               {inspectTarget?.queueName} · {inspectTarget?.jobId}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-2 text-xs">
+            </SheetDescription>
+          </SheetHeader>
+          <SheetBody className="space-y-3 text-xs">
             <div className="rounded-xl bg-rose-50/80 p-3 text-rose-800 dark:bg-rose-950/30 dark:text-rose-200">
               {inspectTarget?.errorMessage}
             </div>
@@ -331,12 +332,12 @@ export function PlatformJobsView() {
                 Last retry reason: <strong>{inspectTarget.retryReason}</strong>
               </p>
             ) : null}
-            <pre className="max-h-80 overflow-auto rounded-xl bg-muted/45 p-3 font-mono text-[11px]">
+            <pre className="overflow-auto whitespace-pre-wrap break-all rounded-xl bg-muted/45 p-3 font-mono text-[11px]">
               {JSON.stringify(inspectTarget?.payloadSanitized ?? {}, null, 2)}
             </pre>
-          </div>
-        </DialogContent>
-      </Dialog>
+          </SheetBody>
+        </SheetContent>
+      </Sheet>
 
       <ConfirmDialog
         open={Boolean(retryTarget)}

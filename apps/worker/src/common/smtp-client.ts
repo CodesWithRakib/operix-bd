@@ -66,9 +66,50 @@ async function sendCommand(socket: Socket, cmd: string, expectPrefix: string, ti
   return res;
 }
 
+function extractEnvelopeAddress(raw: string): string {
+  const match = raw.match(/<([^>]+)>/);
+  return (match?.[1] ?? raw).trim();
+}
+
+function formatFromHeader(raw: string): string {
+  const trimmed = raw.trim();
+  return /<[^>]+>/.test(trimmed) ? trimmed : `<${trimmed}>`;
+}
+
+function upgradeToStartTls(socket: Socket, host: string, timeoutMs: number): Promise<Socket> {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        reject(new Error(`SMTP STARTTLS handshake timeout after ${timeoutMs}ms`));
+      }
+    }, timeoutMs);
+
+    const tlsSocket = createTlsConnection(
+      { socket, servername: host },
+      () => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          resolve(tlsSocket);
+        }
+      },
+    );
+
+    tlsSocket.once('error', (err) => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        reject(err);
+      }
+    });
+  });
+}
+
 export async function sendSmtpMail(params: SmtpSendParams): Promise<string> {
-  const timeoutMs = params.timeoutMs ?? 2500;
-  const socket: Socket =
+  const timeoutMs = params.timeoutMs ?? 10_000;
+  let socket: Socket =
     params.port === 465
       ? createTlsConnection({ host: params.host, port: params.port, servername: params.host })
       : createConnection({ host: params.host, port: params.port });
@@ -79,22 +120,28 @@ export async function sendSmtpMail(params: SmtpSendParams): Promise<string> {
       throw new Error(`Unexpected SMTP greeting: ${greeting.trim()}`);
     }
 
-    await sendCommand(socket, 'EHLO operixbd.local', '250', timeoutMs);
+    const ehloReply = await sendCommand(socket, 'EHLO operixbd.local', '250', timeoutMs);
+
+    if (params.port !== 465 && /\bSTARTTLS\b/i.test(ehloReply)) {
+      await sendCommand(socket, 'STARTTLS', '220', timeoutMs);
+      socket = await upgradeToStartTls(socket, params.host, timeoutMs);
+      await sendCommand(socket, 'EHLO operixbd.local', '250', timeoutMs);
+    }
 
     if (params.user && params.pass) {
       const token = Buffer.from(`\0${params.user}\0${params.pass}`, 'utf8').toString('base64');
       await sendCommand(socket, `AUTH PLAIN ${token}`, '235', timeoutMs);
     }
 
-    await sendCommand(socket, `MAIL FROM:<${params.from}>`, '250', timeoutMs);
-    await sendCommand(socket, `RCPT TO:<${params.to}>`, '250', timeoutMs);
+    await sendCommand(socket, `MAIL FROM:<${extractEnvelopeAddress(params.from)}>`, '250', timeoutMs);
+    await sendCommand(socket, `RCPT TO:<${extractEnvelopeAddress(params.to)}>`, '250', timeoutMs);
     await sendCommand(socket, 'DATA', '354', timeoutMs);
 
     const boundary = `opx-${Date.now()}`;
     const dotStuff = (raw: string) => raw.replace(/\r?\n/g, '\r\n').replace(/^\./gm, '..');
     const mimeBody = [
-      `From: <${params.from}>`,
-      `To: <${params.to}>`,
+      `From: ${formatFromHeader(params.from)}`,
+      `To: <${extractEnvelopeAddress(params.to)}>`,
       `Subject: ${params.subject.replace(/[\r\n]/g, ' ')}`,
       'MIME-Version: 1.0',
       `Content-Type: multipart/alternative; boundary="${boundary}"`,

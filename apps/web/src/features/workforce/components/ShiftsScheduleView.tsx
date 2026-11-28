@@ -8,17 +8,18 @@ import {
   Button,
   Checkbox,
   DataTable,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   FormField,
   Input,
   Label,
   PageHeader,
   SelectField,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
   StatusBadge,
   Textarea,
   type DataTableColumn,
@@ -134,7 +135,7 @@ export function ShiftHandoverForm({
         </div>
       </div>
 
-      <DialogFooter>
+      <SheetFooter className="border-t-0 px-0 pb-0">
         <Button type="button" variant="outline" onClick={onClose}>
           Cancel
         </Button>
@@ -142,24 +143,26 @@ export function ShiftHandoverForm({
           <ArrowRightLeft className="h-3.5 w-3.5" />
           {isSubmitting ? 'Completing Handover...' : 'Complete Shift Handover'}
         </Button>
-      </DialogFooter>
+      </SheetFooter>
     </form>
   );
 }
 
 export function ShiftHandoverModal(props: ShiftHandoverModalProps) {
   return (
-    <Dialog open={Boolean(props.shift)} onOpenChange={(o) => !o && props.onClose()}>
-      <DialogContent className="max-w-xl">
-        <DialogHeader>
-          <DialogTitle>End-of-Shift Handover · {props.shift?.employeeName}</DialogTitle>
-          <DialogDescription>
+    <Sheet open={Boolean(props.shift)} onOpenChange={(o) => !o && props.onClose()}>
+      <SheetContent side="right" className="max-w-xl">
+        <SheetHeader>
+          <SheetTitle>End-of-Shift Handover · {props.shift?.employeeName}</SheetTitle>
+          <SheetDescription>
             Log shift handover summary and reassign unresolved tasks to the incoming shift colleague.
-          </DialogDescription>
-        </DialogHeader>
-        <ShiftHandoverForm {...props} />
-      </DialogContent>
-    </Dialog>
+          </SheetDescription>
+        </SheetHeader>
+        <SheetBody>
+          <ShiftHandoverForm {...props} />
+        </SheetBody>
+      </SheetContent>
+    </Sheet>
   );
 }
 
@@ -404,64 +407,66 @@ export function ShiftsScheduleView() {
         }
       />
 
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Schedule Staff Shift</DialogTitle>
-            <DialogDescription>
+      <Sheet open={createOpen} onOpenChange={setCreateOpen}>
+        <SheetContent side="right">
+          <SheetHeader>
+            <SheetTitle>Schedule Staff Shift</SheetTitle>
+            <SheetDescription>
               Times use Asia/Dhaka (+06:00). Shifts overlapping approved leave surface a warning flag.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleCreateShift} className="space-y-3">
-            <FormField label="Employee" htmlFor="create-shift-employee">
-              <SelectField
-                id="create-shift-employee"
-                aria-label="Employee"
-                value={empId || employees[0]?.id || ''}
-                onValueChange={setEmpId}
-                options={employees.map((emp) => ({
-                  value: emp.id,
-                  label: `${emp.fullName} (${emp.employeeCode})`,
-                }))}
-              />
-            </FormField>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <FormField label="Date">
-                <Input
-                  type="date"
-                  required
-                  value={shiftDate}
-                  onChange={(e) => setShiftDate(e.target.value)}
+            </SheetDescription>
+          </SheetHeader>
+          <form onSubmit={handleCreateShift} className="flex flex-1 flex-col">
+            <SheetBody className="space-y-3">
+              <FormField label="Employee" htmlFor="create-shift-employee">
+                <SelectField
+                  id="create-shift-employee"
+                  aria-label="Employee"
+                  value={empId || employees[0]?.id || ''}
+                  onValueChange={setEmpId}
+                  options={employees.map((emp) => ({
+                    value: emp.id,
+                    label: `${emp.fullName} (${emp.employeeCode})`,
+                  }))}
                 />
               </FormField>
-              <FormField label="Start Time">
-                <Input
-                  type="time"
-                  required
-                  value={startHour}
-                  onChange={(e) => setStartHour(e.target.value)}
-                />
-              </FormField>
-              <FormField label="End Time">
-                <Input
-                  type="time"
-                  required
-                  value={endHour}
-                  onChange={(e) => setEndHour(e.target.value)}
-                />
-              </FormField>
-            </div>
-            <DialogFooter>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <FormField label="Date">
+                  <Input
+                    type="date"
+                    required
+                    value={shiftDate}
+                    onChange={(e) => setShiftDate(e.target.value)}
+                  />
+                </FormField>
+                <FormField label="Start Time">
+                  <Input
+                    type="time"
+                    required
+                    value={startHour}
+                    onChange={(e) => setStartHour(e.target.value)}
+                  />
+                </FormField>
+                <FormField label="End Time">
+                  <Input
+                    type="time"
+                    required
+                    value={endHour}
+                    onChange={(e) => setEndHour(e.target.value)}
+                  />
+                </FormField>
+              </div>
+            </SheetBody>
+            <SheetFooter>
               <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit" disabled={createState.isLoading}>
                 {createState.isLoading ? 'Scheduling...' : 'Save Shift'}
               </Button>
-            </DialogFooter>
+            </SheetFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
 
       <ShiftHandoverModal
         shift={handoverTarget}

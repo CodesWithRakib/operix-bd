@@ -37,6 +37,13 @@ import {
   PageHeader,
   PaginationBar,
   SelectField,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
   StateBoundary,
   StatusBadge,
   Table,
@@ -815,24 +822,24 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={accountModalOpen} onOpenChange={setAccountModalOpen}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Courier Accounts & Credentials</DialogTitle>
-            <DialogDescription>
+      <Sheet open={accountModalOpen} onOpenChange={setAccountModalOpen}>
+        <SheetContent side="right" className="max-w-lg">
+          <SheetHeader>
+            <SheetTitle>Courier Accounts & Credentials</SheetTitle>
+            <SheetDescription>
               Credentials are encrypted at rest with AES-256-GCM and never returned in plaintext.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3 text-xs">
+            </SheetDescription>
+          </SheetHeader>
+          <SheetBody className="space-y-4 text-xs">
             <div className="space-y-1.5">
               {accounts.map((acc) => (
                 <div
                   key={acc.id}
-                  className="flex items-center justify-between rounded-xl border-0 bg-muted/45 px-3 py-2.5"
+                  className="flex items-center justify-between gap-2 rounded-xl border-0 bg-muted/45 px-3 py-2.5"
                 >
-                  <div>
-                    <p className="font-semibold text-foreground">{acc.accountLabel}</p>
-                    <p className="text-[11px] text-muted-foreground">
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-foreground">{acc.accountLabel}</p>
+                    <p className="truncate text-[11px] text-muted-foreground">
                       {acc.providerName} · {acc.ownershipType}
                       {acc.hasCredentials ? ' · Encrypted creds stored' : ' · No API key required'}
                     </p>
@@ -843,9 +850,9 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
             </div>
 
             {canManageAccounts ? (
-              <form onSubmit={handleSaveAccount} className="space-y-2.5 border-t border-border/35 pt-3">
+              <form onSubmit={handleSaveAccount} className="space-y-3 border-t border-border/35 pt-3">
                 <p className="font-semibold text-foreground">Add Courier Account</p>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <FormField label="Provider" htmlFor="acc-provider">
                     <SelectField
                       id="acc-provider"
@@ -881,7 +888,7 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
                   />
                 </FormField>
                 {providerCode === 'STEADFAST' ? (
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <FormField label="Api-Key">
                       <Input required value={apiKey} onChange={(e) => setApiKey(e.target.value)} />
                     </FormField>
@@ -895,7 +902,7 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
                     </FormField>
                   </div>
                 ) : providerCode === 'REDX' ? (
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <FormField label="Bearer Access Token">
                       <Input
                         required
@@ -912,7 +919,7 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
                     </FormField>
                   </div>
                 ) : providerCode === 'PATHAO' ? (
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <FormField label="Client ID">
                       <Input required value={apiKey} onChange={(e) => setApiKey(e.target.value)} />
                     </FormField>
@@ -946,81 +953,83 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
                 </Button>
               </form>
             ) : null}
-          </div>
-        </DialogContent>
-      </Dialog>
+          </SheetBody>
+        </SheetContent>
+      </Sheet>
 
-      <Dialog open={settleModalOpen} onOpenChange={setSettleModalOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Record Courier COD Settlement</DialogTitle>
-            <DialogDescription>
+      <Sheet open={settleModalOpen} onOpenChange={setSettleModalOpen}>
+        <SheetContent side="right">
+          <SheetHeader>
+            <SheetTitle>Record Courier COD Settlement</SheetTitle>
+            <SheetDescription>
               Net payout is computed server-side (`COD Collected - Courier Fee`).
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleRecordSettlement} className="space-y-2.5 text-xs">
-            <FormField label="Courier Provider" htmlFor="settle-provider">
-              <SelectField
-                id="settle-provider"
-                value={settleProviderId || providers.find((p) => p.isActive)?.id || ''}
-                placeholder="Select courier provider..."
-                onValueChange={setSettleProviderId}
-                options={providers
-                  .filter((p) => p.isActive)
-                  .map((p) => ({ value: p.id, label: p.name }))}
-              />
-            </FormField>
-            <FormField label="Optional Linked Shipment" htmlFor="settle-shipment">
-              <SelectField
-                id="settle-shipment"
-                value={settleShipmentId}
-                onValueChange={setSettleShipmentId}
-                options={[
-                  { value: '', label: 'Batch settlement (no single shipment)' },
-                  ...displayedShipments.map((s) => ({
-                    value: s.id,
-                    label: `${s.orderNumber} · ${s.trackingNumber ?? s.id.slice(0, 8)}`,
-                  })),
-                ]}
-              />
-            </FormField>
-            <FormField label="Settlement Reference">
-              <Input
-                required
-                value={settleRef}
-                onChange={(e) => setSettleRef(e.target.value)}
-                placeholder="e.g. SF-STL-2026-0002"
-              />
-            </FormField>
-            <div className="grid grid-cols-2 gap-2">
-              <FormField label="COD Collected (BDT)">
-                <Input
-                  required
-                  value={codCollectedBdt}
-                  onChange={(e) => setCodCollectedBdt(e.target.value)}
-                  placeholder="2520.00"
+            </SheetDescription>
+          </SheetHeader>
+          <form onSubmit={handleRecordSettlement} className="flex flex-1 flex-col text-xs">
+            <SheetBody className="space-y-3">
+              <FormField label="Courier Provider" htmlFor="settle-provider">
+                <SelectField
+                  id="settle-provider"
+                  value={settleProviderId || providers.find((p) => p.isActive)?.id || ''}
+                  placeholder="Select courier provider..."
+                  onValueChange={setSettleProviderId}
+                  options={providers
+                    .filter((p) => p.isActive)
+                    .map((p) => ({ value: p.id, label: p.name }))}
                 />
               </FormField>
-              <FormField label="Courier Fee (BDT)">
-                <Input
-                  required
-                  value={courierFeeBdt}
-                  onChange={(e) => setCourierFeeBdt(e.target.value)}
-                  placeholder="110.00"
+              <FormField label="Optional Linked Shipment" htmlFor="settle-shipment">
+                <SelectField
+                  id="settle-shipment"
+                  value={settleShipmentId}
+                  onValueChange={setSettleShipmentId}
+                  options={[
+                    { value: '', label: 'Batch settlement (no single shipment)' },
+                    ...displayedShipments.map((s) => ({
+                      value: s.id,
+                      label: `${s.orderNumber} · ${s.trackingNumber ?? s.id.slice(0, 8)}`,
+                    })),
+                  ]}
                 />
               </FormField>
-            </div>
-            <DialogFooter>
+              <FormField label="Settlement Reference">
+                <Input
+                  required
+                  value={settleRef}
+                  onChange={(e) => setSettleRef(e.target.value)}
+                  placeholder="e.g. SF-STL-2026-0002"
+                />
+              </FormField>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <FormField label="COD Collected (BDT)">
+                  <Input
+                    required
+                    value={codCollectedBdt}
+                    onChange={(e) => setCodCollectedBdt(e.target.value)}
+                    placeholder="2520.00"
+                  />
+                </FormField>
+                <FormField label="Courier Fee (BDT)">
+                  <Input
+                    required
+                    value={courierFeeBdt}
+                    onChange={(e) => setCourierFeeBdt(e.target.value)}
+                    placeholder="110.00"
+                  />
+                </FormField>
+              </div>
+            </SheetBody>
+            <SheetFooter>
               <Button variant="outline" type="button" onClick={() => setSettleModalOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit" disabled={settleState.isLoading}>
                 Save Settlement
               </Button>
-            </DialogFooter>
+            </SheetFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

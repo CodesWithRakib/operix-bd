@@ -14,18 +14,19 @@ import {
   Button,
   Card,
   CardContent,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   FormField,
   Input,
   Label,
   PageHeader,
   PaginationBar,
   SelectField,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
   StateBoundary,
   StatusBadge,
   Textarea,
@@ -381,130 +382,132 @@ export function ReturnsQueueView({ mode }: { mode: 'staff' | 'portal' }) {
         ) : null}
       </StateBoundary>
 
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Create Return / Exchange Request</DialogTitle>
-            <DialogDescription>
+      <Sheet open={createOpen} onOpenChange={setCreateOpen}>
+        <SheetContent side="right" className="max-w-lg">
+          <SheetHeader>
+            <SheetTitle>Create Return / Exchange Request</SheetTitle>
+            <SheetDescription>
               Select a delivered or failed-delivery order and attach customer damage/unboxing photo evidence.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleCreate} className="space-y-3 text-xs">
-            <FormField label="Eligible Order" htmlFor="ret-order">
-              <SelectField
-                id="ret-order"
-                value={resolvedOrderId}
-                disabled={eligibleOrders.length === 0}
-                placeholder="No DELIVERED / FAILED_DELIVERY orders found"
-                onValueChange={setSelectedOrderId}
-                options={eligibleOrders.map((ord) => ({
-                  value: ord.id,
-                  label: `${ord.orderNumber} · ${ord.customerDisplayName} (${ord.status}) · ${formatBdtMinor(ord.totalMinor, 'en')}`,
-                }))}
-              />
-            </FormField>
-
-            <div className="grid grid-cols-2 gap-2">
-              <FormField label="Request Type" htmlFor="ret-type">
+            </SheetDescription>
+          </SheetHeader>
+          <form onSubmit={handleCreate} className="flex flex-1 flex-col text-xs">
+            <SheetBody className="space-y-3">
+              <FormField label="Eligible Order" htmlFor="ret-order">
                 <SelectField
-                  id="ret-type"
-                  value={requestType}
-                  onValueChange={(value) => setRequestType(value as ReturnRequestType)}
-                  options={[
-                    { value: 'RETURN_REFUND', label: 'Return & Refund' },
-                    { value: 'EXCHANGE', label: 'Exchange' },
-                  ]}
+                  id="ret-order"
+                  value={resolvedOrderId}
+                  disabled={eligibleOrders.length === 0}
+                  placeholder="No DELIVERED / FAILED_DELIVERY orders found"
+                  onValueChange={setSelectedOrderId}
+                  options={eligibleOrders.map((ord) => ({
+                    value: ord.id,
+                    label: `${ord.orderNumber} · ${ord.customerDisplayName} (${ord.status}) · ${formatBdtMinor(ord.totalMinor, 'en')}`,
+                  }))}
                 />
               </FormField>
-              <FormField label="Reason Code" htmlFor="ret-reason">
-                <SelectField
-                  id="ret-reason"
-                  value={reasonCode}
-                  onValueChange={(value) => setReasonCode(value as ReturnReason)}
-                  options={[
-                    { value: 'DAMAGED_ON_ARRIVAL', label: 'Damaged on Arrival' },
-                    { value: 'WRONG_ITEM_SENT', label: 'Wrong Item Sent' },
-                    { value: 'SIZE_FIT_MISMATCH', label: 'Size / Fit Mismatch' },
-                    { value: 'QUALITY_ISSUE', label: 'Quality Issue' },
-                    { value: 'CUSTOMER_CHANGED_MIND', label: 'Customer Changed Mind' },
-                    { value: 'RTO_UNPAID', label: 'RTO (Unpaid)' },
-                    { value: 'OTHER', label: 'Other' },
-                  ]}
-                />
-              </FormField>
-            </div>
 
-            {selectedOrderDetail.data?.data.items ? (
-              <div className="space-y-1.5 rounded-xl border-0 bg-muted/45 p-3">
-                <p className="font-semibold text-foreground">Items & Return Quantities</p>
-                {selectedOrderDetail.data.data.items.map((oi) => (
-                  <div key={oi.id} className="flex items-center justify-between gap-2">
-                    <span className="truncate">
-                      {oi.productNameSnapshot} ({oi.skuSnapshot}) · Ordered {oi.quantity}
-                    </span>
-                    <Input
-                      type="number"
-                      min={0}
-                      max={oi.quantity}
-                      value={itemQuantities[oi.id] ?? oi.quantity}
-                      onChange={(e) =>
-                        setItemQuantities((prev) => ({
-                          ...prev,
-                          [oi.id]: Number(e.target.value || 0),
-                        }))
-                      }
-                      className="w-20"
-                    />
-                  </div>
-                ))}
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <FormField label="Request Type" htmlFor="ret-type">
+                  <SelectField
+                    id="ret-type"
+                    value={requestType}
+                    onValueChange={(value) => setRequestType(value as ReturnRequestType)}
+                    options={[
+                      { value: 'RETURN_REFUND', label: 'Return & Refund' },
+                      { value: 'EXCHANGE', label: 'Exchange' },
+                    ]}
+                  />
+                </FormField>
+                <FormField label="Reason Code" htmlFor="ret-reason">
+                  <SelectField
+                    id="ret-reason"
+                    value={reasonCode}
+                    onValueChange={(value) => setReasonCode(value as ReturnReason)}
+                    options={[
+                      { value: 'DAMAGED_ON_ARRIVAL', label: 'Damaged on Arrival' },
+                      { value: 'WRONG_ITEM_SENT', label: 'Wrong Item Sent' },
+                      { value: 'SIZE_FIT_MISMATCH', label: 'Size / Fit Mismatch' },
+                      { value: 'QUALITY_ISSUE', label: 'Quality Issue' },
+                      { value: 'CUSTOMER_CHANGED_MIND', label: 'Customer Changed Mind' },
+                      { value: 'RTO_UNPAID', label: 'RTO (Unpaid)' },
+                      { value: 'OTHER', label: 'Other' },
+                    ]}
+                  />
+                </FormField>
               </div>
-            ) : null}
 
-            <FormField label="Notes / Customer Remarks">
-              <Textarea
-                rows={2}
-                value={reasonDetails}
-                onChange={(e) => setReasonDetails(e.target.value)}
-                placeholder="Explain issue or exchange preference..."
-              />
-            </FormField>
-
-            <div className="space-y-1.5">
-              <Label
-                htmlFor="return-evidence-upload"
-                className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-border/45 bg-muted/25 px-3 py-2.5 text-[11px] font-normal text-muted-foreground hover:bg-muted/45"
-              >
-                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{uploading ? 'Uploading evidence...' : 'Attach photo evidence (JPG/PNG/WebP/PDF)'}</span>
-              </Label>
-              <input
-                id="return-evidence-upload"
-                type="file"
-                className="hidden"
-                onChange={(e) => void handleFileUpload(e)}
-              />
-              {uploadedEvidences.length > 0 ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {uploadedEvidences.map((ev) => (
-                    <Badge key={ev.objectKey} tone="info">
-                      {ev.fileName}
-                    </Badge>
+              {selectedOrderDetail.data?.data.items ? (
+                <div className="space-y-1.5 rounded-xl border-0 bg-muted/45 p-3">
+                  <p className="font-semibold text-foreground">Items & Return Quantities</p>
+                  {selectedOrderDetail.data.data.items.map((oi) => (
+                    <div key={oi.id} className="flex items-center justify-between gap-2">
+                      <span className="truncate">
+                        {oi.productNameSnapshot} ({oi.skuSnapshot}) · Ordered {oi.quantity}
+                      </span>
+                      <Input
+                        type="number"
+                        min={0}
+                        max={oi.quantity}
+                        value={itemQuantities[oi.id] ?? oi.quantity}
+                        onChange={(e) =>
+                          setItemQuantities((prev) => ({
+                            ...prev,
+                            [oi.id]: Number(e.target.value || 0),
+                          }))
+                        }
+                        className="w-20"
+                      />
+                    </div>
                   ))}
                 </div>
               ) : null}
-            </div>
 
-            <DialogFooter>
+              <FormField label="Notes / Customer Remarks">
+                <Textarea
+                  rows={2}
+                  value={reasonDetails}
+                  onChange={(e) => setReasonDetails(e.target.value)}
+                  placeholder="Explain issue or exchange preference..."
+                />
+              </FormField>
+
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="return-evidence-upload"
+                  className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-border/45 bg-muted/25 px-3 py-2.5 text-[11px] font-normal text-muted-foreground hover:bg-muted/45"
+                >
+                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{uploading ? 'Uploading evidence...' : 'Attach photo evidence (JPG/PNG/WebP/PDF)'}</span>
+                </Label>
+                <input
+                  id="return-evidence-upload"
+                  type="file"
+                  className="hidden"
+                  onChange={(e) => void handleFileUpload(e)}
+                />
+                {uploadedEvidences.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {uploadedEvidences.map((ev) => (
+                      <Badge key={ev.objectKey} tone="info">
+                        {ev.fileName}
+                      </Badge>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            </SheetBody>
+
+            <SheetFooter>
               <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit" disabled={createState.isLoading || !resolvedOrderId || uploading}>
                 Submit Return Request
               </Button>
-            </DialogFooter>
+            </SheetFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

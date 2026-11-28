@@ -12,6 +12,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  ConfirmDialog,
   Input,
   Label,
   StateBoundary,
@@ -48,6 +49,7 @@ export default function SecuritySettingsPage() {
   const [totpCode, setTotpCode] = useState('');
   const [copiedCodes, setCopiedCodes] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [revokeTarget, setRevokeTarget] = useState<{ id: string; isCurrent: boolean } | null>(null);
 
   const me = meQuery.data?.data;
   const permSet = new Set((me?.permissions ?? []).map((p) => p.key));
@@ -253,7 +255,7 @@ export default function SecuritySettingsPage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => void handleRevokeSession(session.id)}
+                    onClick={() => setRevokeTarget({ id: session.id, isCurrent: Boolean(session.isCurrent) })}
                     disabled={isRevoking}
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -265,6 +267,25 @@ export default function SecuritySettingsPage() {
           </StateBoundary>
         </CardContent>
       </Card>
+
+      <ConfirmDialog
+        open={Boolean(revokeTarget)}
+        onOpenChange={(open) => !open && setRevokeTarget(null)}
+        title={revokeTarget?.isCurrent ? 'Revoke current session?' : 'Revoke active session?'}
+        description={
+          revokeTarget?.isCurrent
+            ? 'Revoking your current session will immediately sign you out of this device.'
+            : 'That device will be signed out immediately and lose workspace access.'
+        }
+        confirmLabel={tWs('revokeSession')}
+        variant="destructive"
+        isSubmitting={isRevoking}
+        onConfirm={async () => {
+          if (!revokeTarget) return;
+          await handleRevokeSession(revokeTarget.id);
+          setRevokeTarget(null);
+        }}
+      />
         </TabsContent>
 
         {canPrivacy ? (

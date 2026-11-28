@@ -17,17 +17,18 @@ import {
   CardContent,
   Checkbox,
   DataTable,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   FormField,
   Input,
   Label,
   PageHeader,
   SelectField,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
   StateBoundary,
   StatusBadge,
   Tabs,
@@ -130,149 +131,153 @@ function SubmitReviewModal({
   }
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => (!isOpen ? onClose() : undefined)}>
-      <DialogContent className="max-w-xl">
-        <DialogHeader>
-          <DialogTitle>Score QA Review Against Published Checklist</DialogTitle>
-          <DialogDescription>
+    <Sheet open={open} onOpenChange={(isOpen) => (!isOpen ? onClose() : undefined)}>
+      <SheetContent side="right" className="max-w-xl">
+        <SheetHeader>
+          <SheetTitle>Score QA Review Against Published Checklist</SheetTitle>
+          <SheetDescription>
             Source records remain strictly read-only. Scores below pass threshold automatically create a coaching rework task.
-          </DialogDescription>
-        </DialogHeader>
+          </SheetDescription>
+        </SheetHeader>
 
         {activeChecklist ? (
-          <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
-            {errMsg ? (
-              <div className="rounded-xl bg-rose-50/80 px-3 py-2 text-xs text-destructive">
-                {errMsg}
-              </div>
-            ) : null}
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <FormField label="Checklist Template" htmlFor="qa-checklist-template">
-                <SelectField
-                  id="qa-checklist-template"
-                  aria-label="Checklist Template"
-                  value={activeTemplate?.id ?? ''}
-                  onValueChange={setSelectedTemplateId}
-                  options={matchingTemplates.map((t) => ({
-                    value: t.id,
-                    label: `${t.name} (v${t.latestChecklist?.version ?? 1})`,
-                  }))}
-                />
-              </FormField>
-
-              <FormField label="Severity" htmlFor="qa-review-severity">
-                <SelectField
-                  id="qa-review-severity"
-                  aria-label="Severity"
-                  value={severity}
-                  onValueChange={(v) => setSeverity(v as QaSeverity)}
-                  options={[
-                    { value: 'LOW', label: 'LOW' },
-                    { value: 'MEDIUM', label: 'MEDIUM' },
-                    { value: 'HIGH', label: 'HIGH' },
-                    { value: 'CRITICAL', label: 'CRITICAL' },
-                  ]}
-                />
-              </FormField>
-            </div>
-
-            {candidate ? (
-              <div className="rounded-xl bg-muted/45 px-3 py-2 text-xs">
-                Target: <strong>{candidate.title}</strong> ({candidate.targetType})
-              </div>
-            ) : (
-              <FormField label="Target Entity UUID" htmlFor="qa-target-uuid">
-                <Input
-                  id="qa-target-uuid"
-                  value={targetIdInput}
-                  onChange={(e) => setTargetIdInput(e.target.value)}
-                  placeholder="UUID of Conversation, Order, or COD Task"
-                  required
-                />
-              </FormField>
-            )}
-
-            <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
-              {criteria.map((c) => (
-                <div
-                  key={c.key}
-                  className="space-y-1.5 rounded-xl bg-muted/45 p-2.5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium">{c.label}</span>
-                    <div className="flex items-center gap-1.5">
-                      <Input
-                        type="number"
-                        className="h-7 w-16 text-right text-xs"
-                        min={0}
-                        max={c.maxScore}
-                        value={String(scores[c.key] ?? c.maxScore)}
-                        onChange={(e) =>
-                          setScores((prev) => ({ ...prev, [c.key]: Number(e.target.value) }))
-                        }
-                      />
-                      <span className="text-xs text-muted-foreground">/ {c.maxScore}</span>
-                    </div>
-                  </div>
-                  <Input
-                    className="h-7 text-xs"
-                    placeholder="Evidence note (optional)..."
-                    value={notes[c.key] ?? ''}
-                    onChange={(e) => setNotes((prev) => ({ ...prev, [c.key]: e.target.value }))}
-                  />
+          <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-1 flex-col">
+            <SheetBody className="space-y-3">
+              {errMsg ? (
+                <div className="rounded-xl bg-rose-50/80 px-3 py-2 text-xs text-destructive">
+                  {errMsg}
                 </div>
-              ))}
-            </div>
+              ) : null}
 
-            <div className="flex items-center justify-between rounded-xl bg-muted/45 px-3 py-2 text-xs">
-              <span>
-                Calculated Total: <strong>{totalPreview} / 100</strong> (Pass ≥{' '}
-                {activeChecklist.passThreshold})
-              </span>
-              <StatusBadge
-                status={
-                  totalPreview >= activeChecklist.passThreshold && severity !== 'CRITICAL'
-                    ? 'PASSED'
-                    : 'FAILED'
-                }
-              />
-            </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FormField label="Checklist Template" htmlFor="qa-checklist-template">
+                  <SelectField
+                    id="qa-checklist-template"
+                    aria-label="Checklist Template"
+                    value={activeTemplate?.id ?? ''}
+                    onValueChange={setSelectedTemplateId}
+                    options={matchingTemplates.map((t) => ({
+                      value: t.id,
+                      label: `${t.name} (v${t.latestChecklist?.version ?? 1})`,
+                    }))}
+                  />
+                </FormField>
 
-            <FormField label="Coaching Feedback" htmlFor="qa-coaching-feedback">
-              <Textarea
-                id="qa-coaching-feedback"
-                rows={2}
-                value={feedback}
-                onChange={(e) => setFeedback(e.target.value)}
-                placeholder="Actionable coaching notes for agent review acknowledgment..."
-              />
-            </FormField>
+                <FormField label="Severity" htmlFor="qa-review-severity">
+                  <SelectField
+                    id="qa-review-severity"
+                    aria-label="Severity"
+                    value={severity}
+                    onValueChange={(v) => setSeverity(v as QaSeverity)}
+                    options={[
+                      { value: 'LOW', label: 'LOW' },
+                      { value: 'MEDIUM', label: 'MEDIUM' },
+                      { value: 'HIGH', label: 'HIGH' },
+                      { value: 'CRITICAL', label: 'CRITICAL' },
+                    ]}
+                  />
+                </FormField>
+              </div>
 
-            <Label className="flex cursor-pointer items-center gap-2 text-xs font-normal text-foreground">
-              <Checkbox
-                checked={createReworkTask}
-                onCheckedChange={(checked) => setCreateReworkTask(checked === true)}
-              />
-              <span>Force rework task creation even if score meets pass threshold</span>
-            </Label>
+              {candidate ? (
+                <div className="rounded-xl bg-muted/45 px-3 py-2 text-xs">
+                  Target: <strong>{candidate.title}</strong> ({candidate.targetType})
+                </div>
+              ) : (
+                <FormField label="Target Entity UUID" htmlFor="qa-target-uuid">
+                  <Input
+                    id="qa-target-uuid"
+                    value={targetIdInput}
+                    onChange={(e) => setTargetIdInput(e.target.value)}
+                    placeholder="UUID of Conversation, Order, or COD Task"
+                    required
+                  />
+                </FormField>
+              )}
 
-            <DialogFooter>
+              <div className="space-y-2">
+                {criteria.map((c) => (
+                  <div
+                    key={c.key}
+                    className="space-y-1.5 rounded-xl bg-muted/45 p-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium">{c.label}</span>
+                      <div className="flex items-center gap-1.5">
+                        <Input
+                          type="number"
+                          className="h-7 w-16 text-right text-xs"
+                          min={0}
+                          max={c.maxScore}
+                          value={String(scores[c.key] ?? c.maxScore)}
+                          onChange={(e) =>
+                            setScores((prev) => ({ ...prev, [c.key]: Number(e.target.value) }))
+                          }
+                        />
+                        <span className="text-xs text-muted-foreground">/ {c.maxScore}</span>
+                      </div>
+                    </div>
+                    <Input
+                      className="h-7 text-xs"
+                      placeholder="Evidence note (optional)..."
+                      value={notes[c.key] ?? ''}
+                      onChange={(e) => setNotes((prev) => ({ ...prev, [c.key]: e.target.value }))}
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex items-center justify-between rounded-xl bg-muted/45 px-3 py-2 text-xs">
+                <span>
+                  Calculated Total: <strong>{totalPreview} / 100</strong> (Pass ≥{' '}
+                  {activeChecklist.passThreshold})
+                </span>
+                <StatusBadge
+                  status={
+                    totalPreview >= activeChecklist.passThreshold && severity !== 'CRITICAL'
+                      ? 'PASSED'
+                      : 'FAILED'
+                  }
+                />
+              </div>
+
+              <FormField label="Coaching Feedback" htmlFor="qa-coaching-feedback">
+                <Textarea
+                  id="qa-coaching-feedback"
+                  rows={2}
+                  value={feedback}
+                  onChange={(e) => setFeedback(e.target.value)}
+                  placeholder="Actionable coaching notes for agent review acknowledgment..."
+                />
+              </FormField>
+
+              <Label className="flex cursor-pointer items-center gap-2 text-xs font-normal text-foreground">
+                <Checkbox
+                  checked={createReworkTask}
+                  onCheckedChange={(checked) => setCreateReworkTask(checked === true)}
+                />
+                <span>Force rework task creation even if score meets pass threshold</span>
+              </Label>
+            </SheetBody>
+
+            <SheetFooter>
               <Button type="button" variant="outline" onClick={onClose}>
                 Cancel
               </Button>
               <Button type="submit" disabled={isLoading}>
                 {isLoading ? 'Submitting...' : 'Submit QA Review'}
               </Button>
-            </DialogFooter>
+            </SheetFooter>
           </form>
         ) : (
-          <p className="text-xs text-muted-foreground">
-            Publish at least one QA checklist template before submitting a review.
-          </p>
+          <SheetBody>
+            <p className="text-xs text-muted-foreground">
+              Publish at least one QA checklist template before submitting a review.
+            </p>
+          </SheetBody>
         )}
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }
 

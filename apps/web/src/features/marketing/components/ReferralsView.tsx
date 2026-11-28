@@ -14,17 +14,18 @@ import {
 import {
   Button,
   DataTable,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   Input,
   Label,
   PageHeader,
   PermissionGate,
   SelectField,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
   StatCard,
   StatusBadge,
   type DataTableColumn,
@@ -270,101 +271,103 @@ export function ReferralsView() {
         }
       />
 
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Record Client Referral</DialogTitle>
-            <DialogDescription>
+      <Sheet open={createOpen} onOpenChange={setCreateOpen}>
+        <SheetContent side="right">
+          <SheetHeader>
+            <SheetTitle>Record Client Referral</SheetTitle>
+            <SheetDescription>
               Associate an existing prospect lead with a referrer partner or seller client.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={(e) => void handleCreate(e)} className="space-y-3">
-            <div className="space-y-1">
-              <Label htmlFor="ref-tenant">Referrer Client Organization (Optional)</Label>
-              <SelectField
-                id="ref-tenant"
-                value={referrerTenantId}
-                onValueChange={(id) => {
-                  setReferrerTenantId(id);
-                  const matched = clients.find((c) => c.id === id);
-                  if (matched && !referrerName.trim()) {
-                    setReferrerName(matched.name);
-                  }
-                }}
-                options={[
-                  { value: '', label: 'External Partner / Individual' },
-                  ...clients.map((c) => ({
-                    value: c.id,
-                    label: c.name,
-                  })),
-                ]}
-              />
-            </div>
-
-            <div className="space-y-1">
-              <Label htmlFor="ref-name">Referrer Name</Label>
-              <Input
-                id="ref-name"
-                value={referrerName}
-                onChange={(e) => setReferrerName(e.target.value)}
-                placeholder="Jamuna Fashions Ltd."
-                required
-              />
-            </div>
-
-            <div className="space-y-1">
-              <Label htmlFor="ref-lead">Referred Prospect Lead</Label>
-              <SelectField
-                id="ref-lead"
-                value={referredLeadId}
-                onValueChange={setReferredLeadId}
-                placeholder="Select prospect lead..."
-                options={leads.map((l) => ({
-                  value: l.id,
-                  label: `${l.businessName} (${l.stage})`,
-                }))}
-              />
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
+            </SheetDescription>
+          </SheetHeader>
+          <form onSubmit={(e) => void handleCreate(e)} className="flex flex-1 flex-col">
+            <SheetBody className="space-y-3">
               <div className="space-y-1">
-                <Label htmlFor="ref-reward">Reward (BDT)</Label>
-                <Input
-                  id="ref-reward"
-                  value={rewardBdt}
-                  onChange={(e) => setRewardBdt(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="ref-status">Status</Label>
+                <Label htmlFor="ref-tenant">Referrer Client Organization (Optional)</Label>
                 <SelectField
-                  id="ref-status"
-                  value={rewardStatus}
-                  onValueChange={(v) => setRewardStatus(v as ReferralRewardStatus)}
+                  id="ref-tenant"
+                  value={referrerTenantId}
+                  onValueChange={(id) => {
+                    setReferrerTenantId(id);
+                    const matched = clients.find((c) => c.id === id);
+                    if (matched && !referrerName.trim()) {
+                      setReferrerName(matched.name);
+                    }
+                  }}
                   options={[
-                    { value: 'PENDING', label: 'Pending' },
-                    { value: 'ELIGIBLE', label: 'Eligible' },
-                    { value: 'PAID', label: 'Paid' },
-                    { value: 'CANCELLED', label: 'Cancelled' },
+                    { value: '', label: 'External Partner / Individual' },
+                    ...clients.map((c) => ({
+                      value: c.id,
+                      label: c.name,
+                    })),
                   ]}
                 />
               </div>
-            </div>
 
-            {formError ? <p className="text-xs text-rose-700">{formError}</p> : null}
+              <div className="space-y-1">
+                <Label htmlFor="ref-name">Referrer Name</Label>
+                <Input
+                  id="ref-name"
+                  value={referrerName}
+                  onChange={(e) => setReferrerName(e.target.value)}
+                  placeholder="Jamuna Fashions Ltd."
+                  required
+                />
+              </div>
 
-            <DialogFooter>
+              <div className="space-y-1">
+                <Label htmlFor="ref-lead">Referred Prospect Lead</Label>
+                <SelectField
+                  id="ref-lead"
+                  value={referredLeadId}
+                  onValueChange={setReferredLeadId}
+                  placeholder="Select prospect lead..."
+                  options={leads.map((l) => ({
+                    value: l.id,
+                    label: `${l.businessName} (${l.stage})`,
+                  }))}
+                />
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label htmlFor="ref-reward">Reward (BDT)</Label>
+                  <Input
+                    id="ref-reward"
+                    value={rewardBdt}
+                    onChange={(e) => setRewardBdt(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="ref-status">Status</Label>
+                  <SelectField
+                    id="ref-status"
+                    value={rewardStatus}
+                    onValueChange={(v) => setRewardStatus(v as ReferralRewardStatus)}
+                    options={[
+                      { value: 'PENDING', label: 'Pending' },
+                      { value: 'ELIGIBLE', label: 'Eligible' },
+                      { value: 'PAID', label: 'Paid' },
+                      { value: 'CANCELLED', label: 'Cancelled' },
+                    ]}
+                  />
+                </div>
+              </div>
+
+              {formError ? <p className="text-xs text-rose-700">{formError}</p> : null}
+            </SheetBody>
+
+            <SheetFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setCreateOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit" size="sm" disabled={isCreating}>
                 {isCreating ? 'Saving...' : 'Save Referral'}
               </Button>
-            </DialogFooter>
+            </SheetFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

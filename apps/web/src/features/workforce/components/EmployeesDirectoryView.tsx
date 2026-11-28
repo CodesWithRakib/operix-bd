@@ -33,6 +33,13 @@ import {
   Label,
   PageHeader,
   SelectField,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
   StatusBadge,
   type DataTableColumn,
 } from '@operix/ui';
@@ -462,88 +469,90 @@ export function EmployeesDirectoryView() {
         }
       />
 
-      {/* Invite Employee Modal */}
-      <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Invite Operix Staff Member</DialogTitle>
-            <DialogDescription>
+      {/* Invite Employee Drawer */}
+      <Sheet open={inviteOpen} onOpenChange={setInviteOpen}>
+        <SheetContent side="right" className="max-w-lg">
+          <SheetHeader>
+            <SheetTitle>Invite Operix Staff Member</SheetTitle>
+            <SheetDescription>
               Creates an INVITED user account, binds their global platform role, and initializes their HR record.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleInviteSubmit} className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <FormField label="Full Name">
-                <Input
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Nadia Rahman"
-                />
-              </FormField>
-              <FormField label="Employee Code">
-                <Input
-                  required
-                  value={employeeCode}
-                  onChange={(e) => setEmployeeCode(e.target.value)}
-                  placeholder="OPX-EMP-010"
-                />
-              </FormField>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <FormField label="Work Email">
-                <Input
-                  required
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="nadia@operixbd.com"
-                />
-              </FormField>
-              <FormField label="BD Mobile (Optional)">
-                <Input
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="01711002233"
-                />
-              </FormField>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <FormField label="Department">
-                <Input
-                  required
-                  value={department}
-                  onChange={(e) => setDepartment(e.target.value)}
-                />
-              </FormField>
-              <FormField label="Job Title">
-                <Input
-                  required
-                  value={jobTitle}
-                  onChange={(e) => setJobTitle(e.target.value)}
-                />
-              </FormField>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <FormField label="Platform Role" htmlFor="invite-platform-role">
-                <SelectField
-                  id="invite-platform-role"
-                  aria-label="Platform Role"
-                  value={roleCode}
-                  onValueChange={(v) => setRoleCode(v as PlatformRoleCode)}
-                  options={STAFF_ROLES.map((rc) => ({ value: rc, label: rc }))}
-                />
-              </FormField>
-              <FormField label="Joined On">
-                <Input
-                  type="date"
-                  required
-                  value={joinedOn}
-                  onChange={(e) => setJoinedOn(e.target.value)}
-                />
-              </FormField>
-            </div>
-            <DialogFooter>
+            </SheetDescription>
+          </SheetHeader>
+          <form onSubmit={handleInviteSubmit} className="flex flex-1 flex-col">
+            <SheetBody className="space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FormField label="Full Name">
+                  <Input
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Nadia Rahman"
+                  />
+                </FormField>
+                <FormField label="Employee Code">
+                  <Input
+                    required
+                    value={employeeCode}
+                    onChange={(e) => setEmployeeCode(e.target.value)}
+                    placeholder="OPX-EMP-010"
+                  />
+                </FormField>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FormField label="Work Email">
+                  <Input
+                    required
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="nadia@operixbd.com"
+                  />
+                </FormField>
+                <FormField label="BD Mobile (Optional)">
+                  <Input
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="01711002233"
+                  />
+                </FormField>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FormField label="Department">
+                  <Input
+                    required
+                    value={department}
+                    onChange={(e) => setDepartment(e.target.value)}
+                  />
+                </FormField>
+                <FormField label="Job Title">
+                  <Input
+                    required
+                    value={jobTitle}
+                    onChange={(e) => setJobTitle(e.target.value)}
+                  />
+                </FormField>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FormField label="Platform Role" htmlFor="invite-platform-role">
+                  <SelectField
+                    id="invite-platform-role"
+                    aria-label="Platform Role"
+                    value={roleCode}
+                    onValueChange={(v) => setRoleCode(v as PlatformRoleCode)}
+                    options={STAFF_ROLES.map((rc) => ({ value: rc, label: rc }))}
+                  />
+                </FormField>
+                <FormField label="Joined On">
+                  <Input
+                    type="date"
+                    required
+                    value={joinedOn}
+                    onChange={(e) => setJoinedOn(e.target.value)}
+                  />
+                </FormField>
+              </div>
+            </SheetBody>
+            <SheetFooter>
               <Button type="button" variant="outline" onClick={() => setInviteOpen(false)}>
                 Cancel
               </Button>
@@ -551,30 +560,30 @@ export function EmployeesDirectoryView() {
                 <Plus className="h-3.5 w-3.5" />
                 {createState.isLoading ? 'Inviting...' : 'Create & Send Invite'}
               </Button>
-            </DialogFooter>
+            </SheetFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
 
-      {/* Client Assignments Modal */}
-      <Dialog open={Boolean(assignTarget)} onOpenChange={(o) => !o && setAssignTarget(null)}>
-        <DialogContent className="max-w-xl">
-          <DialogHeader>
-            <DialogTitle>Client Workspace Whitelist · {assignTarget?.fullName}</DialogTitle>
-            <DialogDescription>
+      {/* Client Assignments Drawer */}
+      <Sheet open={Boolean(assignTarget)} onOpenChange={(o) => !o && setAssignTarget(null)}>
+        <SheetContent side="right" className="max-w-xl">
+          <SheetHeader>
+            <SheetTitle>Client Workspace Whitelist · {assignTarget?.fullName}</SheetTitle>
+            <SheetDescription>
               Direct effective-dated assignments combine with team assignments to grant least-privilege access.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleSaveAssignments} className="space-y-3">
-            <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
+            </SheetDescription>
+          </SheetHeader>
+          <form onSubmit={handleSaveAssignments} className="flex flex-1 flex-col">
+            <SheetBody className="space-y-2.5">
               {tenants.map((t) => {
                 const cfg = getEffectiveTenantRow(t.id);
                 return (
                   <div
                     key={t.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/45 p-2.5"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/35 bg-muted/35 p-2.5"
                   >
-                    <Label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
+                    <Label className="flex min-w-0 cursor-pointer items-center gap-2 text-xs font-medium">
                       <Checkbox
                         checked={cfg.enabled}
                         onCheckedChange={(checked) =>
@@ -584,7 +593,7 @@ export function EmployeesDirectoryView() {
                           }))
                         }
                       />
-                      <span>{t.name}</span>
+                      <span className="truncate">{t.name}</span>
                       <StatusBadge status={t.status} />
                     </Label>
                     {cfg.enabled ? (
@@ -606,18 +615,18 @@ export function EmployeesDirectoryView() {
                   </div>
                 );
               })}
-            </div>
-            <DialogFooter>
+            </SheetBody>
+            <SheetFooter>
               <Button type="button" variant="outline" onClick={() => setAssignTarget(null)}>
                 Cancel
               </Button>
               <Button type="submit" disabled={assignState.isLoading}>
                 {assignState.isLoading ? 'Saving...' : 'Save Client Assignments'}
               </Button>
-            </DialogFooter>
+            </SheetFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
 
       {/* Offboarding / Status Modal */}
       <Dialog open={Boolean(statusTarget)} onOpenChange={(o) => !o && setStatusTarget(null)}>

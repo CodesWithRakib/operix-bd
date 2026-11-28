@@ -12,17 +12,19 @@ import type {
 } from '@operix/contracts';
 import {
   Button,
+  ConfirmDialog,
   DataTable,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   FormField,
   Input,
   PageHeader,
   SelectField,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
   StatusBadge,
   Tabs,
   TabsContent,
@@ -93,6 +95,10 @@ export function AttendanceLeavesView() {
 
   // Leave request modal
   const [leaveOpen, setLeaveOpen] = useState(false);
+  const [leaveDecisionConfirm, setLeaveDecisionConfirm] = useState<{
+    leave: LeaveRequestDto;
+    decision: 'APPROVED' | 'REJECTED';
+  } | null>(null);
   const [leaveType, setLeaveType] = useState<LeaveType>('CASUAL');
   const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [endDate, setEndDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -452,7 +458,9 @@ export function AttendanceLeavesView() {
                               <Button
                                 size="sm"
                                 disabled={decideState.isLoading}
-                                onClick={() => handleDecide(lv.id, 'APPROVED')}
+                                onClick={() =>
+                                  setLeaveDecisionConfirm({ leave: lv, decision: 'APPROVED' })
+                                }
                               >
                                 <Check className="h-3.5 w-3.5" />
                                 Approve
@@ -461,7 +469,9 @@ export function AttendanceLeavesView() {
                                 size="sm"
                                 variant="outline"
                                 disabled={decideState.isLoading}
-                                onClick={() => handleDecide(lv.id, 'REJECTED')}
+                                onClick={() =>
+                                  setLeaveDecisionConfirm({ leave: lv, decision: 'REJECTED' })
+                                }
                               >
                                 <X className="h-3.5 w-3.5" />
                                 Reject
@@ -504,113 +514,142 @@ export function AttendanceLeavesView() {
         </TabsContent>
       </Tabs>
 
-      <Dialog open={Boolean(correctTarget)} onOpenChange={(o) => !o && setCorrectTarget(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Audited Attendance Adjustment · {correctTarget?.workDate}</DialogTitle>
-            <DialogDescription>
+      <Sheet open={Boolean(correctTarget)} onOpenChange={(o) => !o && setCorrectTarget(null)}>
+        <SheetContent side="right">
+          <SheetHeader>
+            <SheetTitle>Audited Attendance Adjustment · {correctTarget?.workDate}</SheetTitle>
+            <SheetDescription>
               All manual attendance adjustments record before/after snapshots and require a reason.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleCorrectSubmit} className="space-y-3">
-            <FormField label="Status" htmlFor="attendance-correct-status">
-              <SelectField
-                id="attendance-correct-status"
-                aria-label="Status"
-                value={correctedStatus}
-                onValueChange={(v) => setCorrectedStatus(v as AttendanceStatus)}
-                options={[
-                  { value: 'ADJUSTED', label: 'ADJUSTED' },
-                  { value: 'PRESENT', label: 'PRESENT' },
-                  { value: 'LATE', label: 'LATE' },
-                  { value: 'ABSENT', label: 'ABSENT' },
-                ]}
-              />
-            </FormField>
-            <FormField label="Audit Correction Reason (min 5 chars)" htmlFor="attendance-correct-reason">
-              <Textarea
-                id="attendance-correct-reason"
-                required
-                minLength={5}
-                value={correctionReason}
-                onChange={(e) => setCorrectionReason(e.target.value)}
-                placeholder="Biometric check-in confirmed with Dhaka floor supervisor..."
-              />
-            </FormField>
-            <DialogFooter>
+            </SheetDescription>
+          </SheetHeader>
+          <form onSubmit={handleCorrectSubmit} className="flex flex-1 flex-col">
+            <SheetBody className="space-y-3">
+              <FormField label="Status" htmlFor="attendance-correct-status">
+                <SelectField
+                  id="attendance-correct-status"
+                  aria-label="Status"
+                  value={correctedStatus}
+                  onValueChange={(v) => setCorrectedStatus(v as AttendanceStatus)}
+                  options={[
+                    { value: 'ADJUSTED', label: 'ADJUSTED' },
+                    { value: 'PRESENT', label: 'PRESENT' },
+                    { value: 'LATE', label: 'LATE' },
+                    { value: 'ABSENT', label: 'ABSENT' },
+                  ]}
+                />
+              </FormField>
+              <FormField label="Audit Correction Reason (min 5 chars)" htmlFor="attendance-correct-reason">
+                <Textarea
+                  id="attendance-correct-reason"
+                  required
+                  minLength={5}
+                  value={correctionReason}
+                  onChange={(e) => setCorrectionReason(e.target.value)}
+                  placeholder="Biometric check-in confirmed with Dhaka floor supervisor..."
+                />
+              </FormField>
+            </SheetBody>
+            <SheetFooter>
               <Button type="button" variant="outline" onClick={() => setCorrectTarget(null)}>
                 Cancel
               </Button>
               <Button type="submit" disabled={correctState.isLoading || correctionReason.trim().length < 5}>
                 {correctState.isLoading ? 'Saving...' : 'Apply Audited Adjustment'}
               </Button>
-            </DialogFooter>
+            </SheetFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
 
-      <Dialog open={leaveOpen} onOpenChange={setLeaveOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Request Time Off</DialogTitle>
-            <DialogDescription>
+      <Sheet open={leaveOpen} onOpenChange={setLeaveOpen}>
+        <SheetContent side="right">
+          <SheetHeader>
+            <SheetTitle>Request Time Off</SheetTitle>
+            <SheetDescription>
               Approved leaves automatically highlight conflicts if shifts are scheduled for those dates.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleLeaveSubmit} className="space-y-3">
-            <FormField label="Leave Type" htmlFor="leave-request-type">
-              <SelectField
-                id="leave-request-type"
-                aria-label="Leave Type"
-                value={leaveType}
-                onValueChange={(v) => setLeaveType(v as LeaveType)}
-                options={[
-                  { value: 'CASUAL', label: 'CASUAL' },
-                  { value: 'SICK', label: 'SICK' },
-                  { value: 'ANNUAL', label: 'ANNUAL' },
-                  { value: 'EMERGENCY', label: 'EMERGENCY' },
-                  { value: 'UNPAID', label: 'UNPAID' },
-                ]}
-              />
-            </FormField>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <FormField label="Start Date">
-                <Input
-                  type="date"
-                  required
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
+            </SheetDescription>
+          </SheetHeader>
+          <form onSubmit={handleLeaveSubmit} className="flex flex-1 flex-col">
+            <SheetBody className="space-y-3">
+              <FormField label="Leave Type" htmlFor="leave-request-type">
+                <SelectField
+                  id="leave-request-type"
+                  aria-label="Leave Type"
+                  value={leaveType}
+                  onValueChange={(v) => setLeaveType(v as LeaveType)}
+                  options={[
+                    { value: 'CASUAL', label: 'CASUAL' },
+                    { value: 'SICK', label: 'SICK' },
+                    { value: 'ANNUAL', label: 'ANNUAL' },
+                    { value: 'EMERGENCY', label: 'EMERGENCY' },
+                    { value: 'UNPAID', label: 'UNPAID' },
+                  ]}
                 />
               </FormField>
-              <FormField label="End Date">
-                <Input
-                  type="date"
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FormField label="Start Date">
+                  <Input
+                    type="date"
+                    required
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                  />
+                </FormField>
+                <FormField label="End Date">
+                  <Input
+                    type="date"
+                    required
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                  />
+                </FormField>
+              </div>
+              <FormField label="Reason">
+                <Textarea
                   required
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
+                  minLength={5}
+                  value={leaveReason}
+                  onChange={(e) => setLeaveReason(e.target.value)}
+                  placeholder="State reason for leave request..."
                 />
               </FormField>
-            </div>
-            <FormField label="Reason">
-              <Textarea
-                required
-                minLength={5}
-                value={leaveReason}
-                onChange={(e) => setLeaveReason(e.target.value)}
-                placeholder="State reason for leave request..."
-              />
-            </FormField>
-            <DialogFooter>
+            </SheetBody>
+            <SheetFooter>
               <Button type="button" variant="outline" onClick={() => setLeaveOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit" disabled={requestLeaveState.isLoading}>
                 {requestLeaveState.isLoading ? 'Submitting...' : 'Submit Leave Request'}
               </Button>
-            </DialogFooter>
+            </SheetFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
+
+      <ConfirmDialog
+        open={Boolean(leaveDecisionConfirm)}
+        onOpenChange={(o) => !o && setLeaveDecisionConfirm(null)}
+        title={
+          leaveDecisionConfirm?.decision === 'APPROVED'
+            ? `Approve ${leaveDecisionConfirm.leave.employeeName}'s leave request?`
+            : `Reject ${leaveDecisionConfirm?.leave.employeeName ?? ''}'s leave request?`
+        }
+        description={
+          leaveDecisionConfirm
+            ? `${leaveDecisionConfirm.leave.leaveType} leave (${leaveDecisionConfirm.leave.startDate} to ${leaveDecisionConfirm.leave.endDate}).`
+            : undefined
+        }
+        confirmLabel={
+          leaveDecisionConfirm?.decision === 'APPROVED' ? 'Approve Leave' : 'Reject Leave'
+        }
+        variant={leaveDecisionConfirm?.decision === 'REJECTED' ? 'destructive' : 'default'}
+        isSubmitting={decideState.isLoading}
+        onConfirm={async () => {
+          if (!leaveDecisionConfirm) return;
+          await handleDecide(leaveDecisionConfirm.leave.id, leaveDecisionConfirm.decision);
+          setLeaveDecisionConfirm(null);
+        }}
+      />
     </div>
   );
 }

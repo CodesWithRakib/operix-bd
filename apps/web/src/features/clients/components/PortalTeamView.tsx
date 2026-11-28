@@ -16,17 +16,18 @@ import {
   ConfirmDialog,
   DataTable,
   type DataTableColumn,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
   Input,
   Label,
   PageHeader,
   SelectField,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
   StatusBadge,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
@@ -153,59 +154,61 @@ export function PortalTeamView() {
         title="Portal Team & Role Invitations"
         description="Invite organization managers, staff, or finance viewers scoped exclusively to this seller tenant."
         actions={
-          <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
-            <DialogTrigger asChild>
+          <Sheet open={inviteOpen} onOpenChange={setInviteOpen}>
+            <SheetTrigger asChild>
               <Button size="sm" disabled={!tenantId}>
                 <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Invite Member</span>
               </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Invite Client Team Member</DialogTitle>
-                <DialogDescription>
+            </SheetTrigger>
+            <SheetContent side="right">
+              <SheetHeader>
+                <SheetTitle>Invite Client Team Member</SheetTitle>
+                <SheetDescription>
                   Invitations are restricted to CLIENT_* roles and scoped strictly to your organization.
-                </DialogDescription>
-              </DialogHeader>
-              <form onSubmit={form.handleSubmit(handleInvite)} className="space-y-3">
-                {errorMsg ? (
-                  <div className="rounded-xl border-0 bg-rose-50/80 px-3 py-2 text-xs text-rose-700">
-                    {errorMsg}
+                </SheetDescription>
+              </SheetHeader>
+              <form onSubmit={form.handleSubmit(handleInvite)} className="flex flex-1 flex-col">
+                <SheetBody className="space-y-3">
+                  {errorMsg ? (
+                    <div className="rounded-xl border-0 bg-rose-50/80 px-3 py-2 text-xs text-rose-700">
+                      {errorMsg}
+                    </div>
+                  ) : null}
+                  <div className="space-y-1">
+                    <Label htmlFor="pm-email">Work Email</Label>
+                    <Input id="pm-email" type="email" {...form.register('email')} placeholder="manager@brand.com" />
                   </div>
-                ) : null}
-                <div className="space-y-1">
-                  <Label htmlFor="pm-email">Work Email</Label>
-                  <Input id="pm-email" type="email" {...form.register('email')} placeholder="manager@brand.com" />
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor="pm-role">Organization Role</Label>
-                  <Controller
-                    control={form.control}
-                    name="roleCode"
-                    render={({ field }) => (
-                      <SelectField
-                        id="pm-role"
-                        value={field.value ?? ''}
-                        onValueChange={field.onChange}
-                        options={CLIENT_ROLE_CODES.map((rc) => ({
-                          value: rc,
-                          label: rc,
-                        }))}
-                      />
-                    )}
-                  />
-                </div>
-                <DialogFooter>
+                  <div className="space-y-1">
+                    <Label htmlFor="pm-role">Organization Role</Label>
+                    <Controller
+                      control={form.control}
+                      name="roleCode"
+                      render={({ field }) => (
+                        <SelectField
+                          id="pm-role"
+                          value={field.value ?? ''}
+                          onValueChange={field.onChange}
+                          options={CLIENT_ROLE_CODES.map((rc) => ({
+                            value: rc,
+                            label: rc,
+                          }))}
+                        />
+                      )}
+                    />
+                  </div>
+                </SheetBody>
+                <SheetFooter>
                   <Button type="button" variant="outline" size="sm" onClick={() => setInviteOpen(false)}>
                     Cancel
                   </Button>
                   <Button type="submit" size="sm" disabled={isInviting}>
                     {isInviting ? 'Sending Invite...' : 'Send Invite'}
                   </Button>
-                </DialogFooter>
+                </SheetFooter>
               </form>
-            </DialogContent>
-          </Dialog>
+            </SheetContent>
+          </Sheet>
         }
       />
 

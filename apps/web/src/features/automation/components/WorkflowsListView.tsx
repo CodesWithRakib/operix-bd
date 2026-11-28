@@ -14,16 +14,18 @@ import {
   Button,
   Card,
   CardContent,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
+  ConfirmDialog,
   FormField,
   Input,
   PageHeader,
   SelectField,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
   StateBoundary,
   StatusBadge,
 } from '@operix/ui';
@@ -69,6 +71,11 @@ export function WorkflowsListView() {
   const [actionType, setActionType] = useState<(typeof ALLOWED_AUTOMATION_ACTIONS)[number]>('ADD_TAG');
   const [actionTagOrNote, setActionTagOrNote] = useState('delivery-inquiry');
   const [banner, setBanner] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+  const [confirmAction, setConfirmAction] = useState<
+    | { type: 'activate'; id: string; name: string; version: number }
+    | { type: 'toggle'; id: string; name: string; nextEnabled: boolean }
+    | null
+  >(null);
 
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault();
@@ -186,21 +193,14 @@ export function WorkflowsListView() {
                       <Button
                         size="sm"
                         disabled={activateState.isLoading}
-                        onClick={async () => {
-                          setBanner(null);
-                          try {
-                            await activateWorkflow({
-                              workflowId: wf.id,
-                              tenantId: resolvedTenantId,
-                            }).unwrap();
-                            setBanner({ tone: 'ok', text: `Activated workflow "${wf.name}".` });
-                          } catch (err) {
-                            setBanner({
-                              tone: 'err',
-                              text: parseRtkError(err)?.message ?? 'Activation failed.',
-                            });
-                          }
-                        }}
+                        onClick={() =>
+                          setConfirmAction({
+                            type: 'activate',
+                            id: wf.id,
+                            name: wf.name,
+                            version: wf.latestVersion,
+                          })
+                        }
                       >
                         Activate v{wf.latestVersion}
                       </Button>
@@ -210,21 +210,14 @@ export function WorkflowsListView() {
                         size="sm"
                         variant="outline"
                         disabled={toggleState.isLoading}
-                        onClick={async () => {
-                          setBanner(null);
-                          try {
-                            await toggleWorkflow({
-                              workflowId: wf.id,
-                              tenantId: resolvedTenantId,
-                              body: { isEnabled: !wf.isEnabled },
-                            }).unwrap();
-                          } catch (err) {
-                            setBanner({
-                              tone: 'err',
-                              text: parseRtkError(err)?.message ?? 'Toggle failed.',
-                            });
-                          }
-                        }}
+                        onClick={() =>
+                          setConfirmAction({
+                            type: 'toggle',
+                            id: wf.id,
+                            name: wf.name,
+                            nextEnabled: !wf.isEnabled,
+                          })
+                        }
                       >
                         <Power className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{wf.isEnabled ? 'Pause' : 'Enable'}</span>
@@ -243,107 +236,171 @@ export function WorkflowsListView() {
         </div>
       </StateBoundary>
 
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-w-xl">
-          <DialogHeader>
-            <DialogTitle>Create Automation Workflow</DialogTitle>
-            <DialogDescription>
+      <Sheet open={createOpen} onOpenChange={setCreateOpen}>
+        <SheetContent side="right" className="max-w-xl">
+          <SheetHeader>
+            <SheetTitle>Create Automation Workflow</SheetTitle>
+            <SheetDescription>
               Autonomous financial actions (AUTO_REFUND, AUTO_CANCEL_ORDER, AUTO_SEND_OUTSIDE_24H)
               are blocked by policy.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleCreate} className="space-y-3 text-xs">
-            <div className="grid gap-3 md:grid-cols-2">
-              <FormField label="Workflow Name" htmlFor="wf-create-name">
-                <Input
-                  id="wf-create-name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Tag Return Policy Inquiries"
-                  required
-                />
-              </FormField>
-              <FormField label="Trigger Event" htmlFor="wf-create-trigger">
-                <SelectField
-                  id="wf-create-trigger"
-                  value={triggerEvent}
-                  onValueChange={setTriggerEvent}
-                  options={AUTOMATION_TRIGGER_EVENTS.map((ev) => ({
-                    value: ev,
-                    label: ev,
-                  }))}
-                />
-              </FormField>
-            </div>
+            </SheetDescription>
+          </SheetHeader>
+          <form onSubmit={handleCreate} className="flex flex-1 flex-col text-xs">
+            <SheetBody className="space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FormField label="Workflow Name" htmlFor="wf-create-name">
+                  <Input
+                    id="wf-create-name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Tag Return Policy Inquiries"
+                    required
+                  />
+                </FormField>
+                <FormField label="Trigger Event" htmlFor="wf-create-trigger">
+                  <SelectField
+                    id="wf-create-trigger"
+                    value={triggerEvent}
+                    onValueChange={setTriggerEvent}
+                    options={AUTOMATION_TRIGGER_EVENTS.map((ev) => ({
+                      value: ev,
+                      label: ev,
+                    }))}
+                  />
+                </FormField>
+              </div>
 
-            <div className="grid gap-2 rounded-xl bg-muted/45 p-3 md:grid-cols-3">
-              <FormField label="Condition Field" htmlFor="wf-cond-field">
-                <Input
-                  id="wf-cond-field"
-                  value={condField}
-                  onChange={(e) => setCondField(e.target.value)}
-                />
-              </FormField>
-              <FormField label="Operator" htmlFor="wf-cond-op">
-                <SelectField
-                  id="wf-cond-op"
-                  value={condOp}
-                  onValueChange={(v) => setCondOp(v as WorkflowConditionOperator)}
-                  options={[
-                    { value: 'contains', label: 'contains' },
-                    { value: 'equals', label: 'equals' },
-                    { value: 'not_equals', label: 'not_equals' },
-                    { value: 'exists', label: 'exists' },
-                  ]}
-                />
-              </FormField>
-              <FormField label="Value" htmlFor="wf-cond-val">
-                <Input
-                  id="wf-cond-val"
-                  value={condValue}
-                  onChange={(e) => setCondValue(e.target.value)}
-                />
-              </FormField>
-            </div>
+              <div className="grid gap-2 rounded-xl bg-muted/45 p-3 sm:grid-cols-3">
+                <FormField label="Condition Field" htmlFor="wf-cond-field">
+                  <Input
+                    id="wf-cond-field"
+                    value={condField}
+                    onChange={(e) => setCondField(e.target.value)}
+                  />
+                </FormField>
+                <FormField label="Operator" htmlFor="wf-cond-op">
+                  <SelectField
+                    id="wf-cond-op"
+                    value={condOp}
+                    onValueChange={(v) => setCondOp(v as WorkflowConditionOperator)}
+                    options={[
+                      { value: 'contains', label: 'contains' },
+                      { value: 'equals', label: 'equals' },
+                      { value: 'not_equals', label: 'not_equals' },
+                      { value: 'exists', label: 'exists' },
+                    ]}
+                  />
+                </FormField>
+                <FormField label="Value" htmlFor="wf-cond-val">
+                  <Input
+                    id="wf-cond-val"
+                    value={condValue}
+                    onChange={(e) => setCondValue(e.target.value)}
+                  />
+                </FormField>
+              </div>
 
-            <div className="grid gap-2 rounded-xl bg-muted/45 p-3 md:grid-cols-2">
-              <FormField label="Permitted Action" htmlFor="wf-create-action">
-                <SelectField
-                  id="wf-create-action"
-                  value={actionType}
-                  onValueChange={(v) =>
-                    setActionType(v as (typeof ALLOWED_AUTOMATION_ACTIONS)[number])
-                  }
-                  options={ALLOWED_AUTOMATION_ACTIONS.map((a) => ({
-                    value: a,
-                    label: a,
-                  }))}
-                />
-              </FormField>
-              <FormField
-                label={actionType === 'ADD_TAG' ? 'Tag Key' : 'Task / Action Note'}
-                htmlFor="wf-create-action-note"
-              >
-                <Input
-                  id="wf-create-action-note"
-                  value={actionTagOrNote}
-                  onChange={(e) => setActionTagOrNote(e.target.value)}
-                  required
-                />
-              </FormField>
-            </div>
+              <div className="grid gap-2 rounded-xl bg-muted/45 p-3 sm:grid-cols-2">
+                <FormField label="Permitted Action" htmlFor="wf-create-action">
+                  <SelectField
+                    id="wf-create-action"
+                    value={actionType}
+                    onValueChange={(v) =>
+                      setActionType(v as (typeof ALLOWED_AUTOMATION_ACTIONS)[number])
+                    }
+                    options={ALLOWED_AUTOMATION_ACTIONS.map((a) => ({
+                      value: a,
+                      label: a,
+                    }))}
+                  />
+                </FormField>
+                <FormField
+                  label={actionType === 'ADD_TAG' ? 'Tag Key' : 'Task / Action Note'}
+                  htmlFor="wf-create-action-note"
+                >
+                  <Input
+                    id="wf-create-action-note"
+                    value={actionTagOrNote}
+                    onChange={(e) => setActionTagOrNote(e.target.value)}
+                    required
+                  />
+                </FormField>
+              </div>
+            </SheetBody>
 
-            <DialogFooter>
+            <SheetFooter>
               <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit" disabled={createState.isLoading}>
                 {createState.isLoading ? 'Creating...' : 'Save v1 DRAFT'}
               </Button>
-            </DialogFooter>
+            </SheetFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
+
+      <ConfirmDialog
+        open={Boolean(confirmAction)}
+        onOpenChange={(o) => !o && setConfirmAction(null)}
+        title={
+          confirmAction?.type === 'activate'
+            ? `Activate workflow "${confirmAction.name}" v${confirmAction.version}?`
+            : confirmAction?.nextEnabled
+              ? `Enable workflow "${confirmAction.name}"?`
+              : `Pause workflow "${confirmAction?.name ?? ''}"?`
+        }
+        description={
+          confirmAction?.type === 'activate'
+            ? 'Activates the latest draft version to run automatically on matching trigger events.'
+            : confirmAction?.nextEnabled
+              ? 'Resumes automated rule execution for incoming events.'
+              : 'Stops automated rule execution until re-enabled.'
+        }
+        confirmLabel={
+          confirmAction?.type === 'activate'
+            ? 'Activate Workflow'
+            : confirmAction?.nextEnabled
+              ? 'Enable Workflow'
+              : 'Pause Workflow'
+        }
+        variant={
+          confirmAction?.type === 'toggle' && !confirmAction.nextEnabled
+            ? 'destructive'
+            : 'default'
+        }
+        isSubmitting={activateState.isLoading || toggleState.isLoading}
+        onConfirm={async () => {
+          if (!confirmAction) return;
+          setBanner(null);
+          try {
+            if (confirmAction.type === 'activate') {
+              await activateWorkflow({
+                workflowId: confirmAction.id,
+                tenantId: resolvedTenantId,
+              }).unwrap();
+              setBanner({ tone: 'ok', text: `Activated workflow "${confirmAction.name}".` });
+            } else {
+              await toggleWorkflow({
+                workflowId: confirmAction.id,
+                tenantId: resolvedTenantId,
+                body: { isEnabled: confirmAction.nextEnabled },
+              }).unwrap();
+              setBanner({
+                tone: 'ok',
+                text: `${confirmAction.nextEnabled ? 'Enabled' : 'Paused'} workflow "${confirmAction.name}".`,
+              });
+            }
+          } catch (err) {
+            setBanner({
+              tone: 'err',
+              text: parseRtkError(err)?.message ?? 'Action failed.',
+            });
+          } finally {
+            setConfirmAction(null);
+          }
+        }}
+      />
     </div>
   );
 }

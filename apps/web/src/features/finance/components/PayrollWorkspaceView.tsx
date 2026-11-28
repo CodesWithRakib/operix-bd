@@ -11,16 +11,17 @@ import {
   CardHeader,
   CardTitle,
   DataTable,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   FormField,
   Input,
   PageHeader,
   SelectField,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
   StateBoundary,
   StatusBadge,
   type DataTableColumn,
@@ -302,88 +303,90 @@ export function PayrollWorkspaceView() {
           </CardContent>
         </Card>
 
-        <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Record / Update Monthly Salary</DialogTitle>
-              <DialogDescription>
+        <Sheet open={modalOpen} onOpenChange={setModalOpen}>
+          <SheetContent side="right">
+            <SheetHeader>
+              <SheetTitle>Record / Update Monthly Salary</SheetTitle>
+              <SheetDescription>
                 Server computes net pay cleanly (`base + bonus - deduction`) and feeds client contribution profitability.
-              </DialogDescription>
-            </DialogHeader>
-            <form onSubmit={(e) => void handleSave(e)} className="space-y-3">
-              <FormField label="Employee" htmlFor="pay-employee">
-                <SelectField
-                  id="pay-employee"
-                  value={employeeId}
-                  onValueChange={setEmployeeId}
-                  options={[
-                    { value: '', label: 'Select employee...' },
-                    ...employees.map((emp) => ({
-                      value: emp.id,
-                      label: `${emp.fullName} (${emp.employeeCode} · ${emp.jobTitle})`,
-                    })),
-                  ]}
-                />
-              </FormField>
-              <FormField label="Period Month (YYYY-MM-01)" htmlFor="pay-period">
-                <Input
-                  id="pay-period"
-                  value={periodMonth}
-                  onChange={(e) => setPeriodMonth(e.target.value)}
-                  placeholder="2026-11-01"
-                  required
-                />
-              </FormField>
-              <div className="grid grid-cols-3 gap-2">
-                <FormField label="Base (BDT)" htmlFor="pay-base">
+              </SheetDescription>
+            </SheetHeader>
+            <form onSubmit={(e) => void handleSave(e)} className="flex flex-1 flex-col">
+              <SheetBody className="space-y-3">
+                <FormField label="Employee" htmlFor="pay-employee">
+                  <SelectField
+                    id="pay-employee"
+                    value={employeeId}
+                    onValueChange={setEmployeeId}
+                    options={[
+                      { value: '', label: 'Select employee...' },
+                      ...employees.map((emp) => ({
+                        value: emp.id,
+                        label: `${emp.fullName} (${emp.employeeCode} · ${emp.jobTitle})`,
+                      })),
+                    ]}
+                  />
+                </FormField>
+                <FormField label="Period Month (YYYY-MM-01)" htmlFor="pay-period">
                   <Input
-                    id="pay-base"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={baseBdt}
-                    onChange={(e) => setBaseBdt(e.target.value)}
+                    id="pay-period"
+                    value={periodMonth}
+                    onChange={(e) => setPeriodMonth(e.target.value)}
+                    placeholder="2026-11-01"
                     required
                   />
                 </FormField>
-                <FormField label="Bonus (BDT)" htmlFor="pay-bonus">
-                  <Input
-                    id="pay-bonus"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={bonusBdt}
-                    onChange={(e) => setBonusBdt(e.target.value)}
-                  />
-                </FormField>
-                <FormField label="Deduction (BDT)" htmlFor="pay-deduction">
-                  <Input
-                    id="pay-deduction"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={deductionBdt}
-                    onChange={(e) => setDeductionBdt(e.target.value)}
-                  />
-                </FormField>
-              </div>
-              <div className="rounded-xl bg-muted/45 px-3.5 py-2.5 text-xs">
-                Computed Net Pay:{' '}
-                <strong>
-                  {previewNetMinor !== null ? formatMoney(previewNetMinor) : 'Invalid deduction'}
-                </strong>
-              </div>
-              <DialogFooter>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  <FormField label="Base (BDT)" htmlFor="pay-base">
+                    <Input
+                      id="pay-base"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={baseBdt}
+                      onChange={(e) => setBaseBdt(e.target.value)}
+                      required
+                    />
+                  </FormField>
+                  <FormField label="Bonus (BDT)" htmlFor="pay-bonus">
+                    <Input
+                      id="pay-bonus"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={bonusBdt}
+                      onChange={(e) => setBonusBdt(e.target.value)}
+                    />
+                  </FormField>
+                  <FormField label="Deduction (BDT)" htmlFor="pay-deduction">
+                    <Input
+                      id="pay-deduction"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={deductionBdt}
+                      onChange={(e) => setDeductionBdt(e.target.value)}
+                    />
+                  </FormField>
+                </div>
+                <div className="rounded-xl bg-muted/45 px-3.5 py-2.5 text-xs">
+                  Computed Net Pay:{' '}
+                  <strong>
+                    {previewNetMinor !== null ? formatMoney(previewNetMinor) : 'Invalid deduction'}
+                  </strong>
+                </div>
+              </SheetBody>
+              <SheetFooter>
                 <Button type="button" variant="outline" onClick={() => setModalOpen(false)}>
                   Cancel
                 </Button>
                 <Button type="submit" disabled={saving || previewNetMinor === null}>
                   {saving ? 'Saving...' : 'Save Draft'}
                 </Button>
-              </DialogFooter>
+              </SheetFooter>
             </form>
-          </DialogContent>
-        </Dialog>
+          </SheetContent>
+        </Sheet>
       </div>
     </StateBoundary>
   );

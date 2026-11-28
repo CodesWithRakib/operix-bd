@@ -29,17 +29,18 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   Input,
   Label,
   PageHeader,
   PermissionGate,
   SelectField,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
   StateBoundary,
   Textarea,
 } from '@operix/ui';
@@ -363,154 +364,158 @@ export function CustomerDetailView({ customerId }: { customerId: string }) {
               targetCustomer={customer}
             />
 
-            <Dialog open={editOpen} onOpenChange={setEditOpen}>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Update Customer Profile</DialogTitle>
-                  <DialogDescription>
+            <Sheet open={editOpen} onOpenChange={setEditOpen}>
+              <SheetContent side="right">
+                <SheetHeader>
+                  <SheetTitle>Update Customer Profile</SheetTitle>
+                  <SheetDescription>
                     Leave phone/email/address fields blank unless updating encrypted values.
-                  </DialogDescription>
-                </DialogHeader>
-                <form onSubmit={(e) => void handleSaveEdit(e)} className="space-y-3">
-                  <div className="space-y-1">
-                    <Label htmlFor="edit-cust-name">Display Name</Label>
-                    <Input
-                      id="edit-cust-name"
-                      value={displayName}
-                      onChange={(e) => setDisplayName(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  </SheetDescription>
+                </SheetHeader>
+                <form onSubmit={(e) => void handleSaveEdit(e)} className="flex flex-1 flex-col">
+                  <SheetBody className="space-y-3">
                     <div className="space-y-1">
-                      <Label htmlFor="edit-cust-phone">Replace BD Mobile (Optional)</Label>
+                      <Label htmlFor="edit-cust-name">Display Name</Label>
                       <Input
-                        id="edit-cust-phone"
-                        placeholder={customer.phoneMasked ?? '017XXXXXXXX'}
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
+                        id="edit-cust-name"
+                        value={displayName}
+                        onChange={(e) => setDisplayName(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="space-y-1">
+                        <Label htmlFor="edit-cust-phone">Replace BD Mobile (Optional)</Label>
+                        <Input
+                          id="edit-cust-phone"
+                          placeholder={customer.phoneMasked ?? '017XXXXXXXX'}
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="edit-cust-email">Replace Email (Optional)</Label>
+                        <Input
+                          id="edit-cust-email"
+                          type="email"
+                          placeholder={customer.emailMasked ?? 'buyer@example.com'}
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="space-y-1">
+                        <Label htmlFor="edit-cust-district">District</Label>
+                        <Input
+                          id="edit-cust-district"
+                          value={district}
+                          onChange={(e) => setDistrict(e.target.value)}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="edit-cust-area">Area</Label>
+                        <Input
+                          id="edit-cust-area"
+                          value={area}
+                          onChange={(e) => setArea(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="edit-cust-addr">Replace Full Address (Optional)</Label>
+                      <Textarea
+                        id="edit-cust-addr"
+                        rows={2}
+                        placeholder={customer.addressMasked ?? 'Full street address'}
+                        value={addressLine}
+                        onChange={(e) => setAddressLine(e.target.value)}
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label htmlFor="edit-cust-email">Replace Email (Optional)</Label>
-                      <Input
-                        id="edit-cust-email"
-                        type="email"
-                        placeholder={customer.emailMasked ?? 'buyer@example.com'}
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
+                      <Label htmlFor="edit-cust-notes">Notes</Label>
+                      <Textarea
+                        id="edit-cust-notes"
+                        rows={2}
+                        value={notes}
+                        onChange={(e) => setNotes(e.target.value)}
                       />
                     </div>
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="space-y-1">
-                      <Label htmlFor="edit-cust-district">District</Label>
-                      <Input
-                        id="edit-cust-district"
-                        value={district}
-                        onChange={(e) => setDistrict(e.target.value)}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <Label htmlFor="edit-cust-area">Area</Label>
-                      <Input
-                        id="edit-cust-area"
-                        value={area}
-                        onChange={(e) => setArea(e.target.value)}
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="edit-cust-addr">Replace Full Address (Optional)</Label>
-                    <Textarea
-                      id="edit-cust-addr"
-                      rows={2}
-                      placeholder={customer.addressMasked ?? 'Full street address'}
-                      value={addressLine}
-                      onChange={(e) => setAddressLine(e.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="edit-cust-notes">Notes</Label>
-                    <Textarea
-                      id="edit-cust-notes"
-                      rows={2}
-                      value={notes}
-                      onChange={(e) => setNotes(e.target.value)}
-                    />
-                  </div>
 
-                  {formError ? <p className="text-xs text-rose-700">{formError}</p> : null}
+                    {formError ? <p className="text-xs text-rose-700">{formError}</p> : null}
+                  </SheetBody>
 
-                  <DialogFooter>
+                  <SheetFooter>
                     <Button type="button" variant="outline" size="sm" onClick={() => setEditOpen(false)}>
                       Cancel
                     </Button>
                     <Button type="submit" size="sm" disabled={isSaving}>
                       {isSaving ? 'Saving...' : 'Save Changes'}
                     </Button>
-                  </DialogFooter>
+                  </SheetFooter>
                 </form>
-              </DialogContent>
-            </Dialog>
+              </SheetContent>
+            </Sheet>
 
-            <Dialog open={linkOpen} onOpenChange={setLinkOpen}>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Link Channel Identity</DialogTitle>
-                  <DialogDescription>
+            <Sheet open={linkOpen} onOpenChange={setLinkOpen}>
+              <SheetContent side="right">
+                <SheetHeader>
+                  <SheetTitle>Link Channel Identity</SheetTitle>
+                  <SheetDescription>
                     Bind an external Messenger, Instagram, WhatsApp, or Web Chat user ID to this
                     customer.
-                  </DialogDescription>
-                </DialogHeader>
-                <form onSubmit={(e) => void handleLinkIdentity(e)} className="space-y-3">
-                  <div className="space-y-1">
-                    <Label htmlFor="link-id-channel">Channel</Label>
-                    <SelectField
-                      id="link-id-channel"
-                      value={idChannel}
-                      onValueChange={(v) => setIdChannel(v as ChannelType)}
-                      options={[
-                        { value: 'MESSENGER', label: 'Facebook Messenger' },
-                        { value: 'INSTAGRAM', label: 'Instagram DM' },
-                        { value: 'WHATSAPP', label: 'WhatsApp Business' },
-                        { value: 'WEBSITE_CHAT', label: 'Website Live Chat' },
-                      ]}
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="link-id-ext">External User ID</Label>
-                    <Input
-                      id="link-id-ext"
-                      value={idExternalUserId}
-                      onChange={(e) => setIdExternalUserId(e.target.value)}
-                      placeholder="psid_... / igsid_..."
-                      required
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="link-id-name">Display Name (Optional)</Label>
-                    <Input
-                      id="link-id-name"
-                      value={idDisplayName}
-                      onChange={(e) => setIdDisplayName(e.target.value)}
-                      placeholder="@buyer.handle"
-                    />
-                  </div>
+                  </SheetDescription>
+                </SheetHeader>
+                <form onSubmit={(e) => void handleLinkIdentity(e)} className="flex flex-1 flex-col">
+                  <SheetBody className="space-y-3">
+                    <div className="space-y-1">
+                      <Label htmlFor="link-id-channel">Channel</Label>
+                      <SelectField
+                        id="link-id-channel"
+                        value={idChannel}
+                        onValueChange={(v) => setIdChannel(v as ChannelType)}
+                        options={[
+                          { value: 'MESSENGER', label: 'Facebook Messenger' },
+                          { value: 'INSTAGRAM', label: 'Instagram DM' },
+                          { value: 'WHATSAPP', label: 'WhatsApp Business' },
+                          { value: 'WEBSITE_CHAT', label: 'Website Live Chat' },
+                        ]}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="link-id-ext">External User ID</Label>
+                      <Input
+                        id="link-id-ext"
+                        value={idExternalUserId}
+                        onChange={(e) => setIdExternalUserId(e.target.value)}
+                        placeholder="psid_... / igsid_..."
+                        required
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="link-id-name">Display Name (Optional)</Label>
+                      <Input
+                        id="link-id-name"
+                        value={idDisplayName}
+                        onChange={(e) => setIdDisplayName(e.target.value)}
+                        placeholder="@buyer.handle"
+                      />
+                    </div>
 
-                  {formError ? <p className="text-xs text-rose-700">{formError}</p> : null}
+                    {formError ? <p className="text-xs text-rose-700">{formError}</p> : null}
+                  </SheetBody>
 
-                  <DialogFooter>
+                  <SheetFooter>
                     <Button type="button" variant="outline" size="sm" onClick={() => setLinkOpen(false)}>
                       Cancel
                     </Button>
                     <Button type="submit" size="sm" disabled={isLinking}>
                       {isLinking ? 'Linking...' : 'Link Identity'}
                     </Button>
-                  </DialogFooter>
+                  </SheetFooter>
                 </form>
-              </DialogContent>
-            </Dialog>
+              </SheetContent>
+            </Sheet>
           </>
         ) : null}
       </StateBoundary>

@@ -43,7 +43,7 @@ export function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          'fixed top-1/2 left-1/2 z-50 grid w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-2xl border border-border/35 bg-card p-6 text-card-foreground outline-none',
+          'fixed top-1/2 left-1/2 z-50 flex w-[calc(100vw-1.5rem)] max-w-lg max-h-[90dvh] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto overflow-x-hidden rounded-2xl border border-border/50 bg-card p-4 text-card-foreground outline-none sm:w-[calc(100vw-2rem)] sm:p-6 [&>*]:min-w-0',
           className,
         )}
         {...props}
@@ -52,7 +52,7 @@ export function DialogContent({
         {showCloseButton ? (
           <DialogPrimitive.Close
             aria-label="Close"
-            className="absolute top-3.5 right-3.5 rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 cursor-pointer"
+            className="absolute top-3.5 right-3.5 rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 cursor-pointer"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </DialogPrimitive.Close>
@@ -63,14 +63,18 @@ export function DialogContent({
 }
 
 export function DialogHeader({ className, ...props }: ComponentProps<'div'>) {
-  return <div data-slot="dialog-header" className={cn('flex flex-col gap-1 pr-6 text-left', className)} {...props} />;
+  return <div data-slot="dialog-header" className={cn('flex shrink-0 flex-col gap-1 pr-7 text-left', className)} {...props} />;
+}
+
+export function DialogBody({ className, ...props }: ComponentProps<'div'>) {
+  return <div data-slot="dialog-body" className={cn('min-w-0 flex-1 space-y-3', className)} {...props} />;
 }
 
 export function DialogFooter({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
       data-slot="dialog-footer"
-      className={cn('flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end', className)}
+      className={cn('flex shrink-0 flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end', className)}
       {...props}
     />
   );

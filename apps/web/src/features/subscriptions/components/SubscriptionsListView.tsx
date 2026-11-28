@@ -18,17 +18,18 @@ import {
   Checkbox,
   ConfirmDialog,
   DataTable,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   Input,
   Label,
   PageHeader,
   PermissionGate,
   SelectField,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
   StatCard,
   StatusBadge,
   type DataTableColumn,
@@ -395,96 +396,98 @@ export function SubscriptionsListView() {
         }
       />
 
-      <Dialog open={assignOpen} onOpenChange={setAssignOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Assign or Switch Client Plan</DialogTitle>
-            <DialogDescription>
+      <Sheet open={assignOpen} onOpenChange={setAssignOpen}>
+        <SheetContent side="right">
+          <SheetHeader>
+            <SheetTitle>Assign or Switch Client Plan</SheetTitle>
+            <SheetDescription>
               Replaces any open subscription period for the selected client organization.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={(e) => void handleAssignSubmit(e)} className="space-y-3">
-            <div className="space-y-1">
-              <Label htmlFor="sub-client">Client Organization</Label>
-              <SelectField
-                id="sub-client"
-                value={selectedTenantId}
-                onValueChange={setSelectedTenantId}
-                placeholder="Select client..."
-                options={clients.map((c) => ({
-                  value: c.id,
-                  label: `${c.name} (${c.status})`,
-                }))}
-              />
-            </div>
-
-            <div className="space-y-1">
-              <Label htmlFor="sub-plan">Target Plan</Label>
-              <SelectField
-                id="sub-plan"
-                value={selectedPlanId}
-                onValueChange={setSelectedPlanId}
-                placeholder="Select plan..."
-                options={activePlans.map((p) => ({
-                  value: p.id,
-                  label: `${p.name} — ${formatMoney(p.monthlyPriceMinor, locale)} / mo`,
-                }))}
-              />
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
+            </SheetDescription>
+          </SheetHeader>
+          <form onSubmit={(e) => void handleAssignSubmit(e)} className="flex flex-1 flex-col">
+            <SheetBody className="space-y-3">
               <div className="space-y-1">
-                <Label htmlFor="sub-cycle">Billing Cycle</Label>
+                <Label htmlFor="sub-client">Client Organization</Label>
                 <SelectField
-                  id="sub-cycle"
-                  value={billingCycle}
-                  onValueChange={(v) => setBillingCycle(v as BillingCycle)}
-                  options={[
-                    { value: 'MONTHLY', label: 'Monthly' },
-                    { value: 'QUARTERLY', label: 'Quarterly' },
-                    { value: 'YEARLY', label: 'Yearly' },
-                  ]}
+                  id="sub-client"
+                  value={selectedTenantId}
+                  onValueChange={setSelectedTenantId}
+                  placeholder="Select client..."
+                  options={clients.map((c) => ({
+                    value: c.id,
+                    label: `${c.name} (${c.status})`,
+                  }))}
                 />
               </div>
+
               <div className="space-y-1">
-                <Label htmlFor="sub-status">Initial State</Label>
+                <Label htmlFor="sub-plan">Target Plan</Label>
                 <SelectField
-                  id="sub-status"
-                  value={initialStatus}
-                  onValueChange={(v) => setInitialStatus(v as SubscriptionStatus)}
-                  options={[
-                    { value: 'ACTIVE', label: 'Active' },
-                    { value: 'TRIAL', label: 'Trial' },
-                    { value: 'PENDING_PAYMENT', label: 'Pending Payment' },
-                  ]}
+                  id="sub-plan"
+                  value={selectedPlanId}
+                  onValueChange={setSelectedPlanId}
+                  placeholder="Select plan..."
+                  options={activePlans.map((p) => ({
+                    value: p.id,
+                    label: `${p.name} — ${formatMoney(p.monthlyPriceMinor, locale)} / mo`,
+                  }))}
                 />
               </div>
-            </div>
 
-            <div className="flex items-center gap-2 pt-1">
-              <Checkbox
-                id="sub-autorenew"
-                checked={autoRenew}
-                onCheckedChange={(checked) => setAutoRenew(Boolean(checked))}
-              />
-              <Label htmlFor="sub-autorenew" className="text-xs font-normal">
-                Enable automatic cycle renewal
-              </Label>
-            </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label htmlFor="sub-cycle">Billing Cycle</Label>
+                  <SelectField
+                    id="sub-cycle"
+                    value={billingCycle}
+                    onValueChange={(v) => setBillingCycle(v as BillingCycle)}
+                    options={[
+                      { value: 'MONTHLY', label: 'Monthly' },
+                      { value: 'QUARTERLY', label: 'Quarterly' },
+                      { value: 'YEARLY', label: 'Yearly' },
+                    ]}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="sub-status">Initial State</Label>
+                  <SelectField
+                    id="sub-status"
+                    value={initialStatus}
+                    onValueChange={(v) => setInitialStatus(v as SubscriptionStatus)}
+                    options={[
+                      { value: 'ACTIVE', label: 'Active' },
+                      { value: 'TRIAL', label: 'Trial' },
+                      { value: 'PENDING_PAYMENT', label: 'Pending Payment' },
+                    ]}
+                  />
+                </div>
+              </div>
 
-            {formError ? <p className="text-xs text-rose-700">{formError}</p> : null}
+              <div className="flex items-center gap-2 pt-1">
+                <Checkbox
+                  id="sub-autorenew"
+                  checked={autoRenew}
+                  onCheckedChange={(checked) => setAutoRenew(Boolean(checked))}
+                />
+                <Label htmlFor="sub-autorenew" className="text-xs font-normal">
+                  Enable automatic cycle renewal
+                </Label>
+              </div>
 
-            <DialogFooter>
+              {formError ? <p className="text-xs text-rose-700">{formError}</p> : null}
+            </SheetBody>
+
+            <SheetFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setAssignOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit" size="sm" disabled={isSwitching}>
                 {isSwitching ? 'Applying...' : 'Save Subscription'}
               </Button>
-            </DialogFooter>
+            </SheetFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
 
       <ConfirmDialog
         open={Boolean(pendingAction)}

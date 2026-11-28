@@ -11,17 +11,18 @@ import {
   Badge,
   Button,
   Checkbox,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   FormField,
   Input,
   Label,
   PaginationBar,
   SelectField,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
   StatusBadge,
 } from '@operix/ui';
 import { parseRtkError } from '../../../lib/auth-routing';
@@ -254,7 +255,7 @@ export function ChecklistBuilderForm({
         </Button>
       </div>
 
-      <DialogFooter>
+      <SheetFooter className="border-t-0 px-0 pb-0">
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancel
         </Button>
@@ -265,7 +266,7 @@ export function ChecklistBuilderForm({
               ? `Publish v${(existingTemplate.latestChecklist?.version ?? 0) + 1}`
               : 'Create & Publish v1'}
         </Button>
-      </DialogFooter>
+      </SheetFooter>
     </form>
   );
 }
@@ -303,147 +304,149 @@ export function ChecklistBuilderModal({
   const templates = templatesRes?.data ?? [];
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => (!isOpen ? onClose() : undefined)}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>QA Templates & Immutable Checklist Versions</DialogTitle>
-          <DialogDescription>
+    <Sheet open={open} onOpenChange={(isOpen) => (!isOpen ? onClose() : undefined)}>
+      <SheetContent side="right" className="max-w-2xl">
+        <SheetHeader>
+          <SheetTitle>QA Templates & Immutable Checklist Versions</SheetTitle>
+          <SheetDescription>
             Published checklist versions are locked cleanly; edits generate version + 1 without altering past audits.
-          </DialogDescription>
-        </DialogHeader>
+          </SheetDescription>
+        </SheetHeader>
 
-        {successMsg ? (
-          <div className="rounded-xl bg-emerald-50/80 px-3 py-2 text-xs text-emerald-800">
-            {successMsg}
-          </div>
-        ) : null}
+        <SheetBody className="space-y-4">
+          {successMsg ? (
+            <div className="rounded-xl bg-emerald-50/80 px-3 py-2 text-xs text-emerald-800">
+              {successMsg}
+            </div>
+          ) : null}
 
-        {showForm ? (
-          <ChecklistBuilderForm
-            existingTemplate={selectedTemplate}
-            isSubmitting={isCreating || isPublishing}
-            errorMessage={errorMsg}
-            onSubmitNewTemplate={async (payload) => {
-              setErrorMsg(null);
-              try {
-                const res = await createTemplate({
-                  ...payload,
-                  tenantId,
-                  publishImmediately: true,
-                  globalScope: false,
-                }).unwrap();
-                setSuccessMsg(`Created & published ${res.data.name} (v1).`);
-                setShowForm(false);
-                setSelectedTemplate(null);
-              } catch (err) {
-                setErrorMsg(parseRtkError(err)?.message ?? 'Request failed');
-              }
-            }}
-            onSubmitNewVersion={async (payload) => {
-              setErrorMsg(null);
-              try {
-                const res = await publishVersion({
-                  templateId: payload.templateId,
-                  tenantId,
-                  body: {
-                    criteria: payload.criteria,
-                    passThreshold: payload.passThreshold,
-                    publish: true,
-                  },
-                }).unwrap();
-                setSuccessMsg(`Published checklist v${res.data.version}.`);
-                setShowForm(false);
-                setSelectedTemplate(null);
-              } catch (err) {
-                setErrorMsg(parseRtkError(err)?.message ?? 'Request failed');
-              }
-            }}
-            onCancel={() => {
-              setShowForm(false);
-              setSelectedTemplate(null);
-              setErrorMsg(null);
-            }}
-          />
-        ) : (
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-muted-foreground">
-                  {templatesPagination && templatesPagination.type === 'offset'
-                    ? templatesPagination.total
-                    : templates.length}{' '}
-                  template(s) configured
-                </span>
-                <Input
-                  aria-label="Search QA templates"
-                  placeholder="Search templates..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="h-8 w-44 text-xs"
-                />
-              </div>
-              <Button
-                size="sm"
-                onClick={() => {
+          {showForm ? (
+            <ChecklistBuilderForm
+              existingTemplate={selectedTemplate}
+              isSubmitting={isCreating || isPublishing}
+              errorMessage={errorMsg}
+              onSubmitNewTemplate={async (payload) => {
+                setErrorMsg(null);
+                try {
+                  const res = await createTemplate({
+                    ...payload,
+                    tenantId,
+                    publishImmediately: true,
+                    globalScope: false,
+                  }).unwrap();
+                  setSuccessMsg(`Created & published ${res.data.name} (v1).`);
+                  setShowForm(false);
                   setSelectedTemplate(null);
-                  setErrorMsg(null);
-                  setSuccessMsg(null);
-                  setShowForm(true);
-                }}
-              >
-                <Plus className="mr-1.5 h-3.5 w-3.5" />
-                New QA Template
-              </Button>
-            </div>
-
-            <div className="max-h-72 space-y-2 overflow-y-auto">
-              {templates.map((tpl) => (
-                <div
-                  key={tpl.id}
-                  className="flex items-center justify-between rounded-xl border border-border/35 bg-card p-3"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-foreground">{tpl.name}</span>
-                      <StatusBadge status={tpl.reviewTarget} />
-                      <Badge tone="neutral">
-                        <Lock className="mr-1 h-3 w-3" />
-                        v{tpl.latestChecklist?.version ?? 1} (Pass {tpl.latestChecklist?.passThreshold ?? 80})
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      {(tpl.latestChecklist?.criteria ?? [])
-                        .map((c) => `${c.label} (${c.maxScore})`)
-                        .join(' · ')}
-                    </p>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      setSelectedTemplate(tpl);
-                      setErrorMsg(null);
-                      setSuccessMsg(null);
-                      setShowForm(true);
-                    }}
-                  >
-                    New Version
-                  </Button>
+                } catch (err) {
+                  setErrorMsg(parseRtkError(err)?.message ?? 'Request failed');
+                }
+              }}
+              onSubmitNewVersion={async (payload) => {
+                setErrorMsg(null);
+                try {
+                  const res = await publishVersion({
+                    templateId: payload.templateId,
+                    tenantId,
+                    body: {
+                      criteria: payload.criteria,
+                      passThreshold: payload.passThreshold,
+                      publish: true,
+                    },
+                  }).unwrap();
+                  setSuccessMsg(`Published checklist v${res.data.version}.`);
+                  setShowForm(false);
+                  setSelectedTemplate(null);
+                } catch (err) {
+                  setErrorMsg(parseRtkError(err)?.message ?? 'Request failed');
+                }
+              }}
+              onCancel={() => {
+                setShowForm(false);
+                setSelectedTemplate(null);
+                setErrorMsg(null);
+              }}
+            />
+          ) : (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-muted-foreground">
+                    {templatesPagination && templatesPagination.type === 'offset'
+                      ? templatesPagination.total
+                      : templates.length}{' '}
+                    template(s) configured
+                  </span>
+                  <Input
+                    aria-label="Search QA templates"
+                    placeholder="Search templates..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="h-8 w-44 text-xs"
+                  />
                 </div>
-              ))}
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setSelectedTemplate(null);
+                    setErrorMsg(null);
+                    setSuccessMsg(null);
+                    setShowForm(true);
+                  }}
+                >
+                  <Plus className="mr-1.5 h-3.5 w-3.5" />
+                  New QA Template
+                </Button>
+              </div>
+
+              <div className="space-y-2">
+                {templates.map((tpl) => (
+                  <div
+                    key={tpl.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/35 bg-card p-3"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-medium text-foreground">{tpl.name}</span>
+                        <StatusBadge status={tpl.reviewTarget} />
+                        <Badge tone="neutral">
+                          <Lock className="mr-1 h-3 w-3" />
+                          v{tpl.latestChecklist?.version ?? 1} (Pass {tpl.latestChecklist?.passThreshold ?? 80})
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {(tpl.latestChecklist?.criteria ?? [])
+                          .map((c) => `${c.label} (${c.maxScore})`)
+                          .join(' · ')}
+                      </p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setSelectedTemplate(tpl);
+                        setErrorMsg(null);
+                        setSuccessMsg(null);
+                        setShowForm(true);
+                      }}
+                    >
+                      New Version
+                    </Button>
+                  </div>
+                ))}
+              </div>
+              {templatesPagination && templatesPagination.type === 'offset' ? (
+                <PaginationBar
+                  standalone
+                  page={templatesPagination.page}
+                  totalPages={templatesPagination.totalPages}
+                  total={templatesPagination.total}
+                  onPageChange={setPage}
+                />
+              ) : null}
             </div>
-            {templatesPagination && templatesPagination.type === 'offset' ? (
-              <PaginationBar
-                standalone
-                page={templatesPagination.page}
-                totalPages={templatesPagination.totalPages}
-                total={templatesPagination.total}
-                onPageChange={setPage}
-              />
-            ) : null}
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
+          )}
+        </SheetBody>
+      </SheetContent>
+    </Sheet>
   );
 }

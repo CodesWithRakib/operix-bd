@@ -11,17 +11,18 @@ import {
   CardHeader,
   CardTitle,
   DataTable,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   FormField,
   Input,
   PageHeader,
   PermissionGate,
   SelectField,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
   StateBoundary,
   StatusBadge,
   type DataTableColumn,
@@ -356,123 +357,127 @@ export function ExpensesWorkspaceView() {
           </CardContent>
         </Card>
 
-        <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Submit Operating Expense</DialogTitle>
-              <DialogDescription>
+        <Sheet open={createOpen} onOpenChange={setCreateOpen}>
+          <SheetContent side="right">
+            <SheetHeader>
+              <SheetTitle>Submit Operating Expense</SheetTitle>
+              <SheetDescription>
                 A second finance or owner approver is required by database maker-checker constraint.
-              </DialogDescription>
-            </DialogHeader>
-            <form onSubmit={(e) => void handleCreateExpense(e)} className="space-y-3">
-              <FormField label="Category" htmlFor="exp-category">
-                <SelectField
-                  id="exp-category"
-                  value={categoryId}
-                  onValueChange={setCategoryId}
-                  options={categories.map((c) => ({
-                    value: c.id,
-                    label: `${c.name} (${c.code})`,
-                  }))}
-                />
-              </FormField>
-              <div className="grid grid-cols-2 gap-3">
-                <FormField label="Vendor (Optional)" htmlFor="exp-vendor">
+              </SheetDescription>
+            </SheetHeader>
+            <form onSubmit={(e) => void handleCreateExpense(e)} className="flex flex-1 flex-col">
+              <SheetBody className="space-y-3">
+                <FormField label="Category" htmlFor="exp-category">
                   <SelectField
-                    id="exp-vendor"
-                    value={vendorId}
-                    onValueChange={setVendorId}
-                    options={[
-                      { value: '', label: 'None' },
-                      ...vendors.map((v) => ({ value: v.id, label: v.name })),
-                    ]}
+                    id="exp-category"
+                    value={categoryId}
+                    onValueChange={setCategoryId}
+                    options={categories.map((c) => ({
+                      value: c.id,
+                      label: `${c.name} (${c.code})`,
+                    }))}
                   />
                 </FormField>
-                <FormField label="Allocate to Client (Optional)" htmlFor="exp-tenant">
-                  <SelectField
-                    id="exp-tenant"
-                    value={allocatedTenantId}
-                    onValueChange={setAllocatedTenantId}
-                    options={[
-                      { value: '', label: 'General Overhead' },
-                      ...clients.map((c) => ({ value: c.id, label: c.name })),
-                    ]}
-                  />
-                </FormField>
-              </div>
-              <FormField label="Description" htmlFor="exp-description">
-                <Input
-                  id="exp-description"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Cloudflare R2 & API Gateway Usage"
-                  required
-                />
-              </FormField>
-              <div className="grid grid-cols-2 gap-3">
-                <FormField label="Amount (BDT)" htmlFor="exp-amount">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <FormField label="Vendor (Optional)" htmlFor="exp-vendor">
+                    <SelectField
+                      id="exp-vendor"
+                      value={vendorId}
+                      onValueChange={setVendorId}
+                      options={[
+                        { value: '', label: 'None' },
+                        ...vendors.map((v) => ({ value: v.id, label: v.name })),
+                      ]}
+                    />
+                  </FormField>
+                  <FormField label="Allocate to Client (Optional)" htmlFor="exp-tenant">
+                    <SelectField
+                      id="exp-tenant"
+                      value={allocatedTenantId}
+                      onValueChange={setAllocatedTenantId}
+                      options={[
+                        { value: '', label: 'General Overhead' },
+                        ...clients.map((c) => ({ value: c.id, label: c.name })),
+                      ]}
+                    />
+                  </FormField>
+                </div>
+                <FormField label="Description" htmlFor="exp-description">
                   <Input
-                    id="exp-amount"
-                    type="number"
-                    step="0.01"
-                    min="1"
-                    value={amountBdt}
-                    onChange={(e) => setAmountBdt(e.target.value)}
+                    id="exp-description"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Cloudflare R2 & API Gateway Usage"
                     required
                   />
                 </FormField>
-                <FormField label="Incurred Date" htmlFor="exp-incurred">
-                  <Input
-                    id="exp-incurred"
-                    type="date"
-                    value={incurredOn}
-                    onChange={(e) => setIncurredOn(e.target.value)}
-                    required
-                  />
-                </FormField>
-              </div>
-              <DialogFooter>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <FormField label="Amount (BDT)" htmlFor="exp-amount">
+                    <Input
+                      id="exp-amount"
+                      type="number"
+                      step="0.01"
+                      min="1"
+                      value={amountBdt}
+                      onChange={(e) => setAmountBdt(e.target.value)}
+                      required
+                    />
+                  </FormField>
+                  <FormField label="Incurred Date" htmlFor="exp-incurred">
+                    <Input
+                      id="exp-incurred"
+                      type="date"
+                      value={incurredOn}
+                      onChange={(e) => setIncurredOn(e.target.value)}
+                      required
+                    />
+                  </FormField>
+                </div>
+              </SheetBody>
+              <SheetFooter>
                 <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
                   Cancel
                 </Button>
                 <Button type="submit" disabled={creatingExp}>
                   {creatingExp ? 'Submitting...' : 'Submit Expense'}
                 </Button>
-              </DialogFooter>
+              </SheetFooter>
             </form>
-          </DialogContent>
-        </Dialog>
+          </SheetContent>
+        </Sheet>
 
-        <Dialog open={vendorOpen} onOpenChange={setVendorOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Add Corporate Vendor</DialogTitle>
-              <DialogDescription>Vendors appear when categorizing operating expenses.</DialogDescription>
-            </DialogHeader>
-            <form onSubmit={(e) => void handleCreateVendor(e)} className="space-y-3">
-              <FormField label="Vendor Name" htmlFor="vendor-name">
-                <Input id="vendor-name" value={vendorName} onChange={(e) => setVendorName(e.target.value)} required />
-              </FormField>
-              <FormField label="Phone" htmlFor="vendor-phone">
-                <Input id="vendor-phone" value={vendorPhone} onChange={(e) => setVendorPhone(e.target.value)} />
-              </FormField>
-              <FormField label="Email" htmlFor="vendor-email">
-                <Input id="vendor-email" type="email" value={vendorEmail} onChange={(e) => setVendorEmail(e.target.value)} />
-              </FormField>
-              <FormField label="Tax ID / BIN" htmlFor="vendor-tax">
-                <Input id="vendor-tax" value={vendorTaxId} onChange={(e) => setVendorTaxId(e.target.value)} />
-              </FormField>
-              <DialogFooter>
+        <Sheet open={vendorOpen} onOpenChange={setVendorOpen}>
+          <SheetContent side="right">
+            <SheetHeader>
+              <SheetTitle>Add Corporate Vendor</SheetTitle>
+              <SheetDescription>Vendors appear when categorizing operating expenses.</SheetDescription>
+            </SheetHeader>
+            <form onSubmit={(e) => void handleCreateVendor(e)} className="flex flex-1 flex-col">
+              <SheetBody className="space-y-3">
+                <FormField label="Vendor Name" htmlFor="vendor-name">
+                  <Input id="vendor-name" value={vendorName} onChange={(e) => setVendorName(e.target.value)} required />
+                </FormField>
+                <FormField label="Phone" htmlFor="vendor-phone">
+                  <Input id="vendor-phone" value={vendorPhone} onChange={(e) => setVendorPhone(e.target.value)} />
+                </FormField>
+                <FormField label="Email" htmlFor="vendor-email">
+                  <Input id="vendor-email" type="email" value={vendorEmail} onChange={(e) => setVendorEmail(e.target.value)} />
+                </FormField>
+                <FormField label="Tax ID / BIN" htmlFor="vendor-tax">
+                  <Input id="vendor-tax" value={vendorTaxId} onChange={(e) => setVendorTaxId(e.target.value)} />
+                </FormField>
+              </SheetBody>
+              <SheetFooter>
                 <Button type="button" variant="outline" onClick={() => setVendorOpen(false)}>
                   Cancel
                 </Button>
                 <Button type="submit" disabled={creatingVendor}>
                   {creatingVendor ? 'Saving...' : 'Create Vendor'}
                 </Button>
-              </DialogFooter>
+              </SheetFooter>
             </form>
-          </DialogContent>
-        </Dialog>
+          </SheetContent>
+        </Sheet>
       </div>
     </StateBoundary>
   );

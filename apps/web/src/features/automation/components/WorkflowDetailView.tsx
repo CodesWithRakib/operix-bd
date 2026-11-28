@@ -9,6 +9,7 @@ import {
   Button,
   Card,
   CardContent,
+  ConfirmDialog,
   FormField,
   Input,
   PageHeader,
@@ -60,6 +61,9 @@ export function WorkflowDetailView({ workflowId }: WorkflowDetailViewProps) {
   const [newActionNote, setNewActionNote] = useState('Escalate delivery question to lead');
   const [testPayloadText, setTestPayloadText] = useState('Bhai Dhaka delivery charge koto?');
   const [banner, setBanner] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+  const [confirmVersion, setConfirmVersion] = useState<{ id: string; version: number } | null>(
+    null,
+  );
 
   const latestVersion = detail?.versions[0] ?? null;
 
@@ -195,25 +199,7 @@ export function WorkflowDetailView({ workflowId }: WorkflowDetailViewProps) {
                           <Button
                             size="sm"
                             disabled={activateState.isLoading}
-                            onClick={async () => {
-                              setBanner(null);
-                              try {
-                                await activateWorkflow({
-                                  workflowId: detail.id,
-                                  versionId: ver.id,
-                                  tenantId: resolvedTenantId,
-                                }).unwrap();
-                                setBanner({
-                                  tone: 'ok',
-                                  text: `Activated v${ver.version} cleanly; previous active version archived.`,
-                                });
-                              } catch (err) {
-                                setBanner({
-                                  tone: 'err',
-                                  text: parseRtkError(err)?.message ?? 'Activation failed.',
-                                });
-                              }
-                            }}
+                            onClick={() => setConfirmVersion({ id: ver.id, version: ver.version })}
                           >
                             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Activate v{ver.version}</span>
@@ -313,6 +299,36 @@ export function WorkflowDetailView({ workflowId }: WorkflowDetailViewProps) {
           </div>
         </div>
       ) : null}
+      <ConfirmDialog
+        open={Boolean(confirmVersion)}
+        onOpenChange={(o) => !o && setConfirmVersion(null)}
+        title={`Activate workflow version v${confirmVersion?.version ?? ''}?`}
+        description="Promotes this draft to live execution and archives any currently active version."
+        confirmLabel={`Activate v${confirmVersion?.version ?? ''}`}
+        isSubmitting={activateState.isLoading}
+        onConfirm={async () => {
+          if (!detail || !confirmVersion) return;
+          setBanner(null);
+          try {
+            await activateWorkflow({
+              workflowId: detail.id,
+              versionId: confirmVersion.id,
+              tenantId: resolvedTenantId,
+            }).unwrap();
+            setBanner({
+              tone: 'ok',
+              text: `Activated v${confirmVersion.version} cleanly; previous active version archived.`,
+            });
+          } catch (err) {
+            setBanner({
+              tone: 'err',
+              text: parseRtkError(err)?.message ?? 'Activation failed.',
+            });
+          } finally {
+            setConfirmVersion(null);
+          }
+        }}
+      />
     </StateBoundary>
   );
 }

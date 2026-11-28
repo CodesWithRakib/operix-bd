@@ -20,16 +20,17 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   Input,
   Label,
   PageHeader,
   PermissionGate,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
   StateBoundary,
   StatusBadge,
   Switch,
@@ -343,147 +344,149 @@ export function PlansCatalogView() {
         </div>
       </StateBoundary>
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>
+      <Sheet open={dialogOpen} onOpenChange={setDialogOpen}>
+        <SheetContent side="right" className="max-w-lg">
+          <SheetHeader>
+            <SheetTitle>
               {editingPlan ? `Edit Plan: ${editingPlan.code}` : 'Create Subscription Plan'}
-            </DialogTitle>
-            <DialogDescription>
+            </SheetTitle>
+            <SheetDescription>
               All BDT pricing fields are parsed cleanly into paisa minor integers.
-            </DialogDescription>
-          </DialogHeader>
+            </SheetDescription>
+          </SheetHeader>
 
-          <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2">
+          <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-1 flex-col">
+            <SheetBody className="space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label htmlFor="plan-code">Plan Code</Label>
+                  <Input
+                    id="plan-code"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.toUpperCase())}
+                    placeholder="GROWTH_BD"
+                    disabled={Boolean(editingPlan)}
+                    required
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="plan-name">Plan Name</Label>
+                  <Input
+                    id="plan-name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Growth Seller"
+                    required
+                  />
+                </div>
+              </div>
+
               <div className="space-y-1">
-                <Label htmlFor="plan-code">Plan Code</Label>
-                <Input
-                  id="plan-code"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.toUpperCase())}
-                  placeholder="GROWTH_BD"
-                  disabled={Boolean(editingPlan)}
-                  required
+                <Label htmlFor="plan-desc">Description</Label>
+                <Textarea
+                  id="plan-desc"
+                  rows={2}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Includes unified F-commerce inbox, COD call confirmation, and Steadfast/Pathao dispatch."
                 />
               </div>
-              <div className="space-y-1">
-                <Label htmlFor="plan-name">Plan Name</Label>
-                <Input
-                  id="plan-name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Growth Seller"
-                  required
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label htmlFor="plan-price">Monthly Fee (BDT)</Label>
+                  <Input
+                    id="plan-price"
+                    value={monthlyPriceBdt}
+                    onChange={(e) => setMonthlyPriceBdt(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="plan-overage">Overage / Order (BDT)</Label>
+                  <Input
+                    id="plan-overage"
+                    value={overagePerOrderBdt}
+                    onChange={(e) => setOveragePerOrderBdt(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="space-y-1">
+                  <Label htmlFor="plan-orders">Orders Quota</Label>
+                  <Input
+                    id="plan-orders"
+                    type="number"
+                    min={0}
+                    value={ordersQuota}
+                    onChange={(e) => setOrdersQuota(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="plan-conv">Conversations Quota</Label>
+                  <Input
+                    id="plan-conv"
+                    type="number"
+                    min={0}
+                    value={conversationsQuota}
+                    onChange={(e) => setConversationsQuota(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="plan-calls">COD Calls Quota</Label>
+                  <Input
+                    id="plan-calls"
+                    type="number"
+                    min={0}
+                    value={callsQuota}
+                    onChange={(e) => setCallsQuota(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2 rounded-xl border-0 bg-muted/45 p-3">
+                <p className="text-xs font-medium text-foreground">Module Feature Entitlements</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {Object.keys(enabledFeatures).map((featureKey) => (
+                    <Label
+                      key={featureKey}
+                      className="flex cursor-pointer items-center justify-between gap-2 text-[11px] font-normal"
+                    >
+                      <span className="font-mono text-foreground">{featureKey}</span>
+                      <Switch
+                        checked={Boolean(enabledFeatures[featureKey])}
+                        onCheckedChange={(checked) =>
+                          setEnabledFeatures((prev) => ({
+                            ...prev,
+                            [featureKey]: Boolean(checked),
+                          }))
+                        }
+                      />
+                    </Label>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between rounded-xl border border-border/35 px-3 py-2">
+                <Label htmlFor="plan-active" className="text-xs">
+                  Plan Available for New Subscriptions
+                </Label>
+                <Switch
+                  id="plan-active"
+                  checked={isActive}
+                  onCheckedChange={(checked) => setIsActive(Boolean(checked))}
                 />
               </div>
-            </div>
 
-            <div className="space-y-1">
-              <Label htmlFor="plan-desc">Description</Label>
-              <Textarea
-                id="plan-desc"
-                rows={2}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Includes unified F-commerce inbox, COD call confirmation, and Steadfast/Pathao dispatch."
-              />
-            </div>
+              {formError ? <p className="text-xs text-rose-700">{formError}</p> : null}
+            </SheetBody>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1">
-                <Label htmlFor="plan-price">Monthly Fee (BDT)</Label>
-                <Input
-                  id="plan-price"
-                  value={monthlyPriceBdt}
-                  onChange={(e) => setMonthlyPriceBdt(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="plan-overage">Overage / Order (BDT)</Label>
-                <Input
-                  id="plan-overage"
-                  value={overagePerOrderBdt}
-                  onChange={(e) => setOveragePerOrderBdt(e.target.value)}
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="space-y-1">
-                <Label htmlFor="plan-orders">Orders Quota</Label>
-                <Input
-                  id="plan-orders"
-                  type="number"
-                  min={0}
-                  value={ordersQuota}
-                  onChange={(e) => setOrdersQuota(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="plan-conv">Conversations Quota</Label>
-                <Input
-                  id="plan-conv"
-                  type="number"
-                  min={0}
-                  value={conversationsQuota}
-                  onChange={(e) => setConversationsQuota(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="plan-calls">COD Calls Quota</Label>
-                <Input
-                  id="plan-calls"
-                  type="number"
-                  min={0}
-                  value={callsQuota}
-                  onChange={(e) => setCallsQuota(e.target.value)}
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2 rounded-xl border-0 bg-muted/45 p-3">
-              <p className="text-xs font-medium text-foreground">Module Feature Entitlements</p>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {Object.keys(enabledFeatures).map((featureKey) => (
-                  <Label
-                    key={featureKey}
-                    className="flex cursor-pointer items-center justify-between gap-2 text-[11px] font-normal"
-                  >
-                    <span className="font-mono text-foreground">{featureKey}</span>
-                    <Switch
-                      checked={Boolean(enabledFeatures[featureKey])}
-                      onCheckedChange={(checked) =>
-                        setEnabledFeatures((prev) => ({
-                          ...prev,
-                          [featureKey]: Boolean(checked),
-                        }))
-                      }
-                    />
-                  </Label>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between rounded-xl border border-border/35 px-3 py-2">
-              <Label htmlFor="plan-active" className="text-xs">
-                Plan Available for New Subscriptions
-              </Label>
-              <Switch
-                id="plan-active"
-                checked={isActive}
-                onCheckedChange={(checked) => setIsActive(Boolean(checked))}
-              />
-            </div>
-
-            {formError ? <p className="text-xs text-rose-700">{formError}</p> : null}
-
-            <DialogFooter>
+            <SheetFooter>
               <Button type="button" variant="outline" size="sm" onClick={() => setDialogOpen(false)}>
                 Cancel
               </Button>
@@ -494,10 +497,10 @@ export function PlansCatalogView() {
                     ? 'Save Plan Changes'
                     : 'Create Plan'}
               </Button>
-            </DialogFooter>
+            </SheetFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

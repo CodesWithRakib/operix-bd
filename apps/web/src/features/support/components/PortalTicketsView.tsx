@@ -13,15 +13,17 @@ import {
   CardHeader,
   CardTitle,
   DataTable,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   Input,
   Label,
   PageHeader,
   SelectField,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
   StateBoundary,
   StatusBadge,
   Textarea,
@@ -326,147 +328,152 @@ function PortalTicketsQueueView() {
         />
       </StateBoundary>
 
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-w-xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
+      <Sheet open={createOpen} onOpenChange={setCreateOpen}>
+        <SheetContent side="right" className="max-w-xl">
+          <SheetHeader>
+            <SheetTitle className="flex items-center gap-2">
               <LifeBuoy className="h-4 w-4 text-primary" aria-hidden="true" />
               <span>Create Support Ticket</span>
-            </DialogTitle>
-          </DialogHeader>
-          <form onSubmit={(e) => void handleCreate(e)} className="space-y-3 text-xs">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1">
-                <Label htmlFor="new-tkt-cat">Category</Label>
-                <SelectField
-                  id="new-tkt-cat"
-                  value={category}
-                  onValueChange={(v) => setCategory(v as TicketCategory)}
-                  options={[
-                    { value: 'ORDERS_DELIVERY', label: 'Orders & Delivery' },
-                    { value: 'BILLING_INVOICE', label: 'Billing & Invoice' },
-                    { value: 'RETURNS_REFUNDS', label: 'Returns & Refunds' },
-                    { value: 'CHANNELS_INTEGRATION', label: 'Channels & Integration' },
-                    { value: 'ACCOUNT_POLICY', label: 'Account & Policy' },
-                    { value: 'TECHNICAL_ESCALATION', label: 'Technical Escalation' },
-                    { value: 'GENERAL', label: 'General' },
-                  ]}
-                />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="new-tkt-pri">Priority</Label>
-                <SelectField
-                  id="new-tkt-pri"
-                  value={priority}
-                  onValueChange={(v) => setPriority(v as PriorityLevel)}
-                  options={[
-                    { value: 'LOW', label: 'Low' },
-                    { value: 'NORMAL', label: 'Normal' },
-                    { value: 'HIGH', label: 'High' },
-                    { value: 'URGENT', label: 'Urgent' },
-                  ]}
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <Label htmlFor="new-tkt-subject">Subject</Label>
-              <Input
-                id="new-tkt-subject"
-                placeholder="Brief summary of the issue"
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1">
-                <Label htmlFor="new-tkt-rel-type">Linked Record (Optional)</Label>
-                <SelectField
-                  id="new-tkt-rel-type"
-                  value={relatedType}
-                  onValueChange={setRelatedType}
-                  options={[
-                    { value: 'NONE', label: 'No Linked Record' },
-                    { value: 'order', label: 'Order' },
-                    { value: 'shipment', label: 'Shipment' },
-                    { value: 'invoice', label: 'Invoice' },
-                    { value: 'return_request', label: 'Return Request' },
-                  ]}
-                />
-              </div>
-              {relatedType !== 'NONE' ? (
+            </SheetTitle>
+            <SheetDescription>
+              Submit an escalation or support request for your active workspace.
+            </SheetDescription>
+          </SheetHeader>
+          <form onSubmit={(e) => void handleCreate(e)} className="flex flex-1 flex-col text-xs">
+            <SheetBody className="space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
-                  <Label htmlFor="new-tkt-rel-id">Record UUID</Label>
-                  <Input
-                    id="new-tkt-rel-id"
-                    placeholder="Paste record UUID"
-                    value={relatedId}
-                    onChange={(e) => setRelatedId(e.target.value)}
+                  <Label htmlFor="new-tkt-cat">Category</Label>
+                  <SelectField
+                    id="new-tkt-cat"
+                    value={category}
+                    onValueChange={(v) => setCategory(v as TicketCategory)}
+                    options={[
+                      { value: 'ORDERS_DELIVERY', label: 'Orders & Delivery' },
+                      { value: 'BILLING_INVOICE', label: 'Billing & Invoice' },
+                      { value: 'RETURNS_REFUNDS', label: 'Returns & Refunds' },
+                      { value: 'CHANNELS_INTEGRATION', label: 'Channels & Integration' },
+                      { value: 'ACCOUNT_POLICY', label: 'Account & Policy' },
+                      { value: 'TECHNICAL_ESCALATION', label: 'Technical Escalation' },
+                      { value: 'GENERAL', label: 'General' },
+                    ]}
                   />
                 </div>
-              ) : null}
-            </div>
+                <div className="space-y-1">
+                  <Label htmlFor="new-tkt-pri">Priority</Label>
+                  <SelectField
+                    id="new-tkt-pri"
+                    value={priority}
+                    onValueChange={(v) => setPriority(v as PriorityLevel)}
+                    options={[
+                      { value: 'LOW', label: 'Low' },
+                      { value: 'NORMAL', label: 'Normal' },
+                      { value: 'HIGH', label: 'High' },
+                      { value: 'URGENT', label: 'Urgent' },
+                    ]}
+                  />
+                </div>
+              </div>
 
-            <div className="space-y-1">
-              <Label htmlFor="new-tkt-body">Description</Label>
-              <Textarea
-                id="new-tkt-body"
-                rows={4}
-                placeholder="Provide details, order numbers, or courier tracking information..."
-                value={body}
-                onChange={(e) => setBody(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Input
-                ref={fileInputRef}
-                type="file"
-                aria-label="Attach ticket file"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) void uploader.uploadFile(file);
-                  e.target.value = '';
-                }}
-              />
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={uploader.isUploading}
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <Paperclip className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{uploader.isUploading ? 'Uploading...' : 'Attach File'}</span>
-                </Button>
-                <AttachmentChips
-                  attachments={uploader.attachments}
-                  onRemove={uploader.removeAttachment}
+              <div className="space-y-1">
+                <Label htmlFor="new-tkt-subject">Subject</Label>
+                <Input
+                  id="new-tkt-subject"
+                  placeholder="Brief summary of the issue"
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  required
                 />
               </div>
-              {uploader.uploadError ? (
-                <p className="text-[11px] font-medium text-destructive">{uploader.uploadError}</p>
-              ) : null}
-            </div>
 
-            {formErr ? <p className="text-xs font-medium text-destructive">{formErr}</p> : null}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label htmlFor="new-tkt-rel-type">Linked Record (Optional)</Label>
+                  <SelectField
+                    id="new-tkt-rel-type"
+                    value={relatedType}
+                    onValueChange={setRelatedType}
+                    options={[
+                      { value: 'NONE', label: 'No Linked Record' },
+                      { value: 'order', label: 'Order' },
+                      { value: 'shipment', label: 'Shipment' },
+                      { value: 'invoice', label: 'Invoice' },
+                      { value: 'return_request', label: 'Return Request' },
+                    ]}
+                  />
+                </div>
+                {relatedType !== 'NONE' ? (
+                  <div className="space-y-1">
+                    <Label htmlFor="new-tkt-rel-id">Record UUID</Label>
+                    <Input
+                      id="new-tkt-rel-id"
+                      placeholder="Paste record UUID"
+                      value={relatedId}
+                      onChange={(e) => setRelatedId(e.target.value)}
+                    />
+                  </div>
+                ) : null}
+              </div>
 
-            <DialogFooter>
+              <div className="space-y-1">
+                <Label htmlFor="new-tkt-body">Description</Label>
+                <Textarea
+                  id="new-tkt-body"
+                  rows={4}
+                  placeholder="Provide details, order numbers, or courier tracking information..."
+                  value={body}
+                  onChange={(e) => setBody(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Input
+                  ref={fileInputRef}
+                  type="file"
+                  aria-label="Attach ticket file"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) void uploader.uploadFile(file);
+                    e.target.value = '';
+                  }}
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={uploader.isUploading}
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Paperclip className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{uploader.isUploading ? 'Uploading...' : 'Attach File'}</span>
+                  </Button>
+                  <AttachmentChips
+                    attachments={uploader.attachments}
+                    onRemove={uploader.removeAttachment}
+                  />
+                </div>
+                {uploader.uploadError ? (
+                  <p className="text-[11px] font-medium text-destructive">{uploader.uploadError}</p>
+                ) : null}
+              </div>
+
+              {formErr ? <p className="text-xs font-medium text-destructive">{formErr}</p> : null}
+            </SheetBody>
+
+            <SheetFooter>
               <Button type="button" size="sm" variant="outline" onClick={() => setCreateOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit" size="sm" disabled={isCreating || uploader.isUploading}>
                 {isCreating ? 'Submitting...' : 'Submit Ticket'}
               </Button>
-            </DialogFooter>
+            </SheetFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

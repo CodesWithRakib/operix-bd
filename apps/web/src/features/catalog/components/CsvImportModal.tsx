@@ -6,15 +6,16 @@ import type { CsvImportMode, CsvRowErrorDto } from '@operix/contracts';
 import {
   Badge,
   Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   FormField,
   Input,
   SelectField,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
   Table,
   TableBody,
   TableCell,
@@ -130,69 +131,71 @@ export function CsvImportModal({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="max-w-2xl">
+        <SheetHeader>
+          <SheetTitle className="flex items-center gap-2">
             <FileSpreadsheet className="h-4 w-4 text-primary" aria-hidden="true" />
             <span>{title}</span>
-          </DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
+          </SheetTitle>
+          <SheetDescription>{description}</SheetDescription>
+        </SheetHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-3">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FormField label="Upload CSV File (<= 5 MB)" htmlFor="csv-file-input">
-              <Input
-                id="csv-file-input"
-                type="file"
-                accept=".csv,text/csv"
-                onChange={(e) => void handleFileSelect(e)}
-                className="text-xs"
-              />
-            </FormField>
+        <form onSubmit={handleSubmit} className="flex flex-1 flex-col">
+          <SheetBody className="space-y-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <FormField label="Upload CSV File (<= 5 MB)" htmlFor="csv-file-input">
+                <Input
+                  id="csv-file-input"
+                  type="file"
+                  accept=".csv,text/csv"
+                  onChange={(e) => void handleFileSelect(e)}
+                  className="text-xs"
+                />
+              </FormField>
 
-            <FormField label="Validation Mode" htmlFor="csv-mode">
-              <SelectField
-                id="csv-mode"
-                value={mode}
-                onValueChange={(value) => setMode(value as CsvImportMode)}
-                options={[
-                  { value: 'ATOMIC_ALL_OR_NOTHING', label: 'Atomic (All or Nothing)' },
-                  { value: 'SKIP_INVALID_ROWS', label: 'Commit Valid & Skip Errors' },
-                ]}
-              />
-            </FormField>
-          </div>
-
-          <FormField label="CSV Preview / Paste Content" htmlFor="csv-textarea">
-            <Textarea
-              id="csv-textarea"
-              rows={6}
-              value={csvContent}
-              onChange={(e) => setCsvContent(e.target.value)}
-              className="font-mono text-xs"
-            />
-          </FormField>
-
-          {submitError ? (
-            <div className="rounded-xl border-0 bg-rose-50/80 px-3.5 py-2.5 text-xs text-rose-800">
-              {submitError}
+              <FormField label="Validation Mode" htmlFor="csv-mode">
+                <SelectField
+                  id="csv-mode"
+                  value={mode}
+                  onValueChange={(value) => setMode(value as CsvImportMode)}
+                  options={[
+                    { value: 'ATOMIC_ALL_OR_NOTHING', label: 'Atomic (All or Nothing)' },
+                    { value: 'SKIP_INVALID_ROWS', label: 'Commit Valid & Skip Errors' },
+                  ]}
+                />
+              </FormField>
             </div>
-          ) : null}
 
-          {result ? <CsvImportFeedbackPanel result={result} /> : null}
+            <FormField label="CSV Preview / Paste Content" htmlFor="csv-textarea">
+              <Textarea
+                id="csv-textarea"
+                rows={6}
+                value={csvContent}
+                onChange={(e) => setCsvContent(e.target.value)}
+                className="font-mono text-xs"
+              />
+            </FormField>
 
-          <DialogFooter>
+            {submitError ? (
+              <div className="rounded-xl border-0 bg-rose-50/80 px-3.5 py-2.5 text-xs text-rose-800">
+                {submitError}
+              </div>
+            ) : null}
+
+            {result ? <CsvImportFeedbackPanel result={result} /> : null}
+          </SheetBody>
+
+          <SheetFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Close
             </Button>
             <Button type="submit" disabled={isSubmitting || !csvContent.trim()}>
               {isSubmitting ? 'Processing CSV...' : 'Run Import'}
             </Button>
-          </DialogFooter>
+          </SheetFooter>
         </form>
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }

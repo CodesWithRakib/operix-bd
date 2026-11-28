@@ -11,6 +11,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  ConfirmDialog,
   FormField,
   Input,
   Label,
@@ -48,6 +49,14 @@ export function PlatformFeatureFlagsView() {
     Record<string, { tenantId: string; enabled: 'true' | 'false' }>
   >({});
   const [banner, setBanner] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+  const [toggleConfirm, setToggleConfirm] = useState<{
+    flag: FeatureFlagDto;
+    nextEnabled: boolean;
+  } | null>(null);
+  const [removeOverrideConfirm, setRemoveOverrideConfirm] = useState<{
+    flag: FeatureFlagDto;
+    tenantId: string;
+  } | null>(null);
 
   const flags = flagsQuery.data?.data ?? [];
   const settings = settingsQuery.data?.data;
@@ -306,7 +315,7 @@ export function PlatformFeatureFlagsView() {
                       aria-label={`Toggle ${flag.flagKey}`}
                       checked={flag.defaultEnabled}
                       disabled={isSavingFlag}
-                      onCheckedChange={(checked) => void handleToggleDefault(flag, checked)}
+                      onCheckedChange={(checked) => setToggleConfirm({ flag, nextEnabled: checked })}
                     />
                   </div>
                 </CardHeader>
@@ -346,7 +355,7 @@ export function PlatformFeatureFlagsView() {
                                 size="icon-sm"
                                 aria-label={`Remove override for ${tid}`}
                                 className="h-6 w-6 text-muted-foreground hover:text-destructive"
-                                onClick={() => void handleRemoveOverride(flag, tid)}
+                                onClick={() => setRemoveOverrideConfirm({ flag, tenantId: tid })}
                               >
                                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                               </Button>
@@ -412,6 +421,41 @@ export function PlatformFeatureFlagsView() {
           })}
         </div>
       </StateBoundary>
+
+      <ConfirmDialog
+        open={Boolean(toggleConfirm)}
+        onOpenChange={(open) => !open && setToggleConfirm(null)}
+        title={`${toggleConfirm?.nextEnabled ? 'Enable' : 'Disable'} global flag "${toggleConfirm?.flag.flagKey ?? ''}"?`}
+        description="Affects all client workspaces that do not have an explicit per-tenant override."
+        confirmLabel={toggleConfirm?.nextEnabled ? 'Enable Globally' : 'Disable Globally'}
+        variant={toggleConfirm?.nextEnabled ? 'default' : 'destructive'}
+        isSubmitting={isSavingFlag}
+        onConfirm={async () => {
+          if (!toggleConfirm) return;
+          await handleToggleDefault(toggleConfirm.flag, toggleConfirm.nextEnabled);
+          setToggleConfirm(null);
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(removeOverrideConfirm)}
+        onOpenChange={(open) => !open && setRemoveOverrideConfirm(null)}
+        title={`Remove override on "${removeOverrideConfirm?.flag.flagKey ?? ''}"?`}
+        description={`${
+          removeOverrideConfirm
+            ? (tenantNameMap.get(removeOverrideConfirm.tenantId) ??
+              removeOverrideConfirm.tenantId.slice(0, 8))
+            : 'This tenant'
+        } will revert to inheriting the global default state.`}
+        confirmLabel="Remove Override"
+        variant="destructive"
+        isSubmitting={isSavingFlag}
+        onConfirm={async () => {
+          if (!removeOverrideConfirm) return;
+          await handleRemoveOverride(removeOverrideConfirm.flag, removeOverrideConfirm.tenantId);
+          setRemoveOverrideConfirm(null);
+        }}
+      />
     </div>
   );
 }
