@@ -7,6 +7,7 @@ import {
   COURIER_POLL_INTERVAL_MINUTES,
   COURIER_TRACKING_QUEUE,
   parseWorkerEnv,
+  resolveSteadfastCredentials,
   type WorkerEnv,
 } from '@operix/config';
 import {
@@ -225,12 +226,15 @@ export class CourierProcessor implements OnModuleInit, OnModuleDestroy {
             : null;
 
           let rawStatus: string | null = null;
-          if (row.provider_code === 'STEADFAST' && creds?.apiKey && creds?.secretKey) {
-            const baseUrl = (creds.baseUrl || 'https://portal.packzy.com/api/v1').replace(/\/+$/, '');
+          const steadfast =
+            row.provider_code === 'STEADFAST'
+              ? resolveSteadfastCredentials(creds, this.env)
+              : null;
+          if (steadfast) {
             const r = await fetch(
-              `${baseUrl}/status_by_cid/${encodeURIComponent(row.external_shipment_id)}`,
+              `${steadfast.baseUrl}/status_by_cid/${encodeURIComponent(row.external_shipment_id)}`,
               {
-                headers: { 'Api-Key': creds.apiKey, 'Secret-Key': creds.secretKey },
+                headers: { 'Api-Key': steadfast.apiKey, 'Secret-Key': steadfast.secretKey },
                 signal: AbortSignal.timeout(8000),
               },
             );
@@ -365,17 +369,19 @@ export class CourierProcessor implements OnModuleInit, OnModuleDestroy {
         return false;
       }
 
-      if (row.provider_code === 'STEADFAST' && row.encrypted_credentials) {
-        const creds = JSON.parse(
-          decryptAesEnvelope(row.encrypted_credentials, this.env.CREDENTIALS_MASTER_KEY_V1),
-        ) as Record<string, string>;
-        if (creds.apiKey && creds.secretKey) {
-          const baseUrl = (creds.baseUrl || 'https://portal.packzy.com/api/v1').replace(/\/+$/, '');
+      if (row.provider_code === 'STEADFAST') {
+        const creds = row.encrypted_credentials
+          ? (JSON.parse(
+              decryptAesEnvelope(row.encrypted_credentials, this.env.CREDENTIALS_MASTER_KEY_V1),
+            ) as Record<string, string>)
+          : null;
+        const steadfast = resolveSteadfastCredentials(creds, this.env);
+        if (steadfast) {
           try {
             const resp = await fetch(
-              `${baseUrl}/status_by_invoice/${encodeURIComponent(row.order_number)}`,
+              `${steadfast.baseUrl}/status_by_invoice/${encodeURIComponent(row.order_number)}`,
               {
-                headers: { 'Api-Key': creds.apiKey, 'Secret-Key': creds.secretKey },
+                headers: { 'Api-Key': steadfast.apiKey, 'Secret-Key': steadfast.secretKey },
                 signal: AbortSignal.timeout(8000),
               },
             );

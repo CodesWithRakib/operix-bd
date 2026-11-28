@@ -101,6 +101,8 @@ export interface CourierProviderAdapter {
   readonly supportsWebhooks: boolean;
 
   isConfigured(credentials: CourierCredentialsMap | null): boolean;
+  /** True when calls for this account run on server environment credentials. */
+  usesPlatformCredentials?(credentials: CourierCredentialsMap | null): boolean;
   validateCredentials(credentials: CourierCredentialsMap): Promise<{ valid: boolean; reason?: string }>;
   createShipment(
     input: CourierCreateShipmentInput,

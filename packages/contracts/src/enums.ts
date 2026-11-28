@@ -216,6 +216,19 @@ export const CourierProviderCodeSchema = z.enum([
 ]);
 export type CourierProviderCode = z.infer<typeof CourierProviderCodeSchema>;
 
+/**
+ * Couriers currently offered for new accounts. Other adapters stay in the codebase so
+ * existing records keep working; add a code here to offer that courier again.
+ */
+export const ENABLED_COURIER_PROVIDER_CODES: readonly CourierProviderCode[] = [
+  'STEADFAST',
+  'PATHAO',
+];
+
+export function isCourierProviderEnabled(code: string): boolean {
+  return ENABLED_COURIER_PROVIDER_CODES.some((enabled) => enabled === code);
+}
+
 export const CourierOwnershipTypeSchema = z.enum(['CLIENT_OWNED', 'OPERIX_OWNED']);
 export type CourierOwnershipType = z.infer<typeof CourierOwnershipTypeSchema>;
 

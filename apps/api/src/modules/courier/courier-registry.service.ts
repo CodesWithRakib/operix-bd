@@ -27,7 +27,7 @@ export class CourierRegistryService {
   ) {
     this.pathaoAdapter = new PathaoAdapter(envService, redisService);
     this.adapters = {
-      STEADFAST: new SteadfastAdapter(),
+      STEADFAST: new SteadfastAdapter(envService),
       PATHAO: this.pathaoAdapter,
       REDX: new RedxAdapter(),
       PAPERFLY: new PaperflyAdapter(),

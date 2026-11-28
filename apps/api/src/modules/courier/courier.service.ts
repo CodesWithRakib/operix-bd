@@ -6,6 +6,7 @@ import {
   COURIER_BOOKING_QUEUE,
 } from '@operix/config';
 import {
+  isCourierProviderEnabled,
   normalizeBdPhone,
   normalizeCourierStatus,
   REALTIME_EVENTS,
@@ -276,7 +277,6 @@ export class CourierService implements OnModuleDestroy {
   }
 
   async listProviders(): Promise<CourierProviderDto[]> {
-    const paperflyEnabled = Reflect.get(process.env, 'PAPERFLY_WINGS_ENABLED') === 'true';
     const rows = await this.tenantDb.withSystemBypass((tx) =>
       tx.select().from(courierProviders).orderBy(asc(courierProviders.code)),
     );
@@ -287,7 +287,7 @@ export class CourierService implements OnModuleDestroy {
       supportsApiBooking: r.supportsApiBooking,
       supportsWebhooks: r.supportsWebhooks,
       isActive: r.isActive,
-      featureEnabled: r.code !== 'PAPERFLY' ? true : paperflyEnabled,
+      featureEnabled: isCourierProviderEnabled(r.code),
     }));
   }
 
@@ -337,6 +337,12 @@ export class CourierService implements OnModuleDestroy {
     dto: CreateCourierAccountDto;
     ipAddress: string | null;
   }): Promise<CourierAccountDto> {
+    if (!isCourierProviderEnabled(input.dto.providerCode)) {
+      throw new DomainException(
+        'VALIDATION_ERROR',
+        `Courier provider ${input.dto.providerCode} is not currently available.`,
+      );
+    }
     const adapter = this.registry.getAdapter(input.dto.providerCode);
     const hasCreds = Object.keys(input.dto.credentials).length > 0;
     let status: ConnectionStatus = 'ACTIVE';
@@ -1806,9 +1812,11 @@ export class CourierService implements OnModuleDestroy {
         credentials: creds,
       });
 
-      const hasAccountSecret = Boolean(
-        creds?.webhookSecret?.trim() || creds?.secretKey?.trim() || creds?.clientSecret?.trim() || creds?.accessToken?.trim(),
-      );
+      // Accounts running on platform env keys store no secret but must still be verified.
+      const hasAccountSecret =
+        Boolean(
+          creds?.webhookSecret?.trim() || creds?.secretKey?.trim() || creds?.clientSecret?.trim() || creds?.accessToken?.trim(),
+        ) || Boolean(matched && adapter.usesPlatformCredentials?.(creds));
 
       if (hasAccountSecret && !verified.signatureValid) {
         await tx.insert(securityEvents).values({

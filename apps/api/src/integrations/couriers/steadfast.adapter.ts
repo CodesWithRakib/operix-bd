@@ -1,4 +1,6 @@
+import { resolveSteadfastCredentials, type SteadfastCredentials } from '@operix/config';
 import { normalizeCourierStatus, type CourierAreaDto } from '@operix/contracts';
+import type { ApiEnvService } from '../../core/config/core-config.module.js';
 import {
   CourierAmbiguousError,
   CourierAuthError,
@@ -21,42 +23,35 @@ import {
   safeEqualString,
 } from './http-courier-base.adapter.js';
 
-const DEFAULT_STEADFAST_BASE_URL = 'https://portal.packzy.com/api/v1';
-
 export class SteadfastAdapter implements CourierProviderAdapter {
   readonly code = 'STEADFAST' as const;
   readonly displayName = 'Steadfast Courier';
   readonly supportsApiBooking = true;
   readonly supportsWebhooks = true;
 
-  private resolveConfig(credentials: CourierCredentialsMap | null): {
-    baseUrl: string;
-    apiKey: string;
-    secretKey: string;
-    webhookSecret: string | null;
-  } {
-    const apiKey = credentials?.apiKey?.trim() ?? '';
-    const secretKey = credentials?.secretKey?.trim() ?? '';
-    if (!apiKey || !secretKey) {
+  constructor(private readonly envService?: ApiEnvService) {}
+
+  private resolveConfig(credentials: CourierCredentialsMap | null): SteadfastCredentials {
+    const config = resolveSteadfastCredentials(credentials, this.envService?.env);
+    if (!config) {
       throw new CourierAuthError('Steadfast requires apiKey and secretKey credentials.');
     }
-    const baseUrl = (credentials?.baseUrl?.trim() || DEFAULT_STEADFAST_BASE_URL).replace(/\/+$/, '');
-    return {
-      baseUrl,
-      apiKey,
-      secretKey,
-      webhookSecret: credentials?.webhookSecret?.trim() || secretKey,
-    };
+    return config;
   }
 
   isConfigured(credentials: CourierCredentialsMap | null): boolean {
-    return Boolean(credentials?.apiKey?.trim() && credentials?.secretKey?.trim());
+    return resolveSteadfastCredentials(credentials, this.envService?.env) !== null;
+  }
+
+  usesPlatformCredentials(credentials: CourierCredentialsMap | null): boolean {
+    return resolveSteadfastCredentials(credentials, this.envService?.env)?.source === 'PLATFORM';
   }
 
   async validateCredentials(
     credentials: CourierCredentialsMap,
   ): Promise<{ valid: boolean; reason?: string }> {
-    if (!this.isConfigured(credentials)) {
+    // Client-owned accounts must bring their own pair; platform env keys never count here.
+    if (!credentials.apiKey?.trim() || !credentials.secretKey?.trim()) {
       return { valid: false, reason: 'apiKey and secretKey are required for Steadfast.' };
     }
     return { valid: true };
@@ -245,7 +240,7 @@ export class SteadfastAdapter implements CourierProviderAdapter {
       : input.headers['x-steadfast-token']?.trim() ?? '';
 
     const expectedSecret =
-      input.credentials?.webhookSecret?.trim() || input.credentials?.secretKey?.trim() || '';
+      resolveSteadfastCredentials(input.credentials, this.envService?.env)?.webhookSecret ?? '';
     const signatureValid = expectedSecret.length > 0 && safeEqualString(expectedSecret, bearer);
 
     const rawStatus = pickString(input.body, 'status', 'delivery_status') ?? 'unknown';

@@ -79,6 +79,10 @@ export const ApiEnvSchema = z.object({
   PATHAO_USERNAME: z.string().optional(),
   PATHAO_PASSWORD: z.string().optional(),
   PATHAO_STORE_ID: z.string().optional(),
+  STEADFAST_BASE_URL: z.string().url().default('https://portal.packzy.com/api/v1'),
+  STEADFAST_API_KEY: z.string().optional(),
+  STEADFAST_SECRET_KEY: z.string().optional(),
+  STEADFAST_WEBHOOK_SECRET: z.string().optional(),
   BKASH_ENABLED: z
     .enum(['true', 'false'])
     .default('false')
@@ -146,6 +150,10 @@ export const WorkerEnvSchema = ApiEnvSchema.pick({
   PATHAO_USERNAME: true,
   PATHAO_PASSWORD: true,
   PATHAO_STORE_ID: true,
+  STEADFAST_BASE_URL: true,
+  STEADFAST_API_KEY: true,
+  STEADFAST_SECRET_KEY: true,
+  STEADFAST_WEBHOOK_SECRET: true,
   BKASH_ENABLED: true,
   NAGAD_ENABLED: true,
 });

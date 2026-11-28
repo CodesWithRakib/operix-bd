@@ -12,7 +12,9 @@ import {
   Truck,
 } from 'lucide-react';
 import {
+  ENABLED_COURIER_PROVIDER_CODES,
   formatBdtMinor,
+  isCourierProviderEnabled,
   parseBdtStringToMinor,
   type BulkPreflightResultDto,
   type CourierOwnershipType,
@@ -75,6 +77,14 @@ import {
 } from '../api/courier.api';
 
 type CourierTabKey = 'READY_TO_SHIP' | 'ACTIVE' | 'FAILED_RTO' | 'UNKNOWN' | 'SETTLEMENTS';
+
+const COURIER_PROVIDER_LABELS: Record<CourierProviderCode, string> = {
+  STEADFAST: 'Steadfast Courier',
+  PATHAO: 'Pathao Courier',
+  REDX: 'RedX Logistics',
+  PAPERFLY: 'Paperfly WINGS (Gated)',
+  MANUAL: 'Manual Courier / Rider',
+};
 
 export function filterShipmentsForBoardTab(
   shipments: readonly ShipmentDto[],
@@ -142,7 +152,7 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
   const [preflightResult, setPreflightResult] = useState<BulkPreflightResultDto | null>(null);
 
   const [accountModalOpen, setAccountModalOpen] = useState(false);
-  const [providerCode, setProviderCode] = useState<CourierProviderCode>('MANUAL');
+  const [providerCode, setProviderCode] = useState<CourierProviderCode>('STEADFAST');
   const [accountLabel, setAccountLabel] = useState('');
   const [ownershipType, setOwnershipType] = useState<CourierOwnershipType>('CLIENT_OWNED');
   const [apiKey, setApiKey] = useState('');
@@ -221,7 +231,9 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
   const [saveCourierAccount, saveAccountState] = useSaveCourierAccountMutation();
   const [recordSettlement, settleState] = useRecordCourierSettlementMutation();
 
-  const accounts = accountsQuery.data?.data ?? [];
+  const accounts = (accountsQuery.data?.data ?? []).filter((a) =>
+    isCourierProviderEnabled(a.providerCode),
+  );
   const defaultAccountId =
     selectedAccountId ||
     accounts.find((a) => a.isDefault)?.id ||
@@ -237,7 +249,7 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
   const failedCount = failedCountQuery.data?.meta?.pagination?.type === 'offset' ? failedCountQuery.data.meta.pagination.total : 0;
   const unknownCount = unknownCountQuery.data?.meta?.pagination?.type === 'offset' ? unknownCountQuery.data.meta.pagination.total : 0;
   const readyCount = readyPagination && 'total' in readyPagination ? readyPagination.total : readyOrders.length;
-  const providers = providersQuery.data?.data ?? [];
+  const providers = (providersQuery.data?.data ?? []).filter((p) => p.featureEnabled);
 
   const handleSingleBook = async (orderId: string) => {
     if (!defaultAccountId) {
@@ -318,7 +330,7 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
     e.preventDefault();
     setBanner(null);
     const credentials: Record<string, string> = {};
-    if (providerCode === 'STEADFAST') {
+    if (providerCode === 'STEADFAST' && ownershipType === 'CLIENT_OWNED') {
       credentials.apiKey = apiKey.trim();
       credentials.secretKey = secretKey.trim();
     } else if (providerCode === 'REDX') {
@@ -868,13 +880,10 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
                       id="acc-provider"
                       value={providerCode}
                       onValueChange={(value) => setProviderCode(value as CourierProviderCode)}
-                      options={[
-                        { value: 'MANUAL', label: 'Manual Courier / Rider' },
-                        { value: 'STEADFAST', label: 'Steadfast Courier' },
-                        { value: 'PATHAO', label: 'Pathao Courier' },
-                        { value: 'REDX', label: 'RedX Logistics' },
-                        { value: 'PAPERFLY', label: 'Paperfly WINGS (Gated)' },
-                      ]}
+                      options={ENABLED_COURIER_PROVIDER_CODES.map((code) => ({
+                        value: code,
+                        label: COURIER_PROVIDER_LABELS[code],
+                      }))}
                     />
                   </FormField>
                   <FormField label="Ownership" htmlFor="acc-ownership">
@@ -897,7 +906,12 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
                     placeholder="e.g. Dhaka Style Hub — Steadfast"
                   />
                 </FormField>
-                {providerCode === 'STEADFAST' ? (
+                {providerCode === 'STEADFAST' && ownershipType === 'OPERIX_OWNED' ? (
+                  <p className="text-xs text-muted-foreground rounded-md bg-muted/60 p-2.5">
+                    Platform-managed credentials are configured in the server environment. No client
+                    credentials needed.
+                  </p>
+                ) : providerCode === 'STEADFAST' ? (
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <FormField label="Api-Key">
                       <Input required value={apiKey} onChange={(e) => setApiKey(e.target.value)} />

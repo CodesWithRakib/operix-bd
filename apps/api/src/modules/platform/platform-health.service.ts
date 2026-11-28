@@ -1,12 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { REDIS_WORKER_HEARTBEAT_PREFIX } from '@operix/config';
-import type {
-  PlatformSettingsDto,
-  ProviderHealthDto,
-  ProviderHealthStatus,
-  SystemHealthDto,
-  UpdateIntegrationConfigDto,
-  UpdatePlatformSettingsDto,
+import {
+  CourierProviderCodeSchema,
+  isCourierProviderEnabled,
+  type PlatformSettingsDto,
+  type ProviderHealthDto,
+  type ProviderHealthStatus,
+  type SystemHealthDto,
+  type UpdateIntegrationConfigDto,
+  type UpdatePlatformSettingsDto,
 } from '@operix/contracts';
 import { and, asc, eq, gte, sql } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
@@ -112,6 +114,11 @@ export class PlatformHealthService {
 
       return configs
         .filter((cfg) => cfg.provider !== 'PLATFORM_SETTINGS')
+        .filter(
+          (cfg) =>
+            !CourierProviderCodeSchema.safeParse(cfg.provider).success ||
+            isCourierProviderEnabled(cfg.provider),
+        )
         .map((cfg) => ({
           provider: cfg.provider,
           healthStatus: cfg.healthStatus as ProviderHealthStatus,

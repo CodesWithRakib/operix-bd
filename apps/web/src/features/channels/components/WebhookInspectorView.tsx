@@ -98,8 +98,6 @@ export function WebhookInspectorView() {
                 { value: 'WHATSAPP_CLOUD', label: 'WHATSAPP_CLOUD' },
                 { value: 'STEADFAST', label: 'STEADFAST' },
                 { value: 'PATHAO', label: 'PATHAO' },
-                { value: 'REDX', label: 'REDX' },
-                { value: 'PAPERFLY', label: 'PAPERFLY' },
                 { value: 'SSLCOMMERZ', label: 'SSLCOMMERZ' },
               ]}
             />

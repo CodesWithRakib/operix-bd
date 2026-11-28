@@ -1,5 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
+import type { ApiEnvService } from '../../core/config/core-config.module.js';
 import {
   CourierAmbiguousError,
   type CourierHttpFetch,
@@ -120,6 +121,47 @@ describe('Phase 11 Courier Adapters Unit Tests (TEST-031, TEST-032)', () => {
     expect(reconciled.externalShipmentId).toBe('998877');
     expect(reconciled.trackingNumber).toBe('SF-998877');
     expect(reconciled.status).toBe('BOOKED');
+  });
+
+  it('uses platform env keys for Steadfast calls and webhook verification when the account has none', async () => {
+    const env = {
+      STEADFAST_BASE_URL: 'https://mock.packzy.test/v1',
+      STEADFAST_API_KEY: 'platform-key',
+      STEADFAST_SECRET_KEY: 'platform-secret',
+      STEADFAST_WEBHOOK_SECRET: 'platform-hook',
+    };
+    const adapter = new SteadfastAdapter({ env } as unknown as ApiEnvService);
+
+    expect(adapter.isConfigured(null)).toBe(true);
+    expect(adapter.usesPlatformCredentials(null)).toBe(true);
+    await expect(adapter.validateCredentials({})).resolves.toMatchObject({ valid: false });
+
+    const statusFetch: CourierHttpFetch = async (url, init) => {
+      expect(url).toBe('https://mock.packzy.test/v1/status_by_cid/123');
+      expect(init.headers).toMatchObject({
+        'Api-Key': 'platform-key',
+        'Secret-Key': 'platform-secret',
+      });
+      const payload = { status: 200, delivery_status: 'delivered' };
+      return {
+        status: 200,
+        ok: true,
+        async json() { return payload; },
+        async text() { return JSON.stringify(payload); },
+      };
+    };
+    await expect(adapter.fetchTracking('123', null, statusFetch)).resolves.toMatchObject({
+      rawStatus: 'delivered',
+    });
+
+    const webhook = (token: string) =>
+      adapter.verifyWebhookAndNormalize({
+        headers: { authorization: `Bearer ${token}` },
+        body: { consignment_id: 123, status: 'delivered' },
+        credentials: null,
+      });
+    expect(webhook('platform-hook').signatureValid).toBe(true);
+    expect(webhook('wrong-token').signatureValid).toBe(false);
   });
 
   it('verifies Pathao HMAC signature and RedX bearer webhook payloads cleanly (TEST-031)', () => {
