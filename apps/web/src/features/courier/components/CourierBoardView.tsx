@@ -149,6 +149,9 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
   const [secretKey, setSecretKey] = useState('');
   const [accessToken, setAccessToken] = useState('');
   const [pickupStoreIdInput, setPickupStoreIdInput] = useState('');
+  const [pathaoBaseUrl, setPathaoBaseUrl] = useState('https://api-hermes.pathao.com');
+  const [pathaoStoreId, setPathaoStoreId] = useState('');
+  const [pathaoPassword, setPathaoPassword] = useState('');
 
   const [settleModalOpen, setSettleModalOpen] = useState(false);
   const [settleProviderId, setSettleProviderId] = useState('');
@@ -322,10 +325,14 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
       credentials.accessToken = accessToken.trim();
       if (pickupStoreIdInput.trim()) credentials.pickupStoreId = pickupStoreIdInput.trim();
     } else if (providerCode === 'PATHAO') {
-      credentials.clientId = apiKey.trim();
-      credentials.clientSecret = secretKey.trim();
-      credentials.username = accessToken.trim();
-      credentials.password = pickupStoreIdInput.trim();
+      if (ownershipType === 'CLIENT_OWNED') {
+        credentials.clientId = apiKey.trim();
+        credentials.clientSecret = secretKey.trim();
+        credentials.username = accessToken.trim();
+        credentials.password = pathaoPassword.trim();
+        if (pathaoBaseUrl.trim()) credentials.baseUrl = pathaoBaseUrl.trim();
+        if (pathaoStoreId.trim()) credentials.storeId = pathaoStoreId.trim();
+      }
     }
 
     try {
@@ -345,6 +352,9 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
       setSecretKey('');
       setAccessToken('');
       setPickupStoreIdInput('');
+      setPathaoPassword('');
+      setPathaoStoreId('');
+      setPathaoBaseUrl('https://api-hermes.pathao.com');
       setAccountModalOpen(false);
       setBanner({
         tone: 'ok',
@@ -919,33 +929,67 @@ export function CourierBoardView({ mode }: { mode: 'staff' | 'portal' }) {
                     </FormField>
                   </div>
                 ) : providerCode === 'PATHAO' ? (
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    <FormField label="Client ID">
-                      <Input required value={apiKey} onChange={(e) => setApiKey(e.target.value)} />
-                    </FormField>
-                    <FormField label="Client Secret">
-                      <Input
-                        required
-                        type="password"
-                        value={secretKey}
-                        onChange={(e) => setSecretKey(e.target.value)}
-                      />
-                    </FormField>
-                    <FormField label="Username">
-                      <Input
-                        required
-                        value={accessToken}
-                        onChange={(e) => setAccessToken(e.target.value)}
-                      />
-                    </FormField>
-                    <FormField label="Password">
-                      <Input
-                        required
-                        type="password"
-                        value={pickupStoreIdInput}
-                        onChange={(e) => setPickupStoreIdInput(e.target.value)}
-                      />
-                    </FormField>
+                  <div className="space-y-3">
+                    {ownershipType === 'OPERIX_OWNED' ? (
+                      <p className="text-xs text-muted-foreground rounded-md bg-muted/60 p-2.5">
+                        Platform-managed credentials are configured in the server environment. No client
+                        credentials needed.
+                      </p>
+                    ) : (
+                      <>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          <FormField label="Client ID">
+                            <Input required value={apiKey} onChange={(e) => setApiKey(e.target.value)} />
+                          </FormField>
+                          <FormField label="Client Secret">
+                            <Input
+                              required
+                              type="password"
+                              value={secretKey}
+                              onChange={(e) => setSecretKey(e.target.value)}
+                            />
+                          </FormField>
+                        </div>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          <FormField label="Username (Email)">
+                            <Input
+                              required
+                              type="email"
+                              value={accessToken}
+                              onChange={(e) => setAccessToken(e.target.value)}
+                              placeholder="merchant@example.com"
+                            />
+                          </FormField>
+                          <FormField label="Password">
+                            <Input
+                              required
+                              type="password"
+                              value={pathaoPassword}
+                              onChange={(e) => setPathaoPassword(e.target.value)}
+                            />
+                          </FormField>
+                        </div>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          <FormField label="Environment">
+                            <select
+                              className="flex h-9 w-full rounded-md border border-border/50 bg-background px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                              value={pathaoBaseUrl}
+                              onChange={(e) => setPathaoBaseUrl(e.target.value)}
+                            >
+                              <option value="https://api-hermes.pathao.com">Production</option>
+                              <option value="https://courier-api-sandbox.pathao.com">Sandbox</option>
+                            </select>
+                          </FormField>
+                          <FormField label="Store ID (optional)">
+                            <Input
+                              value={pathaoStoreId}
+                              onChange={(e) => setPathaoStoreId(e.target.value)}
+                              placeholder="Auto-resolved if blank"
+                            />
+                          </FormField>
+                        </div>
+                      </>
+                    )}
                   </div>
                 ) : null}
                 <Button type="submit" size="sm" disabled={saveAccountState.isLoading}>

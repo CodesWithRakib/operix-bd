@@ -223,12 +223,9 @@ export class CourierProcessor implements OnModuleInit, OnModuleDestroy {
                 decryptAesEnvelope(row.encrypted_credentials, this.env.CREDENTIALS_MASTER_KEY_V1),
               ) as Record<string, string>)
             : null;
-          if (!creds) {
-            continue;
-          }
 
           let rawStatus: string | null = null;
-          if (row.provider_code === 'STEADFAST' && creds.apiKey && creds.secretKey) {
+          if (row.provider_code === 'STEADFAST' && creds?.apiKey && creds?.secretKey) {
             const baseUrl = (creds.baseUrl || 'https://portal.packzy.com/api/v1').replace(/\/+$/, '');
             const r = await fetch(
               `${baseUrl}/status_by_cid/${encodeURIComponent(row.external_shipment_id)}`,
@@ -245,6 +242,56 @@ export class CourierProcessor implements OnModuleInit, OnModuleDestroy {
                   : typeof json.status === 'string'
                     ? json.status
                     : null;
+            }
+          } else if (row.provider_code === 'PATHAO') {
+            const pathaoClientId = creds?.clientId || this.env.PATHAO_CLIENT_ID || '';
+            const pathaoClientSecret = creds?.clientSecret || this.env.PATHAO_CLIENT_SECRET || '';
+            const pathaoUsername = creds?.username || this.env.PATHAO_USERNAME || '';
+            const pathaoPassword = creds?.password || this.env.PATHAO_PASSWORD || '';
+            const pathaoBaseUrl = (creds?.baseUrl || this.env.PATHAO_BASE_URL || 'https://api-hermes.pathao.com').replace(/\/+$/, '');
+            if (pathaoClientId && pathaoClientSecret && pathaoUsername && pathaoPassword) {
+              try {
+                const tokenRes = await fetch(`${pathaoBaseUrl}/aladdin/api/v1/issue-token`, {
+                  method: 'POST',
+                  headers: { 'content-type': 'application/json', accept: 'application/json' },
+                  body: JSON.stringify({
+                    client_id: pathaoClientId,
+                    client_secret: pathaoClientSecret,
+                    username: pathaoUsername,
+                    password: pathaoPassword,
+                    grant_type: 'password',
+                  }),
+                  signal: AbortSignal.timeout(10000),
+                });
+                if (tokenRes.ok) {
+                  const tokenJson = (await tokenRes.json()) as Record<string, unknown>;
+                  const accessToken = typeof tokenJson.access_token === 'string' ? tokenJson.access_token : '';
+                  if (accessToken) {
+                    const orderRes = await fetch(
+                      `${pathaoBaseUrl}/aladdin/api/v1/orders/${encodeURIComponent(row.external_shipment_id)}/info`,
+                      {
+                        method: 'GET',
+                        headers: { authorization: `Bearer ${accessToken}`, accept: 'application/json' },
+                        signal: AbortSignal.timeout(8000),
+                      },
+                    );
+                    if (orderRes.ok) {
+                      const orderJson = (await orderRes.json()) as Record<string, unknown>;
+                      const data = orderJson.data && typeof orderJson.data === 'object'
+                        ? (orderJson.data as Record<string, unknown>)
+                        : orderJson;
+                      rawStatus =
+                        typeof data.order_status === 'string'
+                          ? data.order_status
+                          : typeof data.order_status_slug === 'string'
+                            ? data.order_status_slug
+                            : null;
+                    }
+                  }
+                }
+              } catch {
+                // Pathao API unreachable — will retry on next poll cycle
+              }
             }
           }
 

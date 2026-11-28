@@ -44,6 +44,7 @@ const STEADFAST_STATUS_MAP: Record<string, ShipmentStatus> = {
 };
 
 const PATHAO_STATUS_MAP: Record<string, ShipmentStatus> = {
+  pending: 'BOOKED',
   order_created: 'BOOKED',
   pickup_requested: 'BOOKED',
   assigned_for_pickup: 'BOOKED',

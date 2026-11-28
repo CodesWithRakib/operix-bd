@@ -73,6 +73,12 @@ export const ApiEnvSchema = z.object({
   SSLCOMMERZ_BASE_URL: z.string().url().default('https://sandbox.sslcommerz.com'),
   SSLCOMMERZ_STORE_ID: z.string().optional(),
   SSLCOMMERZ_STORE_PASSWD: z.string().optional(),
+  PATHAO_BASE_URL: z.string().url().default('https://courier-api-sandbox.pathao.com'),
+  PATHAO_CLIENT_ID: z.string().optional(),
+  PATHAO_CLIENT_SECRET: z.string().optional(),
+  PATHAO_USERNAME: z.string().optional(),
+  PATHAO_PASSWORD: z.string().optional(),
+  PATHAO_STORE_ID: z.string().optional(),
   BKASH_ENABLED: z
     .enum(['true', 'false'])
     .default('false')
@@ -134,6 +140,12 @@ export const WorkerEnvSchema = ApiEnvSchema.pick({
   SSLCOMMERZ_BASE_URL: true,
   SSLCOMMERZ_STORE_ID: true,
   SSLCOMMERZ_STORE_PASSWD: true,
+  PATHAO_BASE_URL: true,
+  PATHAO_CLIENT_ID: true,
+  PATHAO_CLIENT_SECRET: true,
+  PATHAO_USERNAME: true,
+  PATHAO_PASSWORD: true,
+  PATHAO_STORE_ID: true,
   BKASH_ENABLED: true,
   NAGAD_ENABLED: true,
 });

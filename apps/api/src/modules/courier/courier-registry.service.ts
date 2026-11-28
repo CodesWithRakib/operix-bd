@@ -1,5 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import type { CourierProviderCode } from '@operix/contracts';
+import { ApiEnvService } from '../../core/config/core-config.module.js';
+import { RedisService } from '../../core/redis/redis.module.js';
 import { DomainException } from '../../common/errors/domain.exception.js';
 import type {
   CourierHttpFetch,
@@ -17,14 +19,24 @@ export class CourierRegistryService {
   private readonly adapters: Record<CourierProviderCode, CourierProviderAdapter>;
   private httpFetchOverride: CourierHttpFetch | null = null;
 
-  constructor() {
+  private readonly pathaoAdapter: PathaoAdapter;
+
+  constructor(
+    @Optional() @Inject(ApiEnvService) envService?: ApiEnvService,
+    @Optional() @Inject(RedisService) redisService?: RedisService,
+  ) {
+    this.pathaoAdapter = new PathaoAdapter(envService, redisService);
     this.adapters = {
       STEADFAST: new SteadfastAdapter(),
-      PATHAO: new PathaoAdapter(),
+      PATHAO: this.pathaoAdapter,
       REDX: new RedxAdapter(),
       PAPERFLY: new PaperflyAdapter(),
       MANUAL: new ManualCourierAdapter(),
     };
+  }
+
+  getPathaoAdapter(): PathaoAdapter {
+    return this.pathaoAdapter;
   }
 
   getAdapter(code: CourierProviderCode): CourierProviderAdapter {

@@ -341,12 +341,21 @@ export class CourierService implements OnModuleDestroy {
     const hasCreds = Object.keys(input.dto.credentials).length > 0;
     let status: ConnectionStatus = 'ACTIVE';
     if (input.dto.providerCode !== 'MANUAL') {
-      const validation = await adapter.validateCredentials(input.dto.credentials);
-      if (!validation.valid) {
-        throw new DomainException(
-          'VALIDATION_ERROR',
-          validation.reason ?? `Invalid credentials for ${input.dto.providerCode}.`,
-        );
+      if (input.dto.ownershipType === 'OPERIX_OWNED') {
+        if (!adapter.isConfigured(hasCreds ? input.dto.credentials : null)) {
+          throw new DomainException(
+            'VALIDATION_ERROR',
+            `Platform ${input.dto.providerCode} credentials are not configured in environment.`,
+          );
+        }
+      } else {
+        const validation = await adapter.validateCredentials(input.dto.credentials);
+        if (!validation.valid) {
+          throw new DomainException(
+            'VALIDATION_ERROR',
+            validation.reason ?? `Invalid credentials for ${input.dto.providerCode}.`,
+          );
+        }
       }
     } else if (!hasCreds) {
       status = 'ACTIVE';
@@ -461,15 +470,29 @@ export class CourierService implements OnModuleDestroy {
 
       let encryptedCredentials = row.account.encryptedCredentials;
       if (input.dto.credentials) {
+        const effectiveOwnership = input.dto.ownershipType ?? row.account.ownershipType;
+        const hasUpdateCreds = Object.keys(input.dto.credentials).length > 0;
         const adapter = this.registry.getAdapter(row.provider.code as CourierProviderCode);
-        const validation = await adapter.validateCredentials(input.dto.credentials);
-        if (!validation.valid) {
-          throw new DomainException(
-            'VALIDATION_ERROR',
-            validation.reason ?? 'Invalid courier credentials.',
-          );
+        if (effectiveOwnership === 'OPERIX_OWNED') {
+          if (!adapter.isConfigured(hasUpdateCreds ? input.dto.credentials : null)) {
+            throw new DomainException(
+              'VALIDATION_ERROR',
+              `Platform ${row.provider.code} credentials are not configured in environment.`,
+            );
+          }
+          encryptedCredentials = hasUpdateCreds
+            ? this.aes.encrypt(JSON.stringify(input.dto.credentials), 'credentials')
+            : null;
+        } else {
+          const validation = await adapter.validateCredentials(input.dto.credentials);
+          if (!validation.valid) {
+            throw new DomainException(
+              'VALIDATION_ERROR',
+              validation.reason ?? 'Invalid courier credentials.',
+            );
+          }
+          encryptedCredentials = this.aes.encrypt(JSON.stringify(input.dto.credentials), 'credentials');
         }
-        encryptedCredentials = this.aes.encrypt(JSON.stringify(input.dto.credentials), 'credentials');
       }
 
       if (input.dto.isDefault) {
