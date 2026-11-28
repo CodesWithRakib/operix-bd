@@ -1,5 +1,6 @@
 import { type MiddlewareConsumer, Module, type NestModule } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { SentryModule } from '@sentry/nestjs/setup';
 import { randomUUID } from 'node:crypto';
 import { LoggerModule } from 'nestjs-pino';
 import { EntitlementGuard } from './common/guards/entitlement.guard.js';
@@ -56,6 +57,7 @@ import { RealtimeModule } from './realtime/realtime.module.js';
 
 @Module({
   imports: [
+    SentryModule.forRoot(),
     CoreConfigModule,
     LoggerModule.forRootAsync({
       inject: [ApiEnvService],

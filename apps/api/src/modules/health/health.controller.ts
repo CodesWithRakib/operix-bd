@@ -1,4 +1,4 @@
-import { Controller, Get, HttpStatus, Inject, Post, Body, Res } from '@nestjs/common';
+import { Controller, Get, HttpStatus, Inject, NotFoundException, Post, Body, Res } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { z } from 'zod';
@@ -36,5 +36,14 @@ export class HealthController {
   @ApiOperation({ summary: 'Contract validation smoke endpoint (non-production verification)' })
   echoValidate(@Body(new ZodValidationPipe(EchoCheckSchema)) body: z.infer<typeof EchoCheckSchema>) {
     return { received: body.message };
+  }
+
+  @Get('debug-sentry')
+  @ApiOperation({ summary: 'Trigger intentional unhandled exception to verify Sentry capture (non-production only)' })
+  debugSentry(): never {
+    if (process.env.NODE_ENV === 'production') {
+      throw new NotFoundException();
+    }
+    throw new Error('My first Sentry error!');
   }
 }

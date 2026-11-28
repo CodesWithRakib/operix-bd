@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Logger,
 } from '@nestjs/common';
+import { SentryExceptionCaptured } from '@sentry/nestjs';
 import type { Response } from 'express';
 import { scrubLogText, scrubSensitivePiiAndSecrets, type ErrorCode, type ErrorEnvelope } from '@operix/contracts';
 import { getCorrelationId } from '../../core/observability/correlation.js';
@@ -15,6 +16,7 @@ import { DomainException } from '../errors/domain.exception.js';
 export class GlobalExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(GlobalExceptionFilter.name);
 
+  @SentryExceptionCaptured()
   catch(exception: unknown, host: ArgumentsHost): void {
     const ctx = host.switchToHttp();
     const res = ctx.getResponse<Response>();

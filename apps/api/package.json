@@ -41,6 +41,7 @@
     "@node-rs/argon2": "^2.2.2",
     "@operix/config": "workspace:*",
     "@operix/contracts": "workspace:*",
+    "@sentry/nestjs": "^11.19.0",
     "@socket.io/redis-adapter": "^8.3.0",
     "@socket.io/redis-emitter": "^5.1.0",
     "bullmq": "^6.7.10",
