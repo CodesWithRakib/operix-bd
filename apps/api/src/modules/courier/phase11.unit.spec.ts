@@ -342,7 +342,7 @@ describe('Phase 11 Courier Adapters Unit Tests (TEST-031, TEST-032)', () => {
         PATHAO_STORE_ID: '515720',
       },
     };
-    const adapter = new PathaoAdapter(mockEnv as any);
+    const adapter = new PathaoAdapter(mockEnv as unknown as ConstructorParameters<typeof PathaoAdapter>[0]);
     expect(adapter.isConfigured(null)).toBe(true);
     expect(adapter.isConfigured({})).toBe(true);
   });

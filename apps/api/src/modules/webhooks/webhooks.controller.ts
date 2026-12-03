@@ -31,7 +31,8 @@ export class WebhooksController {
   constructor(@Inject(WebhooksService) private readonly webhooksService: WebhooksService) {}
 
   @Public()
-  @Get(':provider/verify')
+  // Meta sends the GET handshake and the POST events to one callback URL (`/events`).
+  @Get([':provider/events', ':provider/verify'])
   @ApiOperation({ summary: 'Meta Webhook subscription handshake verification (API-045)' })
   verifyWebhook(
     @Param('provider') providerRaw: string,

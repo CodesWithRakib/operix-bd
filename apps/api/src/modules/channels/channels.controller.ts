@@ -14,6 +14,8 @@ import { ApiBearerAuth, ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger
 import { HEADER_IDEMPOTENCY_KEY, HEADER_TENANT_ID } from '@operix/config';
 import {
   ChannelProviderSchema,
+  CompleteMetaOAuthSelectionSchema,
+  type CompleteMetaOAuthSelectionDto,
   ConnectChannelSchema,
   type ConnectChannelDto,
   DisconnectChannelSchema,
@@ -38,6 +40,15 @@ import {
 import { ChannelsService } from './channels.service.js';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const SELECTION_ID_REGEX = /^[A-Za-z0-9_-]{32}$/;
+
+function parseSelectionId(raw: string): string {
+  if (!SELECTION_ID_REGEX.test(raw)) {
+    throw new DomainException('VALIDATION_ERROR', 'Invalid selectionId parameter.');
+  }
+  return raw;
+}
 
 function parseProviderParam(raw: string): ChannelProvider {
   const upper = raw.trim().toUpperCase();
@@ -107,6 +118,7 @@ export class ChannelsController {
     @Query('externalAccountId') externalAccountId: string | undefined,
     @Query('displayName') displayName: string | undefined,
     @Query('format') format: string | undefined,
+    @Query('error') providerError: string | undefined,
     @Req() req: Request,
     @Res() res: Response,
   ) {
@@ -116,6 +128,7 @@ export class ChannelsController {
       state,
       externalAccountId,
       displayName,
+      providerError,
       ipAddress: req.ip || null,
     });
 
@@ -123,17 +136,65 @@ export class ChannelsController {
       format === 'json' || req.header('accept')?.toLowerCase().includes('application/json');
 
     if (wantsJson) {
+      if (result.kind === 'FAILED') {
+        throw result.exception;
+      }
       res.status(200).json({
         success: true,
-        data: result.connection,
+        data: result.kind === 'CONNECTED' ? result.connection : result.selection,
       });
       return;
     }
 
     const target = new URL(result.redirectUri);
-    target.searchParams.set('connected', result.connection.channel);
-    target.searchParams.set('status', result.connection.status);
+    if (result.kind === 'CONNECTED') {
+      target.searchParams.set('connected', result.connection.channel);
+      target.searchParams.set('status', result.connection.status);
+    } else if (result.kind === 'SELECTION') {
+      target.searchParams.set('metaSelection', result.selection.selectionId);
+      target.searchParams.set('metaTenant', result.tenantId);
+    } else {
+      target.searchParams.set('connectError', result.errorCode);
+    }
     res.redirect(302, target.toString());
+  }
+
+  @Get('oauth/selections/:selectionId')
+  @RequirePermissions('channels.manage')
+  @ApiOperation({ summary: 'List Meta Pages / Instagram accounts awaiting selection (API-043A)' })
+  async getOAuthSelection(
+    @CurrentUser() principal: AuthenticatedPrincipal,
+    @TenantContext() tenant: TenantContextData,
+    @Param('selectionId') selectionId: string,
+  ) {
+    return this.channelsService.getOAuthSelection({
+      principal,
+      tenantId: tenant.tenantId,
+      selectionId: parseSelectionId(selectionId),
+    });
+  }
+
+  @Post('oauth/selections/:selectionId/complete')
+  @RequirePermissions('channels.manage')
+  @Idempotent()
+  @HttpCode(200)
+  @ApiHeader({ name: HEADER_IDEMPOTENCY_KEY, required: true })
+  @ApiOperation({ summary: 'Connect the selected Meta account and subscribe webhooks (API-043B)' })
+  async completeOAuthSelection(
+    @CurrentUser() principal: AuthenticatedPrincipal,
+    @TenantContext() tenant: TenantContextData,
+    @Param('selectionId') selectionId: string,
+    @Body(new ZodValidationPipe(CompleteMetaOAuthSelectionSchema))
+    body: CompleteMetaOAuthSelectionDto,
+    @Req() req: Request,
+  ) {
+    return this.channelsService.completeOAuthSelection({
+      principal,
+      tenantId: tenant.tenantId,
+      selectionId: parseSelectionId(selectionId),
+      dto: body,
+      ipAddress: req.ip || null,
+    });
   }
 
   @Post(':connectionId/disconnect')

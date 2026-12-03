@@ -1,10 +1,13 @@
 import { HEADER_IDEMPOTENCY_KEY, HEADER_TENANT_ID } from '@operix/config';
 import type {
+  ChannelConnectionDto,
   ChannelProvider,
   ChannelsOverviewDto,
+  CompleteMetaOAuthSelectionDto,
   ConnectChannelDto,
   ConnectChannelResponseDto,
   DisconnectChannelDto,
+  MetaOAuthSelectionDto,
   PaginatedEnvelope,
   SuccessEnvelope,
   UpdateWidgetConfigDto,
@@ -41,6 +44,38 @@ export const channelsApi = apiSlice.injectEndpoints({
         headers: {
           [HEADER_IDEMPOTENCY_KEY]: idempotencyKey,
           ...(tenantId ? { [HEADER_TENANT_ID]: tenantId } : {}),
+        },
+      }),
+      invalidatesTags: ['Channels', 'Inbox'],
+    }),
+
+    getOAuthSelection: builder.query<
+      SuccessEnvelope<MetaOAuthSelectionDto>,
+      { selectionId: string; tenantId: string }
+    >({
+      query: ({ selectionId, tenantId }) => ({
+        url: `/channels/oauth/selections/${encodeURIComponent(selectionId)}`,
+        headers: { [HEADER_TENANT_ID]: tenantId },
+      }),
+      keepUnusedDataFor: 0,
+    }),
+
+    completeOAuthSelection: builder.mutation<
+      SuccessEnvelope<ChannelConnectionDto>,
+      {
+        selectionId: string;
+        tenantId: string;
+        body: CompleteMetaOAuthSelectionDto;
+        idempotencyKey: string;
+      }
+    >({
+      query: ({ selectionId, tenantId, body, idempotencyKey }) => ({
+        url: `/channels/oauth/selections/${encodeURIComponent(selectionId)}/complete`,
+        method: 'POST',
+        body,
+        headers: {
+          [HEADER_IDEMPOTENCY_KEY]: idempotencyKey,
+          [HEADER_TENANT_ID]: tenantId,
         },
       }),
       invalidatesTags: ['Channels', 'Inbox'],
@@ -97,6 +132,8 @@ export const channelsApi = apiSlice.injectEndpoints({
 export const {
   useGetChannelsQuery,
   useConnectChannelMutation,
+  useGetOAuthSelectionQuery,
+  useCompleteOAuthSelectionMutation,
   useDisconnectChannelMutation,
   useGetPlatformWebhooksQuery,
   useGetWidgetConfigQuery,

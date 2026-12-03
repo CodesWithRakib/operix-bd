@@ -2,18 +2,23 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   CHANNEL_OAUTH_STATE_TTL_SECONDS,
+  REDIS_CHANNEL_OAUTH_SELECTION_PREFIX,
   REDIS_CHANNEL_OAUTH_STATE_PREFIX,
 } from '@operix/config';
-import type {
-  ChannelConnectionDto,
-  ChannelProvider,
-  ChannelSetupGuidanceDto,
-  ChannelsOverviewDto,
-  ChannelType,
-  ConnectChannelDto,
-  ConnectChannelResponseDto,
-  ConnectionStatus,
-  DisconnectChannelDto,
+import {
+  META_OAUTH_SCOPES,
+  type ChannelConnectErrorCode,
+  type ChannelConnectionDto,
+  type ChannelProvider,
+  type ChannelSetupGuidanceDto,
+  type ChannelsOverviewDto,
+  type ChannelType,
+  type CompleteMetaOAuthSelectionDto,
+  type ConnectChannelDto,
+  type ConnectChannelResponseDto,
+  type ConnectionStatus,
+  type DisconnectChannelDto,
+  type MetaOAuthSelectionDto,
 } from '@operix/contracts';
 import { and, asc, eq, ne } from 'drizzle-orm';
 import { DomainException } from '../../common/errors/domain.exception.js';
@@ -22,14 +27,59 @@ import { ApiEnvService } from '../../core/config/core-config.module.js';
 import { AesGcmService } from '../../core/crypto/aes-gcm.service.js';
 import { channelConnections, channelCredentials } from '../../core/database/schema/index.js';
 import { type OperixTx, TenantDbService } from '../../core/database/tenant-db.service.js';
-import { RedisService } from '../../core/redis/redis.module.js';
+import { MetaOAuthClient, type MetaPage } from '../../integrations/messaging/meta-oauth.client.js';
 import type { AuthenticatedPrincipal } from '../access-control/access-control.types.js';
+import { OAuthEphemeralStore } from './oauth-ephemeral.store.js';
 
 interface StoredOAuthState {
   tenantId: string;
   userId: string;
   provider: ChannelProvider;
   redirectUri: string;
+}
+
+type MetaPageProvider = Extract<ChannelProvider, 'META_MESSENGER' | 'META_INSTAGRAM'>;
+
+interface SelectableAccount {
+  externalAccountId: string;
+  displayName: string;
+  pageId: string;
+  pageName: string;
+  encryptedPageToken: string;
+}
+
+interface StoredOAuthSelection {
+  tenantId: string;
+  userId: string;
+  provider: MetaPageProvider;
+  accounts: SelectableAccount[];
+}
+
+export type OAuthCallbackResult =
+  | { kind: 'CONNECTED'; redirectUri: string; connection: ChannelConnectionDto }
+  | { kind: 'SELECTION'; redirectUri: string; tenantId: string; selection: MetaOAuthSelectionDto }
+  | {
+      kind: 'FAILED';
+      redirectUri: string;
+      errorCode: ChannelConnectErrorCode;
+      exception: DomainException;
+    };
+
+function isMetaPageProvider(provider: ChannelProvider): provider is MetaPageProvider {
+  return provider === 'META_MESSENGER' || provider === 'META_INSTAGRAM';
+}
+
+function toSelectionDto(selectionId: string, stored: StoredOAuthSelection): MetaOAuthSelectionDto {
+  return {
+    selectionId,
+    provider: stored.provider,
+    accounts: stored.accounts.map(({ externalAccountId, displayName, pageId, pageName }) => ({
+      externalAccountId,
+      displayName,
+      pageId,
+      pageName,
+    })),
+  };
 }
 
 export function mapProviderToChannel(provider: ChannelProvider): ChannelType {
@@ -58,15 +108,11 @@ export function mapChannelToProvider(channel: ChannelType): ChannelProvider | 'W
 
 @Injectable()
 export class ChannelsService {
-  private readonly fallbackOAuthStates = new Map<
-    string,
-    { state: StoredOAuthState; expiresAtMs: number }
-  >();
-
   constructor(
     @Inject(TenantDbService) private readonly tenantDb: TenantDbService,
     @Inject(AesGcmService) private readonly aes: AesGcmService,
-    @Inject(RedisService) private readonly redisService: RedisService,
+    @Inject(OAuthEphemeralStore) private readonly oauthStore: OAuthEphemeralStore,
+    @Inject(MetaOAuthClient) private readonly metaOAuth: MetaOAuthClient,
     @Inject(AuditService) private readonly auditService: AuditService,
     @Inject(ApiEnvService) private readonly envService: ApiEnvService,
   ) {}
@@ -120,7 +166,7 @@ export class ChannelsService {
         provider: 'META_MESSENGER',
         liveCredentialsConfigured: metaReady,
         appReviewRequired: true,
-        requiredPermissions: ['pages_messaging', 'pages_manage_metadata', 'HUMAN_AGENT'],
+        requiredPermissions: [...META_OAUTH_SCOPES.META_MESSENGER],
         actionableStepsEn: [
           metaReady
             ? 'Meta App credentials loaded. Authorize a Facebook Page to subscribe webhooks.'
@@ -139,7 +185,7 @@ export class ChannelsService {
         provider: 'META_INSTAGRAM',
         liveCredentialsConfigured: metaReady,
         appReviewRequired: true,
-        requiredPermissions: ['instagram_basic', 'instagram_manage_messages', 'pages_messaging'],
+        requiredPermissions: [...META_OAUTH_SCOPES.META_INSTAGRAM],
         actionableStepsEn: [
           'Target Instagram account must be a Professional (Business/Creator) account linked to a Facebook Page.',
           'Enable Connected Tools -> Allow Access to Messages in seller Instagram Privacy settings.',
@@ -154,7 +200,7 @@ export class ChannelsService {
         provider: 'WHATSAPP_CLOUD',
         liveCredentialsConfigured: waReady,
         appReviewRequired: true,
-        requiredPermissions: ['whatsapp_business_messaging', 'whatsapp_business_management'],
+        requiredPermissions: [...META_OAUTH_SCOPES.WHATSAPP_CLOUD],
         actionableStepsEn: [
           waReady
             ? 'WhatsApp Embedded Signup ready for WABA & Phone Number ID onboarding.'
@@ -204,42 +250,49 @@ export class ChannelsService {
     };
   }
 
-  private async saveOAuthState(state: string, payload: StoredOAuthState): Promise<void> {
-    if (await this.redisService.ensureConnected()) {
-      await this.redisService.client.set(
-        `${REDIS_CHANNEL_OAUTH_STATE_PREFIX}${state}`,
-        JSON.stringify(payload),
-        'EX',
-        CHANNEL_OAUTH_STATE_TTL_SECONDS,
-      );
-      return;
-    }
-    this.fallbackOAuthStates.set(state, {
-      state: payload,
-      expiresAtMs: Date.now() + CHANNEL_OAUTH_STATE_TTL_SECONDS * 1000,
-    });
+  private get callbackBaseUrl(): string {
+    return `${this.envService.env.API_PUBLIC_URL.replace(/\/+$/, '')}/api/v1/channels`;
   }
 
-  private async consumeOAuthState(state: string): Promise<StoredOAuthState | null> {
-    if (await this.redisService.ensureConnected()) {
-      const key = `${REDIS_CHANNEL_OAUTH_STATE_PREFIX}${state}`;
-      const raw = await this.redisService.client.get(key);
-      if (!raw) {
-        return null;
-      }
-      const deleted = await this.redisService.client.del(key);
-      if (deleted !== 1) {
-        return null;
-      }
-      return JSON.parse(raw) as StoredOAuthState;
+  /** Restricts post-OAuth redirects to our own web origins. */
+  private resolveRedirectUri(requested: string | undefined): string {
+    const { APP_URL, PORTAL_URL, CORS_ORIGINS } = this.envService.env;
+    if (!requested) {
+      return new URL('/portal/settings/channels', APP_URL).toString();
     }
+    const allowed = new Set([APP_URL, PORTAL_URL, ...CORS_ORIGINS].map((u) => new URL(u).origin));
+    if (!allowed.has(new URL(requested).origin)) {
+      throw new DomainException('VALIDATION_ERROR', 'redirectUri origin is not allowed.');
+    }
+    return requested;
+  }
 
-    const entry = this.fallbackOAuthStates.get(state);
-    this.fallbackOAuthStates.delete(state);
-    if (!entry || Date.now() > entry.expiresAtMs) {
-      return null;
-    }
-    return entry.state;
+  /** Keeps (channel, external account) unique across ALL tenants so webhooks never misroute. */
+  private async assertAccountAvailable(
+    channel: ChannelType,
+    externalAccountId: string,
+    tenantId: string,
+  ): Promise<void> {
+    await this.tenantDb.withSystemBypass(async (tx) => {
+      const [conflict] = await tx
+        .select({ id: channelConnections.id, tenantId: channelConnections.tenantId })
+        .from(channelConnections)
+        .where(
+          and(
+            eq(channelConnections.channel, channel),
+            eq(channelConnections.externalAccountId, externalAccountId),
+            ne(channelConnections.tenantId, tenantId),
+          ),
+        )
+        .limit(1);
+
+      if (conflict) {
+        throw new DomainException(
+          'DUPLICATE_RESOURCE',
+          `External ${channel} account "${externalAccountId}" is already bound to another tenant workspace.`,
+        );
+      }
+    });
   }
 
   private async persistConnectedChannel(input: {
@@ -255,27 +308,7 @@ export class ChannelsService {
   }): Promise<ChannelConnectionDto> {
     const channel = mapProviderToChannel(input.provider);
 
-    // Ensure unique (channel, external_account_id) globally across ALL tenants so webhooks never misroute
-    await this.tenantDb.withSystemBypass(async (tx) => {
-      const [conflict] = await tx
-        .select({ id: channelConnections.id, tenantId: channelConnections.tenantId })
-        .from(channelConnections)
-        .where(
-          and(
-            eq(channelConnections.channel, channel),
-            eq(channelConnections.externalAccountId, input.externalAccountId),
-            ne(channelConnections.tenantId, input.tenantId),
-          ),
-        )
-        .limit(1);
-
-      if (conflict) {
-        throw new DomainException(
-          'DUPLICATE_RESOURCE',
-          `External ${channel} account "${input.externalAccountId}" is already bound to another tenant workspace.`,
-        );
-      }
-    });
+    await this.assertAccountAvailable(channel, input.externalAccountId, input.tenantId);
 
     const ciphertext = this.aes.encrypt(
       JSON.stringify({
@@ -410,9 +443,7 @@ export class ChannelsService {
     dto: ConnectChannelDto;
     ipAddress: string | null;
   }): Promise<ConnectChannelResponseDto> {
-    const redirectUri =
-      input.dto.redirectUri ??
-      `${this.envService.env.API_PUBLIC_URL.replace(/\/+$/, '')}/api/v1/channels/${input.provider}/callback`;
+    const redirectUri = this.resolveRedirectUri(input.dto.redirectUri);
 
     if (input.provider === 'WHATSAPP_CLOUD' && input.dto.wabaPayload) {
       const connection = await this.persistConnectedChannel({
@@ -443,14 +474,37 @@ export class ChannelsService {
     }
 
     if (input.dto.externalAccountId && (input.dto.accessToken || !this.metaAppConfigured)) {
+      const { externalAccountId, accessToken } = input.dto;
+      let metadata: Record<string, unknown> | undefined;
+
+      // With a live Meta app, a supplied ID is accepted only if the token proves control of it.
+      if (this.metaAppConfigured && accessToken && isMetaPageProvider(input.provider)) {
+        const owned = await this.metaOAuth.resolvePageTokenAccount(accessToken);
+        const ownedId =
+          input.provider === 'META_INSTAGRAM' ? owned.instagramAccountId : owned.pageId;
+        if (ownedId !== externalAccountId) {
+          throw new DomainException(
+            'PROVIDER_POLICY_REJECTED',
+            'The access token does not belong to the supplied account ID.',
+          );
+        }
+        await this.assertAccountAvailable(
+          mapProviderToChannel(input.provider),
+          externalAccountId,
+          input.tenantId,
+        );
+        await this.metaOAuth.subscribePage(owned.pageId, accessToken);
+        metadata = { pageId: owned.pageId };
+      }
+
       const connection = await this.persistConnectedChannel({
         tenantId: input.tenantId,
         actorUserId: input.principal.userId,
         provider: input.provider,
-        externalAccountId: input.dto.externalAccountId,
-        displayName:
-          input.dto.displayName ?? `${input.provider} (${input.dto.externalAccountId})`,
-        accessToken: input.dto.accessToken ?? `sandbox_meta_token_${randomUUID()}`,
+        externalAccountId,
+        displayName: input.dto.displayName ?? `${input.provider} (${externalAccountId})`,
+        accessToken: accessToken ?? `sandbox_meta_token_${randomUUID()}`,
+        metadata,
         ipAddress: input.ipAddress,
       });
       return {
@@ -463,12 +517,16 @@ export class ChannelsService {
     }
 
     const state = randomBytes(24).toString('base64url');
-    await this.saveOAuthState(state, {
-      tenantId: input.tenantId,
-      userId: input.principal.userId,
-      provider: input.provider,
-      redirectUri,
-    });
+    await this.oauthStore.put<StoredOAuthState>(
+      `${REDIS_CHANNEL_OAUTH_STATE_PREFIX}${state}`,
+      {
+        tenantId: input.tenantId,
+        userId: input.principal.userId,
+        provider: input.provider,
+        redirectUri,
+      },
+      CHANNEL_OAUTH_STATE_TTL_SECONDS,
+    );
 
     await this.tenantDb.withTenant(input.tenantId, (tx) =>
       this.auditService.record(tx, {
@@ -482,15 +540,10 @@ export class ChannelsService {
       }),
     );
 
-    const callbackUrl = `${this.envService.env.API_PUBLIC_URL.replace(/\/+$/, '')}/api/v1/channels/${input.provider}/callback`;
+    const callbackUrl = `${this.callbackBaseUrl}/${input.provider}/callback`;
 
     if (this.metaAppConfigured) {
-      const scopes =
-        input.provider === 'META_INSTAGRAM'
-          ? 'instagram_basic,instagram_manage_messages,pages_messaging'
-          : input.provider === 'WHATSAPP_CLOUD'
-            ? 'whatsapp_business_messaging,whatsapp_business_management'
-            : 'pages_messaging,pages_manage_metadata,HUMAN_AGENT';
+      const scopes = META_OAUTH_SCOPES[input.provider].join(',');
 
       const qs = new URLSearchParams({
         client_id: this.envService.env.META_APP_ID!,
@@ -531,107 +584,214 @@ export class ChannelsService {
     state?: string;
     externalAccountId?: string;
     displayName?: string;
+    providerError?: string;
     ipAddress: string | null;
-  }): Promise<{ redirectUri: string; connection: ChannelConnectionDto }> {
-    if (!input.state || !input.code) {
+  }): Promise<OAuthCallbackResult> {
+    if (!input.state || (!input.code && !input.providerError)) {
       throw new DomainException(
         'PERMISSION_DENIED',
         'Missing required OAuth callback state or authorization code.',
       );
     }
 
-    const storedState = await this.consumeOAuthState(input.state);
+    const storedState = await this.oauthStore.consume<StoredOAuthState>(
+      `${REDIS_CHANNEL_OAUTH_STATE_PREFIX}${input.state}`,
+    );
     if (!storedState || storedState.provider !== input.provider) {
       throw new DomainException(
         'PERMISSION_DENIED',
         'Invalid, expired, or already-used channel OAuth state nonce.',
       );
     }
-
-    let exchangedToken = `sandbox_oauth_${randomUUID()}`;
-    let resolvedAccountId =
-      input.externalAccountId ?? `${storedState.provider.toLowerCase()}_${randomUUID().slice(0, 8)}`;
-    let resolvedDisplayName =
-      input.displayName ??
-      (storedState.provider === 'META_INSTAGRAM'
-        ? 'Instagram Sandbox Account'
-        : storedState.provider === 'WHATSAPP_CLOUD'
-          ? 'WhatsApp Sandbox Number'
-          : 'Facebook Sandbox Page');
-
-    if (this.metaAppConfigured && !input.code.startsWith('sandbox_code_')) {
-      const callbackUrl = `${this.envService.env.API_PUBLIC_URL.replace(/\/+$/, '')}/api/v1/channels/${input.provider}/callback`;
-      const tokenQs = new URLSearchParams({
-        client_id: this.envService.env.META_APP_ID!,
-        client_secret: this.envService.env.META_APP_SECRET!,
-        redirect_uri: callbackUrl,
-        code: input.code,
-      });
-
-      const res = await fetch(
-        `https://graph.facebook.com/${this.graphVersion}/oauth/access_token?${tokenQs.toString()}`,
-      );
-      if (!res.ok) {
-        throw new DomainException(
-          'PROVIDER_POLICY_REJECTED',
-          `Meta OAuth token exchange failed (${res.status}).`,
-        );
-      }
-      const tokenData = (await res.json()) as { access_token?: string };
-      if (!tokenData.access_token) {
-        throw new DomainException(
-          'PROVIDER_POLICY_REJECTED',
-          'Meta OAuth response did not include an access_token.',
-        );
-      }
-      exchangedToken = tokenData.access_token;
-
-      if (storedState.provider === 'META_MESSENGER' || storedState.provider === 'META_INSTAGRAM') {
-        const accountsRes = await fetch(
-          `https://graph.facebook.com/${this.graphVersion}/me/accounts?fields=id,name,access_token,instagram_business_account{id,username}`,
-          { headers: { authorization: `Bearer ${exchangedToken}` } },
-        );
-        if (accountsRes.ok) {
-          const accJson = (await accountsRes.json()) as {
-            data?: Array<{
-              id: string;
-              name: string;
-              access_token?: string;
-              instagram_business_account?: { id: string; username?: string };
-            }>;
-          };
-          const firstPage = accJson.data?.[0];
-          if (firstPage) {
-            if (storedState.provider === 'META_INSTAGRAM' && firstPage.instagram_business_account) {
-              resolvedAccountId = firstPage.instagram_business_account.id;
-              resolvedDisplayName =
-                firstPage.instagram_business_account.username ?? firstPage.name;
-            } else {
-              resolvedAccountId = firstPage.id;
-              resolvedDisplayName = firstPage.name;
-            }
-            if (firstPage.access_token) {
-              exchangedToken = firstPage.access_token;
-            }
-          }
-        }
-      }
-    }
-
-    const connection = await this.persistConnectedChannel({
-      tenantId: storedState.tenantId,
-      actorUserId: storedState.userId,
-      provider: storedState.provider,
-      externalAccountId: resolvedAccountId,
-      displayName: resolvedDisplayName,
-      accessToken: exchangedToken,
-      ipAddress: input.ipAddress,
+    const { redirectUri, provider } = storedState;
+    const failed = (errorCode: ChannelConnectErrorCode, message: string): OAuthCallbackResult => ({
+      kind: 'FAILED',
+      redirectUri,
+      errorCode,
+      exception: new DomainException('PROVIDER_POLICY_REJECTED', message),
     });
 
-    return {
-      redirectUri: storedState.redirectUri,
-      connection,
+    if (!input.code) {
+      return failed('denied', 'Meta authorization was cancelled or denied.');
+    }
+
+    // Sandbox mode exists only while no Meta app is configured.
+    if (!this.metaAppConfigured) {
+      const connection = await this.persistConnectedChannel({
+        tenantId: storedState.tenantId,
+        actorUserId: storedState.userId,
+        provider,
+        externalAccountId:
+          input.externalAccountId ?? `${provider.toLowerCase()}_${randomUUID().slice(0, 8)}`,
+        displayName:
+          input.displayName ??
+          (provider === 'META_INSTAGRAM'
+            ? 'Instagram Sandbox Account'
+            : provider === 'WHATSAPP_CLOUD'
+              ? 'WhatsApp Sandbox Number'
+              : 'Facebook Sandbox Page'),
+        accessToken: `sandbox_oauth_${randomUUID()}`,
+        ipAddress: input.ipAddress,
+      });
+      return { kind: 'CONNECTED', redirectUri, connection };
+    }
+
+    if (!isMetaPageProvider(provider)) {
+      return failed(
+        'whatsapp_unsupported',
+        'WhatsApp onboarding through the OAuth redirect is not supported yet.',
+      );
+    }
+
+    let pages: MetaPage[];
+    try {
+      const shortLived = await this.metaOAuth.exchangeCode(
+        input.code,
+        `${this.callbackBaseUrl}/${provider}/callback`,
+      );
+      // Page tokens issued from a long-lived user token do not expire on a timer.
+      const longLived = await this.metaOAuth.exchangeLongLivedToken(shortLived);
+      pages = await this.metaOAuth.listPages(longLived);
+    } catch (err) {
+      if (err instanceof DomainException) {
+        return { kind: 'FAILED', redirectUri, errorCode: 'provider_error', exception: err };
+      }
+      throw err;
+    }
+
+    const accounts = this.toSelectableAccounts(provider, pages);
+    if (accounts.length === 0) {
+      return failed(
+        'no_account',
+        provider === 'META_INSTAGRAM'
+          ? 'No Instagram professional account linked to an authorized Facebook Page was found.'
+          : 'No authorized Facebook Page was found.',
+      );
+    }
+
+    // An account is bound only after the user who started the flow confirms the choice.
+    const selectionId = randomBytes(24).toString('base64url');
+    const selection: StoredOAuthSelection = {
+      tenantId: storedState.tenantId,
+      userId: storedState.userId,
+      provider,
+      accounts,
     };
+    await this.oauthStore.put(
+      `${REDIS_CHANNEL_OAUTH_SELECTION_PREFIX}${selectionId}`,
+      selection,
+      CHANNEL_OAUTH_STATE_TTL_SECONDS,
+    );
+
+    return {
+      kind: 'SELECTION',
+      redirectUri,
+      tenantId: storedState.tenantId,
+      selection: toSelectionDto(selectionId, selection),
+    };
+  }
+
+  private toSelectableAccounts(provider: MetaPageProvider, pages: MetaPage[]): SelectableAccount[] {
+    return pages.flatMap((page) => {
+      if (provider === 'META_INSTAGRAM' && !page.instagram) {
+        return [];
+      }
+      const instagram = provider === 'META_INSTAGRAM' ? page.instagram : null;
+      return [
+        {
+          externalAccountId: instagram?.id ?? page.id,
+          displayName: instagram?.username ?? page.name,
+          pageId: page.id,
+          pageName: page.name,
+          encryptedPageToken: this.aes.encrypt(page.accessToken, 'credentials'),
+        },
+      ];
+    });
+  }
+
+  /** Returns a pending selection only to the tenant and user that started the OAuth flow. */
+  private async loadOwnedSelection(
+    selectionId: string,
+    tenantId: string,
+    userId: string,
+  ): Promise<StoredOAuthSelection> {
+    const stored = await this.oauthStore.peek<StoredOAuthSelection>(
+      `${REDIS_CHANNEL_OAUTH_SELECTION_PREFIX}${selectionId}`,
+    );
+    if (!stored || stored.tenantId !== tenantId || stored.userId !== userId) {
+      throw this.selectionNotFound();
+    }
+    return stored;
+  }
+
+  private selectionNotFound(): DomainException {
+    return new DomainException(
+      'RESOURCE_NOT_FOUND',
+      'Account selection not found or expired. Please start the connection again.',
+    );
+  }
+
+  async getOAuthSelection(input: {
+    principal: AuthenticatedPrincipal;
+    tenantId: string;
+    selectionId: string;
+  }): Promise<MetaOAuthSelectionDto> {
+    const stored = await this.loadOwnedSelection(
+      input.selectionId,
+      input.tenantId,
+      input.principal.userId,
+    );
+    return toSelectionDto(input.selectionId, stored);
+  }
+
+  async completeOAuthSelection(input: {
+    principal: AuthenticatedPrincipal;
+    tenantId: string;
+    selectionId: string;
+    dto: CompleteMetaOAuthSelectionDto;
+    ipAddress: string | null;
+  }): Promise<ChannelConnectionDto> {
+    const stored = await this.loadOwnedSelection(
+      input.selectionId,
+      input.tenantId,
+      input.principal.userId,
+    );
+    const account = stored.accounts.find(
+      (a) => a.externalAccountId === input.dto.externalAccountId,
+    );
+    if (!account) {
+      throw new DomainException(
+        'VALIDATION_ERROR',
+        'The chosen account was not part of this Meta authorization.',
+      );
+    }
+    await this.assertAccountAvailable(
+      mapProviderToChannel(stored.provider),
+      account.externalAccountId,
+      input.tenantId,
+    );
+
+    const claimed = await this.oauthStore.consume<StoredOAuthSelection>(
+      `${REDIS_CHANNEL_OAUTH_SELECTION_PREFIX}${input.selectionId}`,
+    );
+    if (!claimed) {
+      throw this.selectionNotFound();
+    }
+
+    const pageToken = this.aes.decrypt(account.encryptedPageToken, 'credentials');
+    // Subscribe before persisting: a connection that cannot receive webhooks must not show ACTIVE.
+    await this.metaOAuth.subscribePage(account.pageId, pageToken);
+
+    return this.persistConnectedChannel({
+      tenantId: input.tenantId,
+      actorUserId: input.principal.userId,
+      provider: stored.provider,
+      externalAccountId: account.externalAccountId,
+      displayName: account.displayName,
+      accessToken: pageToken,
+      metadata: { pageId: account.pageId, pageName: account.pageName },
+      ipAddress: input.ipAddress,
+    });
   }
 
   async disconnectChannel(input: {

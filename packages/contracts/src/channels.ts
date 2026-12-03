@@ -14,6 +14,63 @@ export const ChannelProviderSchema = z.enum([
 ]);
 export type ChannelProvider = z.infer<typeof ChannelProviderSchema>;
 
+/** Facebook Login scopes per provider. Human Agent is an App Review feature, not a scope. */
+export const META_OAUTH_SCOPES = {
+  META_MESSENGER: [
+    'pages_show_list',
+    'pages_messaging',
+    'pages_manage_metadata',
+    'business_management',
+  ],
+  META_INSTAGRAM: [
+    'instagram_basic',
+    'instagram_manage_messages',
+    'pages_show_list',
+    'pages_read_engagement',
+    'pages_manage_metadata',
+    'pages_messaging',
+    'business_management',
+  ],
+  WHATSAPP_CLOUD: ['whatsapp_business_messaging', 'whatsapp_business_management'],
+} as const satisfies Record<ChannelProvider, readonly string[]>;
+
+/**
+ * Page webhook fields. Messenger and Instagram share one list because each subscribe call
+ * replaces the app's field set on that Page.
+ */
+export const META_PAGE_SUBSCRIBED_FIELDS = [
+  'messages',
+  'messaging_postbacks',
+  'message_deliveries',
+  'message_reads',
+] as const;
+
+export const CompleteMetaOAuthSelectionSchema = z
+  .object({
+    externalAccountId: z.string().trim().min(1).max(255),
+  })
+  .strict();
+export type CompleteMetaOAuthSelectionDto = z.infer<typeof CompleteMetaOAuthSelectionSchema>;
+
+export interface MetaOAuthAccountDto {
+  externalAccountId: string;
+  displayName: string;
+  pageId: string;
+  pageName: string;
+}
+
+export interface MetaOAuthSelectionDto {
+  selectionId: string;
+  provider: ChannelProvider;
+  accounts: MetaOAuthAccountDto[];
+}
+
+export type ChannelConnectErrorCode =
+  | 'denied'
+  | 'no_account'
+  | 'provider_error'
+  | 'whatsapp_unsupported';
+
 export const WebhookProviderParamSchema = z.enum([
   'meta',
   'messenger',

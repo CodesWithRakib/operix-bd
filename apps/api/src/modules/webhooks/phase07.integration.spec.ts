@@ -124,7 +124,15 @@ describe('Phase 07 Messaging Channels, OAuth State, Webhook HMAC/Dedup & Policy 
   let prevMigratorUrl: string | undefined;
   let prevNodeEnv: string | undefined;
 
+  // This suite exercises sandbox mode, so real Meta credentials from local env files are blanked.
+  const META_ENV_KEYS = ['META_APP_ID', 'META_APP_SECRET', 'META_WEBHOOK_VERIFY_TOKEN'] as const;
+  const prevMetaEnv = new Map<string, string | undefined>();
+
   beforeAll(async () => {
+    for (const key of META_ENV_KEYS) {
+      prevMetaEnv.set(key, process.env[key]);
+      process.env[key] = '';
+    }
     await ensureDatabase(migratorUrl);
     migratorPool = new Pool({ connectionString: migratorUrl, max: 3 });
     await migratorPool.query(
@@ -172,6 +180,11 @@ describe('Phase 07 Messaging Channels, OAuth State, Webhook HMAC/Dedup & Policy 
     await app?.close();
     await redisAdapter?.closeRedis();
     await migratorPool?.end();
+
+    for (const [key, value] of prevMetaEnv) {
+      if (value === undefined) Reflect.deleteProperty(process.env, key);
+      else Reflect.set(process.env, key, value);
+    }
 
     if (prevDbUrl === undefined) Reflect.deleteProperty(process.env, 'DATABASE_URL');
     else Reflect.set(process.env, 'DATABASE_URL', prevDbUrl);
@@ -266,6 +279,13 @@ describe('Phase 07 Messaging Channels, OAuth State, Webhook HMAC/Dedup & Policy 
     );
     expect(okVerify.status).toBe(200);
     expect(await okVerify.text()).toBe('OPX_CHALLENGE_42');
+
+    // Meta uses the events URL for the handshake as well.
+    const eventsVerify = await fetch(
+      `${baseUrl}/api/v1/webhooks/meta/events?hub.mode=subscribe&hub.verify_token=${encodeURIComponent(DEV_VERIFY_TOKEN)}&hub.challenge=OPX_CHALLENGE_43`,
+    );
+    expect(eventsVerify.status).toBe(200);
+    expect(await eventsVerify.text()).toBe('OPX_CHALLENGE_43');
 
     const badVerify = await fetch(
       `${baseUrl}/api/v1/webhooks/meta/verify?hub.mode=subscribe&hub.verify_token=wrong-token&hub.challenge=OPX_CHALLENGE_42`,

@@ -2,9 +2,13 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useLocale } from 'next-intl';
-import type { ChannelConnectionDto, ChannelProvider } from '@operix/contracts';
+import type {
+  ChannelConnectErrorCode,
+  ChannelConnectionDto,
+  ChannelProvider,
+} from '@operix/contracts';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -58,7 +62,31 @@ import {
   useDisconnectChannelMutation,
   useGetChannelsQuery,
 } from '../api/channels.api';
+import { MetaAccountPickerSheet } from './MetaAccountPickerSheet';
 import { WebsiteChatCustomizerCard } from './WebsiteChatCustomizerCard';
+
+const CONNECT_ERROR_MESSAGES: Record<ChannelConnectErrorCode, { en: string; bn: string }> = {
+  denied: {
+    en: 'Meta authorization was cancelled. No account was connected.',
+    bn: 'Meta অনুমোদন বাতিল হয়েছে। কোনো অ্যাকাউন্ট সংযুক্ত হয়নি।',
+  },
+  no_account: {
+    en: 'No eligible account found. Grant access to a Facebook Page (for Instagram, link a professional account to it).',
+    bn: 'কোনো উপযুক্ত অ্যাকাউন্ট পাওয়া যায়নি। Facebook পেজের অনুমতি দিন (ইনস্টাগ্রামের জন্য পেজের সাথে প্রফেশনাল অ্যাকাউন্ট লিংক করুন)।',
+  },
+  provider_error: {
+    en: 'Meta rejected the request. Please try again.',
+    bn: 'Meta অনুরোধটি প্রত্যাখ্যান করেছে। আবার চেষ্টা করুন।',
+  },
+  whatsapp_unsupported: {
+    en: 'WhatsApp cannot be connected through this login flow yet.',
+    bn: 'এই লগইন ফ্লো দিয়ে এখনো WhatsApp সংযুক্ত করা যায় না।',
+  },
+};
+
+function isConnectErrorCode(value: string | null): value is ChannelConnectErrorCode {
+  return value !== null && Object.hasOwn(CONNECT_ERROR_MESSAGES, value);
+}
 
 interface ChannelConnectionsViewProps {
   tenantId?: string;
@@ -102,6 +130,8 @@ const PROVIDER_CARDS: Array<{
 export function ChannelConnectionsView({ tenantId, backHref }: ChannelConnectionsViewProps) {
   const locale = useLocale() === 'bn' ? 'bn' : 'en';
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const meQuery = useGetMeQuery();
   const me = meQuery.data?.data;
   const activeTenantId = useAppSelector((s) => s.ui.activeTenantId);
@@ -136,11 +166,23 @@ export function ChannelConnectionsView({ tenantId, backHref }: ChannelConnection
   const connections = overview?.connections ?? [];
   const guidance = overview?.guidance ?? [];
   const connectedNotice = searchParams.get('connected');
+  const selectionId = searchParams.get('metaSelection');
+  const selectionTenantId = searchParams.get('metaTenant') ?? effectiveTenantId;
+  const connectErrorCode = searchParams.get('connectError');
+  const connectError = isConnectErrorCode(connectErrorCode)
+    ? CONNECT_ERROR_MESSAGES[connectErrorCode][locale]
+    : null;
+  const errorBanner = actionError ?? connectError;
+  // Facebook and Instagram require Meta login once a live app exists; manual IDs are sandbox only.
+  const oauthOnly = Boolean(overview?.metaAppConfigured) && connectProvider !== 'WHATSAPP_CLOUD';
+
+  const clearOAuthParams = () => router.replace(pathname);
 
   const openConnectModal = (provider: ChannelProvider, prefill?: ChannelConnectionDto) => {
     setActionError(null);
     setActionSuccess(null);
     setConnectProvider(provider);
+    // `oauthOnly` providers hide the mode toggle, so the default must already be OAuth.
     setConnectMode(overview?.metaAppConfigured ? 'oauth' : 'sandbox');
     setExternalAccountId(prefill?.externalAccountId ?? '');
     setDisplayName(prefill?.displayName ?? '');
@@ -290,10 +332,10 @@ export function ChannelConnectionsView({ tenantId, backHref }: ChannelConnection
         </div>
       ) : null}
 
-      {actionError ? (
+      {errorBanner ? (
         <div className="flex items-center gap-2 rounded-xl bg-rose-50/80 px-3.5 py-2.5 text-xs text-rose-900">
           <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
-          <span>{actionError}</span>
+          <span>{errorBanner}</span>
         </div>
       ) : null}
 
@@ -529,22 +571,24 @@ export function ChannelConnectionsView({ tenantId, backHref }: ChannelConnection
 
           <form onSubmit={handleConnectSubmit} className="flex flex-1 flex-col">
             <SheetBody className="space-y-3">
-              <ToggleGroup
-                type="single"
-                aria-label="Channel setup mode"
-                value={connectMode}
-                onValueChange={(v) => {
-                  if (v) setConnectMode(v as 'sandbox' | 'oauth');
-                }}
-                className="grid w-full grid-cols-2"
-              >
-                <ToggleGroupItem value="sandbox">
-                  {locale === 'bn' ? 'ডাইরেক্ট / স্যান্ডবক্স আইডি' : 'Direct / Sandbox Setup'}
-                </ToggleGroupItem>
-                <ToggleGroupItem value="oauth">
-                  {locale === 'bn' ? 'OAuth রিডাইরেক্ট ফ্লো' : 'OAuth Redirect Flow'}
-                </ToggleGroupItem>
-              </ToggleGroup>
+              {oauthOnly ? null : (
+                <ToggleGroup
+                  type="single"
+                  aria-label="Channel setup mode"
+                  value={connectMode}
+                  onValueChange={(v) => {
+                    if (v) setConnectMode(v as 'sandbox' | 'oauth');
+                  }}
+                  className="grid w-full grid-cols-2"
+                >
+                  <ToggleGroupItem value="sandbox">
+                    {locale === 'bn' ? 'ডাইরেক্ট / স্যান্ডবক্স আইডি' : 'Direct / Sandbox Setup'}
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="oauth">
+                    {locale === 'bn' ? 'OAuth রিডাইরেক্ট ফ্লো' : 'OAuth Redirect Flow'}
+                  </ToggleGroupItem>
+                </ToggleGroup>
+              )}
 
               {connectMode === 'sandbox' ? (
                 connectProvider === 'WHATSAPP_CLOUD' ? (
@@ -648,6 +692,23 @@ export function ChannelConnectionsView({ tenantId, backHref }: ChannelConnection
           </form>
         </SheetContent>
       </Sheet>
+
+      {selectionId && selectionTenantId ? (
+        <MetaAccountPickerSheet
+          selectionId={selectionId}
+          tenantId={selectionTenantId}
+          locale={locale}
+          onConnected={(connection) => {
+            setActionSuccess(
+              locale === 'bn'
+                ? `${connection.displayName} সফলভাবে সংযুক্ত হয়েছে।`
+                : `${connection.displayName} connected.`,
+            );
+            clearOAuthParams();
+          }}
+          onClose={clearOAuthParams}
+        />
+      ) : null}
 
       <ConfirmDialog
         open={Boolean(disconnectTarget)}
