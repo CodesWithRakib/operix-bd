@@ -219,9 +219,13 @@ export function SelectField({
         aria-invalid={ariaInvalid}
         className={cn('w-full', className, triggerClassName)}
       >
-        <SelectValue placeholder={placeholder}>
-          {selectedOption ? selectedOption.label : undefined}
-        </SelectValue>
+        {selectedOption ? (
+          <span data-slot="select-value" className="truncate" style={{ pointerEvents: 'none' }}>
+            {selectedOption.label}
+          </span>
+        ) : (
+          <SelectValue placeholder={placeholder} />
+        )}
       </SelectTrigger>
       <SelectContent>
         {options.map((opt, index) => (

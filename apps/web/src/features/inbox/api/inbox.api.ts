@@ -47,7 +47,7 @@ export const inboxApi = apiSlice.injectEndpoints({
           updatedAfter: params.updatedAfter,
         });
         return {
-          url: `/conversations${q ? `?${q}` : ''}`,
+          url: `/conversations${q}`,
           ...(tenantId ? { headers: { [HEADER_TENANT_ID]: tenantId } } : {}),
         };
       },
@@ -229,7 +229,7 @@ export const inboxApi = apiSlice.injectEndpoints({
           sortOrder: params.sortOrder,
           channelScope: params.channelScope,
         });
-        return `/saved-replies${q ? `?${q}` : ''}`;
+        return `/saved-replies${q}`;
       },
       providesTags: ['SavedReplies'],
     }),
