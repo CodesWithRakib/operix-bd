@@ -86,7 +86,7 @@ export function CrmPipelineBoardView() {
         requestId={parsedErr?.requestId}
         onRetry={() => void query.refetch()}
       >
-        <div className="grid gap-3 overflow-x-auto pb-2 md:grid-cols-4 xl:grid-cols-8">
+        <div className="flex gap-3 overflow-x-auto pb-2">
           {PIPELINE_STAGES.map((stage) => {
             const stageLeads = leads.filter((l) => l.stage === stage);
             const totalOrders = stageLeads.reduce(
@@ -103,7 +103,7 @@ export function CrmPipelineBoardView() {
                   const found = leads.find((l) => l.id === draggedId);
                   if (found) void handleMove(found, stage);
                 }}
-                className="flex min-w-[210px] flex-col gap-2 rounded-2xl border-0 bg-muted/45 p-2.5"
+                className="flex min-w-[230px] flex-1 shrink-0 flex-col gap-2 rounded-2xl border-0 bg-muted/45 p-2.5"
               >
                 <div className="flex items-center justify-between border-b border-border/30 pb-2">
                   <StatusBadge status={stage} />

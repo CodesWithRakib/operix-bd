@@ -69,7 +69,10 @@ export const clientsApi = apiSlice.injectEndpoints({
       invalidatesTags: ['Clients', 'Subscriptions', 'Me', 'AuditLogs'],
     }),
     getClientDetail: builder.query<SuccessEnvelope<ClientDetailDto>, string>({
-      query: (tenantId) => `/clients/${encodeURIComponent(tenantId)}`,
+      query: (tenantId) => ({
+        url: `/clients/${encodeURIComponent(tenantId)}`,
+        headers: { [HEADER_TENANT_ID]: tenantId },
+      }),
       providesTags: (_res, _err, tenantId) => [{ type: 'Clients', id: tenantId }],
     }),
     updateClientProfile: builder.mutation<
@@ -79,6 +82,7 @@ export const clientsApi = apiSlice.injectEndpoints({
       query: ({ tenantId, body }) => ({
         url: `/clients/${encodeURIComponent(tenantId)}/profile`,
         method: 'PATCH',
+        headers: { [HEADER_TENANT_ID]: tenantId },
         body,
       }),
       invalidatesTags: (_res, _err, { tenantId }) => [
@@ -94,6 +98,7 @@ export const clientsApi = apiSlice.injectEndpoints({
       query: ({ tenantId, body }) => ({
         url: `/clients/${encodeURIComponent(tenantId)}/settings`,
         method: 'PATCH',
+        headers: { [HEADER_TENANT_ID]: tenantId },
         body,
       }),
       invalidatesTags: (_res, _err, { tenantId }) => [{ type: 'Clients', id: tenantId }, 'AuditLogs'],
@@ -105,6 +110,7 @@ export const clientsApi = apiSlice.injectEndpoints({
       query: ({ tenantId, body }) => ({
         url: `/clients/${encodeURIComponent(tenantId)}/business-hours`,
         method: 'PUT',
+        headers: { [HEADER_TENANT_ID]: tenantId },
         body,
       }),
       invalidatesTags: (_res, _err, { tenantId }) => [{ type: 'Clients', id: tenantId }, 'AuditLogs'],
@@ -116,6 +122,7 @@ export const clientsApi = apiSlice.injectEndpoints({
       query: ({ tenantId, itemKey, body }) => ({
         url: `/clients/${encodeURIComponent(tenantId)}/onboarding/items/${encodeURIComponent(itemKey)}`,
         method: 'PATCH',
+        headers: { [HEADER_TENANT_ID]: tenantId },
         body,
       }),
       invalidatesTags: (_res, _err, { tenantId }) => [
@@ -131,7 +138,10 @@ export const clientsApi = apiSlice.injectEndpoints({
       query: ({ tenantId, body, idempotencyKey }) => ({
         url: `/clients/${encodeURIComponent(tenantId)}/onboarding/complete`,
         method: 'POST',
-        headers: { [HEADER_IDEMPOTENCY_KEY]: idempotencyKey ?? crypto.randomUUID() },
+        headers: {
+          [HEADER_IDEMPOTENCY_KEY]: idempotencyKey ?? crypto.randomUUID(),
+          [HEADER_TENANT_ID]: tenantId,
+        },
         body: body ?? {},
       }),
       invalidatesTags: (_res, _err, { tenantId }) => [
@@ -148,7 +158,10 @@ export const clientsApi = apiSlice.injectEndpoints({
       query: ({ tenantId, body, idempotencyKey }) => ({
         url: `/clients/${encodeURIComponent(tenantId)}/service-agreements/accept`,
         method: 'POST',
-        headers: { [HEADER_IDEMPOTENCY_KEY]: idempotencyKey ?? crypto.randomUUID() },
+        headers: {
+          [HEADER_IDEMPOTENCY_KEY]: idempotencyKey ?? crypto.randomUUID(),
+          [HEADER_TENANT_ID]: tenantId,
+        },
         body,
       }),
       invalidatesTags: (_res, _err, { tenantId }) => [
@@ -164,6 +177,7 @@ export const clientsApi = apiSlice.injectEndpoints({
       query: ({ tenantId, body }) => ({
         url: `/clients/${encodeURIComponent(tenantId)}/suspend`,
         method: 'POST',
+        headers: { [HEADER_TENANT_ID]: tenantId },
         body,
       }),
       invalidatesTags: (_res, _err, { tenantId }) => [
@@ -180,6 +194,7 @@ export const clientsApi = apiSlice.injectEndpoints({
       query: ({ tenantId, body }) => ({
         url: `/clients/${encodeURIComponent(tenantId)}/staff-assignments`,
         method: 'PUT',
+        headers: { [HEADER_TENANT_ID]: tenantId },
         body,
       }),
       invalidatesTags: (_res, _err, { tenantId }) => [
