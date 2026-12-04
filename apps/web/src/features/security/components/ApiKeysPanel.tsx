@@ -198,7 +198,7 @@ export function ApiKeysPanel({ tenantId }: { tenantId?: string }) {
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-sm">
             <KeyRound className="h-4 w-4 text-primary" aria-hidden="true" />
-            <span>Issue Scoped {tWs('apiKeysTitle')}</span>
+            <span>Issue {tWs('apiKeysTitle')}</span>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">

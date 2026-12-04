@@ -15,6 +15,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  useSidebar,
 } from '@operix/ui';
 import { BrandIcon } from '../../../components/brand-logo';
 import { getVisibleNavGroups } from '../config/rbac';
@@ -28,6 +29,13 @@ export function AppSidebar({ me, activeTenantId = null }: AppSidebarProps) {
   const pathname = usePathname();
   const tCommon = useTranslations('common');
   const tWs = useTranslations('workspace');
+  const { isMobile, setOpenMobile } = useSidebar();
+
+  const closeMobileDrawer = () => {
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  };
 
   const visibleGroups = getVisibleNavGroups(me, activeTenantId);
 
@@ -36,6 +44,7 @@ export function AppSidebar({ me, activeTenantId = null }: AppSidebarProps) {
       <SidebarHeader>
         <Link
           href={me.user.isPlatformStaff ? '/app/dashboard' : '/portal/dashboard'}
+          onClick={closeMobileDrawer}
           className="flex items-center gap-2.5 rounded-xl px-1.5 py-1.5 transition-colors hover:bg-slate-100/70"
         >
           <BrandIcon size={30} decorative className="rounded-lg" />
@@ -67,7 +76,7 @@ export function AppSidebar({ me, activeTenantId = null }: AppSidebarProps) {
                   return (
                     <SidebarMenuItem key={item.href}>
                       <SidebarMenuButton asChild isActive={active} tooltip={label}>
-                        <Link href={item.href}>
+                        <Link href={item.href} onClick={closeMobileDrawer}>
                           <Icon aria-hidden="true" />
                           <span>{label}</span>
                         </Link>
