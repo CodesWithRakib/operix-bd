@@ -34,6 +34,7 @@ export default function MfaVerifyPage() {
   const [verifyMfa, { isLoading }] = useVerifyMfaMutation();
   const [useBackupMode, setUseBackupMode] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [isRedirecting, setIsRedirecting] = useState(false);
 
   const form = useForm<CodeFormValues>({
     resolver: zodResolver(CodeFormSchema),
@@ -55,6 +56,7 @@ export default function MfaVerifyPage() {
         code: values.code,
       }).unwrap();
 
+      setIsRedirecting(true);
       dispatch(resetUiContext());
       dispatch(clearMfaChallenge());
       dispatch(apiSlice.util.resetApiState());
@@ -67,6 +69,7 @@ export default function MfaVerifyPage() {
         router.replace(res.data.user.isPlatformStaff ? '/app/dashboard' : '/portal/dashboard');
       }
     } catch (err) {
+      setIsRedirecting(false);
       setServerError(parseRtkError(err)?.message ?? t('mfaErrorFallback'));
     }
   };
@@ -90,7 +93,7 @@ export default function MfaVerifyPage() {
             ) : null}
           </div>
 
-          {!pendingMfaToken ? (
+          {!pendingMfaToken && !isRedirecting ? (
             <div className="space-y-4">
               <div
                 role="alert"
@@ -172,8 +175,8 @@ export default function MfaVerifyPage() {
                 {codeErr ? <p className="text-xs text-rose-600">{codeErr}</p> : null}
               </div>
 
-              <Button type="submit" size="lg" className="w-full" disabled={isLoading}>
-                {isLoading ? (
+              <Button type="submit" size="lg" className="w-full" disabled={isLoading || isRedirecting}>
+                {isLoading || isRedirecting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                     <span>{tCommon('loading')}</span>

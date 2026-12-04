@@ -69,7 +69,7 @@ export function WorkspaceSidebarShell({ children }: { children: ReactNode }) {
   const lastTenantSyncRef = useRef<string | null>(activeTenantId);
 
   useWorkspaceRealtimeRbac({
-    enabled: Boolean(me),
+    enabled: Boolean(me) && !hasSignedOut,
     userId: me?.user.id,
     mfaEnrollmentRequired: me?.mfaEnrollmentRequired,
     onRbacUpdated: (payload) => {
@@ -148,20 +148,19 @@ export function WorkspaceSidebarShell({ children }: { children: ReactNode }) {
 
   const handleLogout = async () => {
     setHasSignedOut(true);
+    dispatch(markSessionCleared());
     try {
       await logout().unwrap();
     } catch {
       // Proceed cleanly even if session cookie already expired server-side
     } finally {
-      router.replace("/login");
       dispatch(clearMfaChallenge());
-      dispatch(markSessionCleared());
       dispatch(resetUiContext());
-      dispatch(apiSlice.util.resetApiState());
+      router.replace("/login");
     }
   };
 
-  if (meQuery.isLoading || (!me && !meQuery.isError)) {
+  if (hasSignedOut || meQuery.isLoading || (!me && !meQuery.isError)) {
     return (
       <div className="min-h-screen bg-background p-6">
         <div className="w-full space-y-4">

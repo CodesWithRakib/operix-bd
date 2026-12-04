@@ -35,6 +35,10 @@ function LoginFormContent() {
   const invitedSuccess = searchParams.get('invited') === '1';
   const redirectParam = searchParams.get('redirect');
 
+  useEffect(() => {
+    dispatch(apiSlice.util.resetApiState());
+  }, [dispatch]);
+
   const form = useForm<LoginDto>({
     resolver: zodResolver(LoginSchema),
     defaultValues: { email: '', password: '' },

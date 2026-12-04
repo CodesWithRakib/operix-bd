@@ -33,7 +33,7 @@ import type {
   UpdateRolePermissionsDto,
 } from '@operix/contracts';
 import { buildOffsetQueryString } from '../lib/query-params';
-import { markSessionCleared } from './auth-slice';
+import { clearSessionCleared, markSessionCleared } from './auth-slice';
 import type { RootState } from './index';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
@@ -83,6 +83,14 @@ const rawBaseQuery = fetchBaseQuery({
 });
 
 const NO_REFRESH_PATHS = ['/auth/login', '/auth/mfa/verify', '/auth/refresh', '/auth/logout'];
+const PUBLIC_AUTH_PREFIXES = [
+  '/auth/login',
+  '/auth/mfa/verify',
+  '/auth/logout',
+  '/auth/password/',
+  '/auth/invitations/',
+];
+const SESSION_STARTING_PREFIXES = ['/auth/login', '/auth/mfa/verify', '/auth/invitations/accept'];
 let refreshInFlight: Promise<boolean> | null = null;
 
 async function performSingleFlightRefresh(
@@ -114,8 +122,22 @@ const baseQueryWithReauth: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQue
   api,
   extraOptions,
 ) => {
-  let result = await rawBaseQuery(args, api, extraOptions);
   const reqUrl = typeof args === 'string' ? args : args.url;
+  if (SESSION_STARTING_PREFIXES.some((p) => reqUrl.startsWith(p))) {
+    api.dispatch(clearSessionCleared());
+  } else if (
+    (api.getState() as RootState).auth?.sessionCleared &&
+    !PUBLIC_AUTH_PREFIXES.some((p) => reqUrl.startsWith(p))
+  ) {
+    return {
+      error: {
+        status: 401,
+        data: { message: 'Session signed out' },
+      },
+    };
+  }
+
+  let result = await rawBaseQuery(args, api, extraOptions);
 
   if (result.error?.status === 401 && !NO_REFRESH_PATHS.some((p) => reqUrl.startsWith(p))) {
     const refreshed = await performSingleFlightRefresh(api, extraOptions);
